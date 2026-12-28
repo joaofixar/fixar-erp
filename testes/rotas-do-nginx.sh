@@ -65,6 +65,13 @@ conferir GET  "/fx/pdf/?d=o1-1-x"     404
 conferir GET  /fx/recuperar.php      405
 conferir GET  /fx/redefinir.php      405
 conferir POST /sistema/funcoes/senha/alterar/ 200
+# Esqueci a senha não diz se o login existe (ADR 0072). Sem FX_URL, como na base local, nada é gravado.
+existe="$(curl -sS --max-time 30 -H 'Content-Type: application/json' -d '{"login":"fixar"}' "$base/fx/recuperar.php")"
+nao_existe="$(curl -sS --max-time 30 -H 'Content-Type: application/json' -d '{"login":"ninguem-com-este-login"}' "$base/fx/recuperar.php")"
+if [ "$existe" != "$nao_existe" ] || [ "${existe#*\"ok\":true}" = "$existe" ]; then
+  echo "FALHOU: /fx/recuperar.php respondeu '$existe' e '$nao_existe'" >&2
+  falhou=1
+fi
 conferir GET  /fx/cad/clientes/      302 /login
 conferir GET  "/hardness3/prog/ven/ven002/ven002/?ajax=true" 200
 

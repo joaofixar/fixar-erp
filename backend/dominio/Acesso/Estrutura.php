@@ -104,6 +104,7 @@ final class Estrutura
   id int unsigned NOT NULL AUTO_INCREMENT,
   usuario int unsigned NOT NULL,
   resumo char(64) NOT NULL,
+  conta char(64) NOT NULL,
   criada_em datetime NOT NULL DEFAULT current_timestamp(),
   vence_em datetime NOT NULL,
   usada_em datetime DEFAULT NULL,

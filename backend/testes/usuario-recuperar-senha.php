@@ -27,7 +27,10 @@ $pessoa = array(
 );
 $empresa = array('C004_Id' => '1', 'C004_Nome_Empresa' => 'Fixar');
 $caixa = array(array('C031_Campo' => 'NFe_Email', 'C031_Valor' => 'nfe@exemplo.test'), array('C031_Campo' => 'NFe_Email_SMTP_Senha', 'C031_Valor' => 'da-caixa'));
-$link = static fn (array $mudou = array()): array => array($mudou + array('id' => '5', 'usuario' => '7', 'vence_em' => date('Y-m-d H:i:s', $agora + 60), 'usada_em' => null));
+// A conta como estava no pedido: a senha e o e-mail, resumidos com o token.
+$token = str_repeat('ab', 32);
+$conta = static fn (string $token): string => hash_hmac('sha256', $atual . '|ana@exemplo.test', $token);
+$link = static fn (array $mudou = array()): array => array($mudou + array('conta' => $conta($token), 'id' => '5', 'usuario' => '7', 'vence_em' => date('Y-m-d H:i:s', $agora + 60), 'usada_em' => null));
 
 $banco = static fn (?array $quem = null, array $links = array()): BancoFalso => (new BancoFalso())
     ->quando('FROM fx_senha_recuperacao', $links)
@@ -45,13 +48,13 @@ $b = $banco();
 exigir(Recuperacao::pedir($b, ' ana ', $agora, $url, $carteiro) === null, 'envia');
 exigir(count($enviadas) === 1 && $enviadas[0]['para'] === array('ana@exemplo.test') && $enviadas[0]['de']['endereco'] === 'nfe@exemplo.test' && $enviadas[0]['de']['nome'] === 'Fixar', 'da caixa da empresa para o cadastro');
 exigir(preg_match('~https://erp\.exemplo\.test/login/#redefinir=([a-f0-9]{64})~', $enviadas[0]['texto'], $m) === 1 && str_contains($enviadas[0]['html'], '<a href="https://erp.exemplo.test/login/#redefinir=' . $m[1] . '"'), 'o link: ' . $enviadas[0]['texto']);
-$token = $m[1] ?? '';
+$enviado = $m[1] ?? '';
 $passos = implode("\n", $b->passos);
-exigir(str_contains($passos, hash('sha256', $token)) && !str_contains($passos, $token), 'o banco guarda o resumo, nunca o token');
+exigir(str_contains($passos, hash('sha256', $enviado)) && str_contains($passos, $conta($enviado)) && !str_contains($passos, $enviado), 'o banco guarda o resumo, nunca o token');
 exigir(str_contains($passos, date('Y-m-d H:i:s', $agora + 1800)), 'vale 30 minutos');
 exigir(strpos($passos, "DELETE FROM fx_senha_recuperacao WHERE usuario = '7'") < strpos($passos, 'INSERT INTO fx_senha_recuperacao'), 'o pedido novo apaga o anterior: ' . $passos);
 Recuperacao::pedir($banco(), 'ana', $agora, $url, $carteiro);
-exigir(!str_contains($enviadas[1]['texto'], $token), 'cada pedido tem outro token');
+exigir(!str_contains($enviadas[1]['texto'], $enviado), 'cada pedido tem outro token');
 
 // --- Quem não recebe: nenhum e-mail, nenhum link gravado, e o motivo só para o log.
 $enviadas = array();
@@ -59,8 +62,9 @@ $sem = array(
     'login inexistente' => array($banco(array()), 'ninguem', $url),
     'login vazio' => array($banco(), ' ', $url),
     'login repetido' => array($banco(array($pessoa, $pessoa)), 'ana', $url),
-    'conta do fornecedor' => array($banco(), ' Hard_Suporte', $url),
-    'root' => array($banco(), 'ROOT', $url),
+    'conta do fornecedor' => array($banco(array(array('C007_Login' => 'Hard_Suporte') + $pessoa)), ' Hard_Suporte', $url),
+    // O banco iguala o acento: vale o login que ele devolve, não o digitado.
+    'root' => array($banco(array(array('C007_Login' => 'root') + $pessoa)), 'róot', $url),
     'sem e-mail' => array($banco(array(array('C007_Email' => '') + $pessoa)), 'ana', $url),
     'sem senha definida' => array($banco(array(array('C007_Senha' => '') + $pessoa)), 'ana', $url),
     'sem o endereço do link' => array($banco(), 'ana', ''),
@@ -84,7 +88,7 @@ $b = $banco(null, $link());
 $r = Recuperacao::redefinir($b, $dados, $agora, '10.0.0.1');
 exigir($r === array('ok' => true, 'usuario' => 7), 'redefine: ' . json_encode($r, JSON_UNESCAPED_UNICODE));
 $passos = implode("\n", $b->passos);
-exigir(str_contains($b->ultima('FOR UPDATE'), "resumo = '" . hash('sha256', $token) . "'"), 'trava o link pelo resumo');
+exigir(str_contains($b->ultima('vence_em, usada_em'), "resumo = '" . hash('sha256', $token) . "' FOR UPDATE") && str_contains($b->ultima('SELECT C007_Senha, C007_Email'), 'FOR UPDATE'), 'trava o link, pelo resumo, e a conta');
 $uso = strpos($passos, 'UPDATE fx_senha_recuperacao SET usada_em');
 exigir($uso !== false && $uso < strpos($passos, 'UPDATE C007') && strpos($passos, 'UPDATE C007') < strpos($passos, 'COMMIT'), 'o uso e a senha na mesma transação: ' . $passos);
 exigir(str_contains($passos, "DELETE FROM fx_senha_recuperacao WHERE usuario = '7' AND usada_em IS NULL"), 'usar um link invalida os outros');
@@ -93,6 +97,9 @@ $auditoria = implode("\n", array_filter($b->passos, static fn (string $s): bool 
 exigir(str_contains($auditoria, 'recuperação') && str_contains($auditoria, 'VALUES (7,') && !str_contains($auditoria, $nova) && !str_contains($auditoria, '$2y$'), 'a auditoria diz a origem, sem a senha nem o hash');
 
 $recusas = array(
+    // Quem pediu pode ser o invasor: a senha ou o e-mail trocados por outro caminho matam o link.
+    'com a senha já trocada' => array($banco(array(array('C007_Senha' => Senha::hash('Trocada123')) + $pessoa), $link()), $dados),
+    'com o e-mail já trocado' => array($banco(array(array('C007_Email' => 'nova@exemplo.test') + $pessoa), $link()), $dados),
     'desconhecido' => array($banco(null, array()), $dados),
     'vencido' => array($banco(null, $link(array('vence_em' => date('Y-m-d H:i:s', $agora - 1)))), $dados),
     'usado' => array($banco(null, $link(array('usada_em' => date('Y-m-d H:i:s', $agora - 1)))), $dados),
@@ -103,7 +110,7 @@ $recusas = array(
 );
 foreach ($recusas as $caso => [$b, $envio]) {
     $r = Recuperacao::redefinir($b, $envio, $agora, '');
-    exigir($r === array('ok' => false, 'geral' => Recuperacao::LINK) && !str_contains(implode("\n", $b->passos), 'UPDATE C007'), 'link ' . $caso . ' é recusado: ' . json_encode($r, JSON_UNESCAPED_UNICODE));
+    exigir($r === array('ok' => false, 'link' => false, 'geral' => Recuperacao::LINK) && !str_contains(implode("\n", $b->passos), 'UPDATE C007'), 'link ' . $caso . ' é recusado: ' . json_encode($r, JSON_UNESCAPED_UNICODE));
 }
 // Dois envios do mesmo link: o segundo só vê o uso depois da trava.
 $leituras = 0;
@@ -111,7 +118,7 @@ $b = (new BancoFalso())->quando('FROM fx_senha_recuperacao', static function () 
     return $link(++$leituras > 1 ? array('usada_em' => '2027-01-15 00:00:00') : array());
 })->quando('FROM C007', array($pessoa));
 $r = Recuperacao::redefinir($b, $dados, $agora, '');
-exigir($r === array('ok' => false, 'geral' => Recuperacao::LINK) && in_array('ROLLBACK', $b->passos, true) && !str_contains(implode("\n", $b->passos), 'UPDATE C007'), 'o link usado entre a leitura e a trava é recusado');
+exigir($r === array('ok' => false, 'link' => false, 'geral' => Recuperacao::LINK) && in_array('ROLLBACK', $b->passos, true) && !str_contains(implode("\n", $b->passos), 'UPDATE C007'), 'o link usado entre a leitura e a trava é recusado');
 
 // A senha recusada diz o motivo no campo e não gasta o link.
 foreach (array(array('curta', 'curta', 'nova'), array($nova, 'Outra12345', 'confirmacao'), array('Atual1234', 'Atual1234', 'nova'), array('Velha1234', 'Velha1234', 'nova')) as [$n, $c, $campo]) {
@@ -121,7 +128,8 @@ foreach (array(array('curta', 'curta', 'nova'), array($nova, 'Outra12345', 'conf
 }
 $b = $banco(null, $link());
 $b->recusar = array('UPDATE C007');
-exigir(Recuperacao::redefinir($b, $dados, $agora, '')['ok'] === false && in_array('ROLLBACK', $b->passos, true) && !in_array('COMMIT', $b->passos, true), 'sem gravar a senha, o link não é gasto');
+$r = Recuperacao::redefinir($b, $dados, $agora, '');
+exigir($r['ok'] === false && !isset($r['link']) && in_array('ROLLBACK', $b->passos, true) && !in_array('COMMIT', $b->passos, true), 'sem gravar a senha, o link não é gasto');
 
 // --- O aviso da troca não leva a senha.
 $enviadas = array();

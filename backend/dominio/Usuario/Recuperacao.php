@@ -38,19 +38,23 @@ final class Recuperacao
     public static function pedir(Conexao $banco, string $login, int $instante, string $url, ?Closure $carteiro = null): ?string
     {
         $login = trim($login);
-        $minusculo = strtolower($login);
-        if ($login === '' || $minusculo === 'root' || str_starts_with($minusculo, 'hard_')) {
-            return 'login vazio ou do fornecedor';
+        if ($login === '') {
+            return 'login vazio';
         }
         $url = rtrim(trim($url), '/');
         if (preg_match('~^(?:https://[a-z0-9.-]+|http://localhost)(?::\d+)?$~i', $url) !== 1) {
             return 'FX_URL ausente ou inválida';
         }
-        $linhas = $banco->consultar("SELECT C007_Id, C007_Senha, C007_Email FROM C007 WHERE C007_Login = ? AND C007_Ativo = 'S' LIMIT 2", array($login));
+        $linhas = $banco->consultar("SELECT C007_Id, C007_Login, C007_Senha, C007_Email FROM C007 WHERE C007_Login = ? AND C007_Ativo = 'S' LIMIT 2", array($login));
         if (!is_array($linhas) || count($linhas) !== 1) {
             return 'login não encontrado, inativo ou repetido';
         }
         $id = (int) $linhas[0]['C007_Id'];
+        // O login do banco, não o digitado: a comparação dele ignora acento e caixa.
+        $doBanco = strtolower(trim((string) $linhas[0]['C007_Login']));
+        if ($doBanco === 'root' || str_starts_with($doBanco, 'hard_')) {
+            return 'usuário ' . $id . ' é do fornecedor';
+        }
         // A carga deixa a senha vazia até a T.I. definir: por aqui ninguém define a primeira.
         if ((string) ($linhas[0]['C007_Senha'] ?? '') === '') {
             return 'usuário ' . $id . ' sem senha definida';
@@ -66,8 +70,8 @@ final class Recuperacao
             return 'não foi possível gravar o link do usuário ' . $id;
         }
         if ($banco->executar('DELETE FROM fx_senha_recuperacao WHERE usuario = ? AND usada_em IS NULL', array($id)) === false
-            || $banco->executar('INSERT INTO fx_senha_recuperacao (usuario, resumo, vence_em) VALUES (?, ?, ?)',
-                array($id, hash('sha256', $token), date('Y-m-d H:i:s', $instante + self::MINUTOS * 60))) === false
+            || $banco->executar('INSERT INTO fx_senha_recuperacao (usuario, resumo, conta, vence_em) VALUES (?, ?, ?, ?)',
+                array($id, hash('sha256', $token), self::conta($linhas[0], $token), date('Y-m-d H:i:s', $instante + self::MINUTOS * 60))) === false
             || !$banco->confirmar()) {
             $banco->desfazer();
             return 'não foi possível gravar o link do usuário ' . $id;
@@ -80,28 +84,23 @@ final class Recuperacao
      * Troca a senha pelo link. O dono é o do link. A senha recusada não gasta o link: a pessoa corrige na página.
      *
      * @param array<string, mixed> $dados token, nova e confirmacao
-     * @return array{ok: true, usuario: int}|array{ok: false, geral?: string, erros?: array<string, string>}
+     * @return array{ok: true, usuario: int}|array{ok: false, link?: false, geral?: string, erros?: array<string, string>}
      */
     public static function redefinir(Conexao $banco, array $dados, int $instante, string $ip): array
     {
-        $recusa = array('ok' => false, 'geral' => self::LINK);
+        $recusa = array('ok' => false, 'link' => false, 'geral' => self::LINK);
         $token = $dados['token'] ?? null;
         if (!is_string($token) || preg_match('/^[a-f0-9]{64}$/D', $token) !== 1) {
             return $recusa;
         }
-        $resumo = hash('sha256', $token);
-        $link = self::vigente($banco, $resumo, $instante);
+        $link = self::vigente($banco, $token, $instante);
         if ($link === null) {
             return $recusa;
         }
         $usuario = (int) $link['usuario'];
-        $linhas = $banco->consultar("SELECT C007_Senha FROM C007 WHERE C007_Id = ? AND C007_Ativo = 'S'", array($usuario));
-        if (!is_array($linhas) || (string) ($linhas[0]['C007_Senha'] ?? '') === '') {
-            return $recusa;
-        }
-        $gastar = static function () use ($banco, $resumo, $instante, $usuario): ?string {
+        $gastar = static function () use ($banco, $token, $instante, $usuario): ?string {
             // De novo, com a trava: dois envios do mesmo link não passam os dois.
-            $link = self::vigente($banco, $resumo, $instante, true);
+            $link = self::vigente($banco, $token, $instante, ' FOR UPDATE');
             if ($link === null) {
                 return self::LINK;
             }
@@ -111,7 +110,10 @@ final class Recuperacao
         };
         $contexto = new Contexto(banco: $banco, usuario: $usuario, ip: $ip);
         $r = TrocaDeSenha::executar($contexto, (string) $usuario, $dados, false, (new \DateTimeImmutable('@' . $instante))->setTimezone(new \DateTimeZone(date_default_timezone_get())), $gastar, 'recuperação');
-        return $r['ok'] ? array('ok' => true, 'usuario' => $usuario) : $r;
+        if ($r['ok']) {
+            return array('ok' => true, 'usuario' => $usuario);
+        }
+        return ($r['geral'] ?? '') === self::LINK ? $recusa : $r;
     }
 
     /** O aviso de que a senha mudou, sem a senha. false quando não saiu (o motivo vai para o log). */
@@ -125,12 +127,28 @@ final class Recuperacao
         return $erro === null;
     }
 
-    /** @return array<string, mixed>|null o link que ainda vale */
-    private static function vigente(Conexao $banco, string $resumo, int $instante, bool $travar = false): ?array
+    /** @return array<string, mixed>|null o link que ainda vale, de uma conta ativa que não mudou desde o pedido */
+    private static function vigente(Conexao $banco, string $token, int $instante, string $trava = ''): ?array
     {
-        $linhas = $banco->consultar('SELECT id, usuario, vence_em, usada_em FROM fx_senha_recuperacao WHERE resumo = ?' . ($travar ? ' FOR UPDATE' : ''), array($resumo));
+        $linhas = $banco->consultar('SELECT id, usuario, conta, vence_em, usada_em FROM fx_senha_recuperacao WHERE resumo = ?' . $trava, array(hash('sha256', $token)));
         $link = is_array($linhas) ? ($linhas[0] ?? null) : null;
-        return $link !== null && $link['usada_em'] === null && (string) $link['vence_em'] >= date('Y-m-d H:i:s', $instante) ? $link : null;
+        if ($link === null || $link['usada_em'] !== null || (string) $link['vence_em'] < date('Y-m-d H:i:s', $instante)) {
+            return null;
+        }
+        $linhas = $banco->consultar("SELECT C007_Senha, C007_Email FROM C007 WHERE C007_Id = ? AND C007_Ativo = 'S'" . $trava, array($link['usuario']));
+        $conta = is_array($linhas) ? ($linhas[0] ?? null) : null;
+        return $conta !== null && (string) ($conta['C007_Senha'] ?? '') !== '' && hash_equals((string) $link['conta'], self::conta($conta, $token)) ? $link : null;
+    }
+
+    /**
+     * A senha e o e-mail da conta no pedido: trocados por outro caminho, o link morre. Com o token de chave,
+     * que o banco não tem, a linha não ajuda a descobrir a senha.
+     *
+     * @param array<string, mixed> $c007
+     */
+    private static function conta(array $c007, string $token): string
+    {
+        return hash_hmac('sha256', $c007['C007_Senha'] . '|' . $c007['C007_Email'], $token);
     }
 
     /**

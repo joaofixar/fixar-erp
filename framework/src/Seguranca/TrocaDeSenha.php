@@ -8,7 +8,8 @@ use Fx\Framework\Formulario\Auditoria;
 /**
  * O comando de tela que troca a senha de um usuário (C007): confere a política e o histórico
  * (Senha), grava numa transação e audita na T162 sem a senha nem o hash. Não manda e-mail, ao
- * contrário de sistema/funcoes/senha.php do legado. Quem chama já conferiu a C029 e o registro.
+ * contrário de sistema/funcoes/senha.php do legado. Quem chama já conferiu a C029 e o registro,
+ * ou o link de recuperação.
  */
 final class TrocaDeSenha
 {
