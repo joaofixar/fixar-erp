@@ -19,6 +19,7 @@ use Fx\Prog\Ven\Crm\Separacao;
 final class Acoes
 {
     public const SEPARADO = 'separado';
+    public const LIMPAR = 'limparSeparacao';
     public const CONFERIDO = 'conferido';
     public const IMPRIMIR = 'imprimir';
     // Na lista os nomes são outros: o Servico\Json exige marcadas para o comando de seleção com o
@@ -36,7 +37,7 @@ final class Acoes
     public const NAO_ACHADO = 'Pedido não encontrado.';
     public const NF_ATIVA = 'Existe uma NF-e ativa para este pedido. Atualize a tela antes de continuar.';
     public const OUTRO_USUARIO = 'O pedido foi atualizado por outro usuário ou já possui NF-e ativa. Atualize a tela antes de continuar.';
-    public const SEPARADO_MAIOR = 'Há item com quantidade separada maior que a do pedido. Refaça a separação no Hardness.';
+    public const SEPARADO_MAIOR = 'Há item com quantidade separada maior que a do pedido. Abra o pedido, use Limpar separação e separe de novo.';
     public const NAO_CONFERIDO = 'Existem um ou mais itens que não foram conferidos!';
     public const LIMPAR_BOX = 'Você deve limpar o box para prosseguir.';
     public const NUMERO = 'Informe um número.';
@@ -71,6 +72,15 @@ final class Acoes
         $flag = (string) ($pedido['T005_Flag_Status'] ?? '');
         if ($flag === '1' || $flag === '2') {
             $comandos[] = self::declaracaoSeparado();
+        }
+        // O legado só limpa na janela da separação, com o pedido em 2 (content.php:301-324).
+        if ($flag === '2') {
+            $comandos[] = array(
+                'nome' => self::LIMPAR,
+                'rotulo' => 'Limpar separação',
+                'permissao' => 20,
+                'descricao' => 'Zera a quantidade separada de todos os itens. Depois, separe o pedido de novo.',
+            );
         }
         if ($flag === '10') {
             $comandos[] = array(
@@ -165,7 +175,7 @@ final class Acoes
                 return self::geral(self::NAO_ACHADO);
             }
             $nome = $daLista[$nome];
-        } elseif (in_array($nome, array(self::SEPARADO, self::CONFERIDO, self::IMPRIMIR, self::GERAR_NFE, Transmissao::TRANSMITIR, Transmissao::DANFE, Transmissao::EMAIL), true)) {
+        } elseif (in_array($nome, array(self::SEPARADO, self::LIMPAR, self::CONFERIDO, self::IMPRIMIR, self::GERAR_NFE, Transmissao::TRANSMITIR, Transmissao::DANFE, Transmissao::EMAIL), true)) {
             unset($dados['chaves']);
         } else {
             return null;
@@ -204,6 +214,10 @@ final class Acoes
         if ($nome === self::CONFERIDO) {
             return count($pedidos) === 1 ? self::conferido($contexto, $pedidos[0], $dados) : self::geral(self::NAO_ACHADO);
         }
+        if ($nome === self::LIMPAR) {
+            $recusa = self::limpar($contexto, (string) $pedidos[0]['T005_Id']);
+            return $recusa === null ? array('ok' => true, 'chave' => (string) $pedidos[0]['T005_Id']) : self::geral($recusa);
+        }
         $feitos = array();
         foreach ($pedidos as $pedido) {
             $recusa = self::separado($contexto, $pedido);
@@ -219,7 +233,9 @@ final class Acoes
     /**
      * Separado. O pedido em Imprimir passa antes pelo que a impressão fazia (Separacao::separar).
      * Depois, o est002PreencherSeparados (grid_func-ajax.php:803-860): cada item fica separado na
-     * quantidade do pedido, com a linha da T238 (o gatilho dela refaz o T006_Quantidade_Separacao).
+     * quantidade do pedido, com a linha da T238 (o gatilho dela refaz o T006_Quantidade_Separacao pela
+     * soma). No item com mais de uma linha o Hardness gravava a quantidade cheia em cada uma, e o pedido
+     * nunca passava: aqui a divisão que já soma o pedido fica, e a que não soma vai inteira na primeira.
      * Por fim, o SeparacaoPedido (EST002.php:226-325) passa de 2 a 10, ou a 3 sem conferência.
      * O BOX do pedido parcial não existe aqui: o pedido sai 100% separado.
      */
@@ -241,22 +257,47 @@ final class Acoes
             return $recusa;
         }
 
+        // EST002.php:238-254, antes de regravar: o que se mostra é o que está separado.
+        $maior = $banco->consultar(
+            'SELECT T006_Codigo_Produto, T006_Quantidade, T006_Quantidade_Separacao FROM T006 LEFT JOIN T005 ON T005_Id = T006_T005_Id WHERE T006_T005_Id = ' . $id
+            . ' AND T006_Quantidade < T006_Quantidade_Separacao'
+            . ' AND IF(IFNULL(T006_C004_Id_Estoque, 0) > 0, T006_C004_Id_Estoque, T005_C004_Id) = T005_C004_Id'
+        );
+        if ($maior === false) {
+            return self::FALHA;
+        }
+        if ($maior !== array()) {
+            return self::SEPARADO_MAIOR . "\n\n" . implode("\n", array_map(static fn (array $i): string => $i['T006_Codigo_Produto'] . ': pedido '
+                . self::quantidade((string) $i['T006_Quantidade']) . ', separado ' . self::quantidade((string) $i['T006_Quantidade_Separacao']), $maior));
+        }
+
         $banco->iniciar();
         $passos = array("UPDATE T006 SET T006_Quantidade_Separacao = T006_Quantidade WHERE T006_T005_Id = " . $id . " AND T006_Flag_Cancelado != 'S'");
         if (!self::rodar($banco, $passos)) {
             return self::FALHA;
         }
         $itens = $banco->consultar(
-            'SELECT T006_Id, T006_T005_Id, T006_T066_Id, D004_Id, T238_Id, T006_Quantidade_Separacao FROM T006'
+            'SELECT T006_Id, T006_T005_Id, T006_T066_Id, D004_Id, T238_Id, T006_Quantidade_Separacao, T238_Quantidade_Separacao FROM T006'
             . ' LEFT JOIN T066 ON T066_Id = T006_T066_Id LEFT JOIN D004 ON D004_Id = T066_D004_Id'
-            . ' LEFT JOIN T238 ON T006_Id = T238_T006_Id WHERE T006_T005_Id = ' . $id
+            . ' LEFT JOIN T238 ON T006_Id = T238_T006_Id WHERE T006_T005_Id = ' . $id . ' ORDER BY T006_Id, T238_Id'
         );
         if ($itens === false) {
             $banco->desfazer();
             return self::FALHA;
         }
-        $passos = array();
+        $linhas = array();
         foreach ($itens as $item) {
+            $linhas[(string) $item['T006_Id']][] = (float) ($item['T238_Quantidade_Separacao'] ?? 0);
+        }
+        $passos = array();
+        $anterior = '';
+        foreach ($itens as $item) {
+            $doItem = $linhas[(string) $item['T006_Id']];
+            if (count($doItem) > 1 && abs(array_sum($doItem) - (float) $item['T006_Quantidade_Separacao']) < 0.000005) {
+                continue;
+            }
+            $quantidade = $anterior === (string) $item['T006_Id'] ? 0.0 : (float) ($item['T006_Quantidade_Separacao'] ?? 0);
+            $anterior = (string) $item['T006_Id'];
             // Números, e NULL sem endereço (T066) ou depósito: o banco em modo estrito recusa ''
             // em coluna int, e o item sem endereço de estoque não tem um nem outro.
             $valores = array(
@@ -264,7 +305,7 @@ final class Acoes
                 'T238_T005_Id' => (string) (int) $item['T006_T005_Id'],
                 'T238_T066_Id' => (int) ($item['T006_T066_Id'] ?? 0) > 0 ? (string) (int) $item['T006_T066_Id'] : 'NULL',
                 'T238_D004_Id' => (int) ($item['D004_Id'] ?? 0) > 0 ? (string) (int) $item['D004_Id'] : 'NULL',
-                'T238_Quantidade_Separacao' => number_format((float) ($item['T006_Quantidade_Separacao'] ?? 0), 5, '.', ''),
+                'T238_Quantidade_Separacao' => number_format($quantidade, 5, '.', ''),
             );
             if ((int) ($item['T238_Id'] ?? 0) > 0) {
                 $sets = array();
@@ -278,17 +319,6 @@ final class Acoes
         }
         if (!self::rodar($banco, $passos)) {
             return self::FALHA;
-        }
-
-        // EST002.php:238-250: separado a mais que o pedido.
-        $maior = $banco->consultar(
-            'SELECT T006_Id FROM T006 LEFT JOIN T005 ON T005_Id = T006_T005_Id WHERE T006_T005_Id = ' . $id
-            . ' AND T006_Quantidade < T006_Quantidade_Separacao'
-            . ' AND IF(IFNULL(T006_C004_Id_Estoque, 0) > 0, T006_C004_Id_Estoque, T005_C004_Id) = T005_C004_Id LIMIT 1'
-        );
-        if ($maior === false || $maior !== array()) {
-            $banco->desfazer();
-            return $maior === false ? self::FALHA : self::SEPARADO_MAIOR;
         }
 
         $semConferencia = $contexto->configuracao('desabilitarConferencia') === 'S';
@@ -306,6 +336,31 @@ final class Acoes
         if (!self::avancou($banco, $id, $destino)) {
             $banco->desfazer();
             return self::OUTRO_USUARIO;
+        }
+        $banco->confirmar();
+        return null;
+    }
+
+    /**
+     * Limpar separação (est002LimparSeparados, grid_func-ajax.php:872-880). A T238A fica, como lá: é da
+     * conferência por volumes, que vem depois desta etapa. O pedido fica travado enquanto se confere, para
+     * não zerar o que outra pessoa acabou de mandar adiante.
+     */
+    private static function limpar(Contexto $contexto, string $id): ?string
+    {
+        $banco = $contexto->banco;
+        $banco->iniciar();
+        $recusa = $banco->consultar('SELECT T005_Id FROM T005 WHERE T005_Id = ' . $id . ' FOR UPDATE') === false ? self::FALHA : self::podeAvancar($banco, $id, '2');
+        if ($recusa !== null) {
+            $banco->desfazer();
+            return $recusa;
+        }
+        if (!self::rodar($banco, array(
+            'UPDATE T238 SET T238_Quantidade_Separacao = 0 WHERE T238_T005_Id = ' . $id,
+            'UPDATE T006 SET T006_Quantidade_Separacao = 0 WHERE T006_T005_Id = ' . $id,
+            self::historico($contexto, $id, 'Limpou a separação'),
+        ))) {
+            return self::FALHA;
         }
         $banco->confirmar();
         return null;
@@ -506,6 +561,12 @@ final class Acoes
     private static function decimal(string $valor): string
     {
         return is_numeric($valor) ? number_format((float) $valor, 3, ',', '.') : '';
+    }
+
+    /** 1000.50000 → 1.000,5 */
+    private static function quantidade(string $valor): string
+    {
+        return rtrim(rtrim(number_format((float) $valor, 5, ',', '.'), '0'), ',');
     }
 
     private static function semZero(string $valor): string

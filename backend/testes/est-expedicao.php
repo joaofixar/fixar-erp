@@ -40,7 +40,7 @@ $pedido = static fn (string $flag, array $mais = array()): array => array($mais 
 ));
 
 // A ficha: os comandos pela etapa.
-foreach (array('1' => array('separado', 'imprimir'), '2' => array('separado', 'imprimir'), '10' => array('conferido', 'imprimir'), '3' => array('imprimir')) as $flag => $esperados) {
+foreach (array('1' => array('separado', 'imprimir'), '2' => array('separado', 'limparSeparacao', 'imprimir'), '10' => array('conferido', 'imprimir'), '3' => array('imprimir')) as $flag => $esperados) {
     $banco = (new BancoFalso())->quando('D024_Nome_Fantasia, D022_Nome_Empresa', $pedido((string) $flag))->quando('FROM T005', $pedido((string) $flag));
     [, $ficha] = pedirJson('est', 'expedicao', 'form', 'acaoId=9', permissoes: array(20), banco: $banco);
     exigir(array_column($ficha['comandos'] ?? array(), 'nome') === $esperados, 'a ficha no status ' . $flag . ': ' . json_encode(array_column($ficha['comandos'] ?? array(), 'nome')));
@@ -100,6 +100,62 @@ exigir(str_contains((string) ($recusa['geral'] ?? ''), 'atualizado por outro usu
 $banco = $bancoSeparado('10', array(array('T007_Id' => '5')));
 [, $recusa] = pedirJson('est', 'expedicao', 'comando/separado', post: array('chave' => '9'), envio: true, permissoes: array(20), banco: $banco);
 exigir(str_contains((string) ($recusa['geral'] ?? ''), 'NF-e ativa') && $banco->passos === array(), 'com NF-e ativa nao mexe: ' . json_encode($recusa));
+
+// Separado a mais que o pedido (EST002.php:238-254): recusa antes de gravar e diz cada item, sem mandar ao Hardness.
+$banco = (new BancoFalso())->quando('T006_Quantidade < T006_Quantidade_Separacao', array(
+    array('T006_Codigo_Produto' => 'P10', 'T006_Quantidade' => '4.00000', 'T006_Quantidade_Separacao' => '6.50000'),
+    array('T006_Codigo_Produto' => 'P20', 'T006_Quantidade' => '1000.00000', 'T006_Quantidade_Separacao' => '2000.00000'),
+))->quando('D024_Nome_Fantasia, D022_Nome_Empresa', $pedido('2'))
+    ->quando('SELECT T005_Flag_Status, T005_Nome_Status, T005_Flag_Pdv_Importado', array(array('T005_Flag_Status' => '2', 'T005_Nome_Status' => 'Separando', 'T005_Flag_Pdv_Importado' => 'N')));
+[, $recusa] = pedirJson('est', 'expedicao', 'comando/separado', post: array('chave' => '9'), envio: true, permissoes: array(20), banco: $banco);
+$texto = (string) ($recusa['geral'] ?? '');
+exigir(str_contains($texto, 'P10: pedido 4, separado 6,5') && str_contains($texto, 'P20: pedido 1.000, separado 2.000') && str_contains($texto, 'Limpar separação') && !str_contains($texto, 'Hardness')
+    && !str_contains(implode("\n", $banco->passos), 'UPDATE'), 'o separado a mais lista os itens e nada grava: ' . json_encode($recusa, JSON_UNESCAPED_UNICODE));
+
+// O item em duas linhas da T238: a divisão que soma o pedido fica; a zerada volta inteira na primeira linha, e o gatilho não dobra.
+$divididos = static fn (string $a, string $b): array => array(
+    array('T006_Id' => '1', 'T006_T005_Id' => '9', 'T006_T066_Id' => '71', 'D004_Id' => '70', 'T238_Id' => '500', 'T006_Quantidade_Separacao' => '4', 'T238_Quantidade_Separacao' => $a),
+    array('T006_Id' => '1', 'T006_T005_Id' => '9', 'T006_T066_Id' => '71', 'D004_Id' => '70', 'T238_Id' => '501', 'T006_Quantidade_Separacao' => '4', 'T238_Quantidade_Separacao' => $b),
+);
+foreach (array('dividido' => array('1', '3', array()), 'limpo' => array('0', '0', array('4.00000 WHERE T238_Id = 500', '0.00000 WHERE T238_Id = 501'))) as $caso => [$a, $b, $grava]) {
+    $banco = (new BancoFalso())->quando('SELECT T006_Id, T006_T005_Id, T006_T066_Id', $divididos($a, $b))
+        ->quando('D024_Nome_Fantasia, D022_Nome_Empresa', $pedido('2'))
+        ->quando('SELECT T005_Flag_Status, T005_Nome_Status, T005_Flag_Pdv_Importado', array(array('T005_Flag_Status' => '2', 'T005_Nome_Status' => 'Separando', 'T005_Flag_Pdv_Importado' => 'N')))
+        ->quando('SELECT T005_Flag_Status FROM T005', array(array('T005_Flag_Status' => '10')));
+    [, $foi] = pedirJson('est', 'expedicao', 'comando/separado', post: array('chave' => '9'), envio: true, permissoes: array(20), banco: $banco);
+    $daT238 = array_values(array_filter($banco->passos, static fn (string $s): bool => str_contains($s, 'T238')));
+    exigir(($foi['ok'] ?? false) === true && count($daT238) === count($grava), 'o item ' . $caso . ' anda: ' . json_encode(array($foi, $daT238)));
+    foreach ($grava as $k => $fim) {
+        exigir(str_ends_with($daT238[$k], $fim), 'o item ' . $caso . ': ' . $daT238[$k]);
+    }
+}
+
+// Limpar separação (est002LimparSeparados, grid_func-ajax.php:872-880): só em Separando, sem nota ativa, tudo ou nada.
+$bancoLimpar = static fn (string $flag = '2', array $nota = array()): BancoFalso => (new BancoFalso())
+    ->quando('D024_Nome_Fantasia, D022_Nome_Empresa', $pedido($flag))
+    ->quando('SELECT T005_Flag_Status, T005_Nome_Status, T005_Flag_Pdv_Importado', array(array('T005_Flag_Status' => $flag, 'T005_Nome_Status' => 'Conferindo', 'T005_Flag_Pdv_Importado' => 'N')))
+    ->quando('FROM T007', $nota);
+$limpar = static fn (?BancoFalso $falso, array $permissoes = array(20)): array => pedirJson('est', 'expedicao', 'comando/limparSeparacao', post: array('chave' => '9'), envio: true, permissoes: $permissoes, banco: $falso, usuario: 7);
+$banco = $bancoLimpar();
+[, $limpou] = $limpar($banco);
+$sql = implode("\n", $banco->passos);
+exigir(($limpou['ok'] ?? false) === true && str_contains($sql, 'UPDATE T238 SET T238_Quantidade_Separacao = 0 WHERE T238_T005_Id = 9') && str_contains($sql, 'UPDATE T006 SET T006_Quantidade_Separacao = 0 WHERE T006_T005_Id = 9')
+    && str_contains($sql, 'Limpou a separação') && end($banco->passos) === 'COMMIT', 'limpa a T238 e o T006: ' . json_encode(array($limpou, $sql)));
+exigir(str_contains($banco->ultima('FOR UPDATE'), 'T005_Id = 9'), 'trava o pedido antes de conferir a etapa');
+$banco = $bancoLimpar();
+[$status] = $limpar($banco, array(14));
+exigir($status === 403 && $banco->passos === array(), 'sem a C029 20 nao limpa');
+foreach (array('de outra empresa' => array((new BancoFalso())->quando('FROM T005', array()), 'não encontrado'), 'na conferencia' => array($bancoLimpar('10'), 'status Conferindo'),
+    'com nota' => array($bancoLimpar('2', array(array('T007_Id' => '5'))), 'NF-e ativa')) as $caso => [$banco, $motivo]) {
+    [, $recusa] = $limpar($banco);
+    exigir(($recusa['ok'] ?? true) === false && str_contains((string) ($recusa['geral'] ?? ''), $motivo) && !str_contains(implode("\n", $banco->passos), 'UPDATE'), 'limpar recusa ' . $caso . ': ' . json_encode($recusa));
+}
+foreach (array('UPDATE T238', 'UPDATE T006', 'INSERT INTO T178') as $passo) {
+    $banco = $bancoLimpar();
+    $banco->recusar = array($passo);
+    [, $recusa] = $limpar($banco);
+    exigir(($recusa['ok'] ?? true) === false && end($banco->passos) === 'ROLLBACK', 'a falha em ' . $passo . ' desfaz: ' . json_encode($recusa));
+}
 
 // Conferido: confere os números, grava volumes e pesos, e vai a Emitir NF (ou coleta no cupom).
 $bancoConferido = static function (string $destino = '3', array $mais = array()) use ($pedido): BancoFalso {
