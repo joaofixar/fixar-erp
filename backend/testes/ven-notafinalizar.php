@@ -24,7 +24,7 @@ $banco = static function (array $nota = array(), array $cfop = array(), array $i
             'D006_Flag_Estado' => 'D', 'D006_D059_Id' => '1', 'D006_D014_Id' => '7', 'D014_D032_Id' => '8', 'PrimeiroItem' => '81')))
         ->quando('AS NumeroGravado', array($nota + array('NumeroGravado' => '', 'T007_C004_Id' => '3', 'T007_D024_Id' => '55', 'T007_T005_Id' => '0', 'T007_T075_Id' => '0', 'T007_Flag_Finalidade_NFe' => '1',
             'T007_Flag_Entrada_Saida' => 'S', 'T007_Flag_Expedicao' => null, 'T007_Data_Emissao' => '2026-12-28', 'T007_Origem_Chave_Acesso' => '', 'T007_Observacao_Nota_Fiscal_1' => '',
-            'T007_Valor_Mao_Obra' => '0', 'Referencias' => '0', 'T007_D148_Id_Entrega' => '0', 'T007_D021_Id' => '0', 'D024_Nome_Empresa' => 'ACO FORTE', 'D024_D062_Id' => '2',
+            'T007_Valor_Mao_Obra' => '0', 'Referencias' => '0', 'ReferenciasDosItens' => '0', 'T007_D148_Id_Entrega' => '0', 'T007_D021_Id' => '0', 'D024_Nome_Empresa' => 'ACO FORTE', 'D024_D062_Id' => '2',
             'D024_Flag_Enviar_Banco_Protestar' => 'N', 'D024_Percentual_Desconto_Tabela' => '0', 'D030_Nome_Pais' => 'BRASIL', 'ufCliente' => 'SC', 'ufEmpresa' => 'SC',
             'C004_Cnpj' => '11.222.333/0001-44', 'C004_Banco_Dados' => 'fixar', 'C004_Observacao_Fiscal' => 'OBS DA EMPRESA', 'C004_Ultimo_Numero_Nota_Fiscal_Eletronica' => '41')))
         ->quando('AS ItemDaNota', array($item + array('ItemDaNota' => '81', 'T008_D009_Id' => '900', 'T008_T006_Id' => '0', 'T008_T008_Id' => '0', 'T008_T066_Id' => '66', 'T008_Codigo_Produto' => 'P10',
@@ -47,6 +47,7 @@ $banco = static function (array $nota = array(), array $cfop = array(), array $i
         ->quando('D009_Data_Atualizacao_Preco_Tabela', array(array('D009_Id' => '900', 'D009_ICF_1' => '1', 'D009_C004_Id' => '3', 'D049_Id' => '1')))
         ->quando('SELECT D009_Id, IFNULL(D009A_Id', array(array('D009_Id' => '900', 'D009A_Id' => '1')))
         ->quando('AS total,', array(array('total' => '35', 'peso' => '0', 'cubagem' => '0')))
+        ->quando('AS Desde', array(array('T001_D009_Id' => '900', 'Desde' => '2026-12-28', 'Entrada' => ($item['D006_Flag_Estoque'] ?? 'D') === 'C' ? '1' : '0')))
         ->quando('SELECT T007.*', array(array('T007_Observacao_Nota_Fiscal_1' => 'OBS DA EMPRESA ')))
         ->quando('SELECT DISTINCT D006_Observacao', array(array('D006_Observacao' => 'OBS DO CFOP')))
         ->quando('FROM T289', array(array('T289_Id' => '5', 'T289_Quantidade_Saldo' => '4', 'T289_Flag_Operacao' => 'E', 'T289_Valor_Base_ICMS_Substituicao_Unitario' => '1',
@@ -78,7 +79,7 @@ foreach (array("T007_Numero_Nota_Fiscal = '42', T007_Serie = '1'", "C004_Ultimo_
     'T007A_Flag_Escritura_Sped_Contribuicoes', 'OBS DO CFOP') as $trecho) {
     exigir(str_contains($sql, $trecho), 'a finalizacao sem ' . $trecho . ': ' . $sql);
 }
-$ordem = array_map(static fn (string $trecho): int => (int) strpos($sql, $trecho), array('CALL T007_', 'INSERT INTO T001', 'UPDATE D009 SET D009_Quantidade_Estoque', 'INSERT INTO T002'));
+$ordem = array_map(static fn (string $trecho): int => (int) strrpos($sql, $trecho), array('CALL T007_', 'INSERT INTO T001', 'UPDATE D009 SET D009_Quantidade_Estoque', 'INSERT INTO T002'));
 $certa = $ordem;
 sort($certa);
 exigir($ordem === $certa, 'totaliza antes do histórico, e o histórico antes do saldo: ' . $sql);
@@ -120,6 +121,8 @@ $recusa('fornecedor irregular', $banco(item: array('D024_Data_Irregular' => '202
 $recusa('sem unidade tributavel', $banco(item: array('D006_Flag_Unidade_Tributavel' => 'S')), 'tributável');
 $recusa('complementar sem referencia', $banco(array('T007_Flag_Finalidade_NFe' => '2')), 'referenciada');
 $aceita('complementar com referencia', $banco(array('T007_Flag_Finalidade_NFe' => '2', 'Referencias' => '1')));
+$recusa('devolucao sem referencia', $banco(array('T007_Flag_Finalidade_NFe' => '4')), 'referenciada');
+$recusa('total zero', $banco(array('T007_Valor_Total' => '0', 'TotalComercial' => '0')), 'maior que zero');
 $recusa('de importacao', $banco(array('T007_T075_Id' => '9')), 'sistema antigo');
 $recusa('ST em contas a pagar', $banco(array('T007_Valor_ICMS_Substituicao_Retencao' => '3')), 'sistema antigo', array('gerarStContasPagar' => 'S'));
 
@@ -134,7 +137,7 @@ $sql = $aceita('sem contas', $banco(cfop: array('D006_Flag_Gera_Contas' => 'N'),
 exigir(!str_contains($sql, 'INSERT INTO T002'), 'sem contas nao gera titulo: ' . $sql);
 
 // A nota refeita apaga o que a finalização anterior gravou; título em remessa segura a nota.
-$sql = $aceita('refeita', $banco(antes: array('SELECT DISTINCT T001_D009_Id' => array(array('T001_D009_Id' => '901')), 'SELECT D009_Id, IFNULL(D009A_Id' => array(array('D009_Id' => '901', 'D009A_Id' => '1')))));
+$sql = $aceita('refeita', $banco(antes: array('AS Desde' => array(array('T001_D009_Id' => '901', 'Desde' => '2026-12-01', 'Entrada' => '0')), 'SELECT D009_Id, IFNULL(D009A_Id' => array(array('D009_Id' => '901', 'D009A_Id' => '1')))));
 exigir(str_contains($sql, "DELETE FROM T001 WHERE T001_T007_Id = '900'") && str_contains($sql, "DELETE FROM T002 WHERE T002_T007_Id = '900'") && str_contains($sql, "WHERE D009_Id = '901'"), 'refaz do zero: ' . $sql);
 $recusa('titulo em remessa', $banco(antes: array('T002_T035_Id > 0' => array(array('T002_Id' => '1')))), 'remessa');
 
@@ -144,7 +147,7 @@ $sql = $aceita('entrada', $falso);
 exigir($falso->ultima('D009_Data_Atualizacao_Preco_Tabela') !== '' && !str_contains($sql, 'INSERT INTO T290'), 'a entrada refaz o custo: ' . $sql);
 
 // A devolução gerada finaliza, devolve o ST ao lote da compra e não passa da quantidade da origem.
-$devolucao = array('Devolvidos' => '1', 'T007_Flag_Finalidade_NFe' => '4', 'T007_Flag_Entrada_Saida' => 'E');
+$devolucao = array('Devolvidos' => '1', 'ReferenciasDosItens' => '1', 'T007_Flag_Finalidade_NFe' => '4', 'T007_Flag_Entrada_Saida' => 'E');
 $doItem = array('T008_T008_Id' => '70', 'D006_Codigo_CFOP' => '1.202', 'D006_Flag_Estoque' => 'C', 'D006_Flag_Venda_Compra_Outros' => 'DV');
 $sql = $aceita('devolucao', $banco($devolucao, array('D006_Codigo_CFOP' => '1.202', 'D006_Flag_Gera_Contas' => 'N'), $doItem,
     array('T290_Quantidade FROM T290' => array(array('T290_Id' => '31', 'T290_T289_Id' => '5', 'T290_Quantidade' => '6'), array('T290_Id' => '32', 'T290_T289_Id' => '6', 'T290_Quantidade' => '6')))));
@@ -158,6 +161,14 @@ foreach (array('UPDATE T007 SET T007_Numero_Nota_Fiscal', 'CALL T007_Gravar_Tota
     $quebra = $banco();
     $quebra->recusar = array($trecho);
     $recusa('a falha em ' . $trecho, $quebra, 'Não foi possível');
+}
+
+// Gravar na nota confere de novo, já dentro da transação, se ela não foi finalizada no meio.
+foreach (array(array('notasitens', 'T008'), array('notasreferencias', 'T132')) as [$tela, $tabela]) {
+    $quebra = $banco(antes: array('SELECT ' . $tabela . '_T007_Id' => array(array($tabela . '_T007_Id' => '900')), 'SELECT * FROM ' . $tabela => array(array($tabela . '_Id' => '81', $tabela . '_T007_Id' => '900'))));
+    $quebra->recusar = array('SIGNAL SQLSTATE');
+    [, $r, $quebra] = pedirJson('ven', $tela, 'excluir', '', array('chave' => '81', 'confirmado' => 'S'), true, array(16), $quebra);
+    exigir(($r['ok'] ?? null) !== true && $gravado($quebra) === '', $tela . ' numa nota finalizada no meio: ' . json_encode($r));
 }
 
 // A locação do item: a que tem o produto; na nota travada ou de item do pedido, não muda.

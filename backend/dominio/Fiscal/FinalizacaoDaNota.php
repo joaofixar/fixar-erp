@@ -58,7 +58,7 @@ final class FinalizacaoDaNota
         if ($t === null) {
             return self::FALHA;
         }
-        $recusa = self::doTotal($contexto, $t)
+        $recusa = self::recusaDoTotal($contexto, $t, (string) $n['T007_Flag_Finalidade_NFe'] === '1')
             ?? self::dasParcelas($banco, $nota, (string) $cfop['D006_Flag_Gera_Contas'] === 'R', (string) $n['T007_Flag_Finalidade_NFe'] === '1', (float) $t['TotalComercial'])
             ?? ((int) $n['T007_T005_Id'] > 0 || $contexto->configuracao('permitirFinalizarNotaSemEstoque') === 'S' ? null : self::semEstoque($banco, $nota));
         if ($recusa !== null) {
@@ -96,13 +96,15 @@ final class FinalizacaoDaNota
         $linhas = $banco->consultar(
             'SELECT T007_Numero_Nota_Fiscal AS NumeroGravado, T007_C004_Id, T007_D024_Id, T007_T005_Id, T007_T075_Id, T007_Flag_Finalidade_NFe, T007_Flag_Entrada_Saida, T007_Flag_Expedicao,'
             . ' T007_Origem_Chave_Acesso, T007_Observacao_Nota_Fiscal_1, T007_Valor_Mao_Obra, T007_D148_Id_Entrega, T007_D021_Id,'
-            . ' (SELECT COUNT(*) FROM T132 WHERE T132_T007_Id = T007_Id) AS Referencias, D024_Nome_Empresa, D024_D062_Id, D024_Flag_Enviar_Banco_Protestar, D024_Percentual_Desconto_Tabela,'
+            . ' (SELECT COUNT(*) FROM T132 WHERE T132_T007_Id = T007_Id) AS Referencias,'
+            . " (SELECT COUNT(*) FROM T008 JOIN T008A ON T008A_T008_Id = T008_Id WHERE T008_T007_Id = T007_Id AND T008A_Chave_Acesso_DFe_Referenciado <> '') AS ReferenciasDosItens,"
+            . ' D024_Nome_Empresa, D024_D062_Id, D024_Flag_Enviar_Banco_Protestar, D024_Percentual_Desconto_Tabela,'
             . ' D030_Nome_Pais, ufCliente.D018_UF AS ufCliente, ufEmpresa.D018_UF AS ufEmpresa, C004_Cnpj, C004_Banco_Dados, C004_Observacao_Fiscal, C004_Ultimo_Numero_Nota_Fiscal_Eletronica,'
             . ' C007_Primeiro_Nome, D148_Nome, D148_Cnpj, D148_Cpf, D148_Rua, D148_Numero, D148_Complemento, D148_Bairro, D148_Cep, D148_D030_Id, cidadeEntrega.D020_Nome_Cidade AS entregaCidade,'
             . ' ufEntrega.D018_UF AS entregaUf'
             . ' FROM T007 LEFT JOIN C004 ON C004_Id = T007_C004_Id LEFT JOIN D024 ON D024_Id = T007_D024_Id LEFT JOIN D030 ON D030_Id = D024_D030_Id'
-            . ' LEFT JOIN D018 AS ufCliente ON ufCliente.D018_Id = D024_D018_Id LEFT JOIN D018 AS ufEmpresa ON ufEmpresa.D018_Id = C004_D018_Id'
-            . ' LEFT JOIN C007 ON C007_Id = T007_C007_Id LEFT JOIN D148 ON D148_Id = T007_D148_Id_Entrega'
+            . ' LEFT JOIN D020 AS cidadeCliente ON cidadeCliente.D020_Id = D024_D020_Id LEFT JOIN D018 AS ufCliente ON ufCliente.D018_Id = cidadeCliente.D020_D018_Id LEFT JOIN D018 AS ufEmpresa ON ufEmpresa.D018_Id = C004_D018_Id'
+            . ' LEFT JOIN C007 ON C007_Id = T007_C007_Id_Vendedor_Interno LEFT JOIN D148 ON D148_Id = T007_D148_Id_Entrega'
             . ' LEFT JOIN D020 AS cidadeEntrega ON cidadeEntrega.D020_Id = D148_D020_Id LEFT JOIN D018 AS ufEntrega ON ufEntrega.D018_Id = D148_D018_Id WHERE T007_Id = ?',
             array($nota)
         );
@@ -121,9 +123,10 @@ final class FinalizacaoDaNota
             return 'A nota tem valor de mão de obra, que não sai na NF-e de produto.';
         }
         $chave = trim((string) $n['T007_Origem_Chave_Acesso']);
-        if ((string) $n['T007_Flag_Finalidade_NFe'] === '2' && $chave === '' && (int) $n['Referencias'] === 0) {
-            // O portal recusa a complementar sem ela; o Hardness deixou a conferência comentada (VEN003.php:7670).
-            return 'Para uma nota complementar, informe a chave de acesso da NF-e referenciada na aba Notas referenciadas.';
+        // O portal recusa as duas sem ela; o Hardness deixou a conferência comentada (VEN003.php:7670). O XML da complementar só leva a da aba.
+        $finalidade = (string) $n['T007_Flag_Finalidade_NFe'];
+        if ((int) $n['Referencias'] === 0 && ($finalidade === '2' || ($finalidade === '4' && $chave === '' && (int) $n['ReferenciasDosItens'] === 0))) {
+            return 'Para uma nota ' . ($finalidade === '2' ? 'complementar' : 'de devolução') . ', informe a chave de acesso da NF-e referenciada na aba Notas referenciadas.';
         }
         if ((string) $n['T007_Flag_Finalidade_NFe'] !== '1' && $chave !== '' && substr($chave, 6, 14) !== preg_replace('/\D/', '', (string) $n['C004_Cnpj'])) {
             return 'O CNPJ da chave de acesso referenciada (' . substr($chave, 6, 14) . ') não é o da empresa.';
@@ -229,22 +232,18 @@ final class FinalizacaoDaNota
                 return $achou === false ? self::FALHA : $motivo;
             }
         }
-        $produtos = $banco->consultar("SELECT DISTINCT T001_D009_Id FROM T001 WHERE T001_T007_Id = ? AND T001_Flag_Operacao <> 'N'", array($nota));
-        if ($produtos === false) {
+        $movidos = self::movidos($banco, $nota);
+        if ($movidos === false) {
             return self::FALHA;
         }
-        $erro = self::rodar($banco, array(
+        return self::rodar($banco, array(
             array('DELETE T117 FROM T117 JOIN T002 ON T002_T117_Id = T117_Id WHERE T002_T007_Id = ?', array($nota)),
             array('DELETE T019 FROM T019 JOIN T002 ON T002_Id = T019_T002_Id WHERE T002_T007_Id = ?', array($nota)),
             array('DELETE FROM T019 WHERE T019_T007_Id = ?', array($nota)),
             array('DELETE FROM T001 WHERE T001_T007_Id = ?', array($nota)),
             array('DELETE FROM T002 WHERE T002_T007_Id = ?', array($nota)),
             array('DELETE FROM T015 WHERE T015_T007_Id = ?', array($nota)),
-        ));
-        foreach ($produtos as $p) {
-            $erro ??= Historico::reprocessarVenda($banco, (string) $p['T001_D009_Id']);
-        }
-        return $erro;
+        )) ?? self::refazerSaldos($contexto, $banco, $movidos);
     }
 
     /** @return array<string, mixed>|null o que a totalização acabou de gravar */
@@ -260,10 +259,11 @@ final class FinalizacaoDaNota
         return is_array($linhas) ? ($linhas[0] ?? null) : null;
     }
 
-    private static function doTotal(Contexto $contexto, array $t): ?string
+    private static function recusaDoTotal(Contexto $contexto, array $t, bool $normal): ?string
     {
         return match (true) {
             (float) $t['T007_Valor_Total'] < 0 => 'O desconto é maior que o valor total da nota.',
+            $normal && (float) $t['T007_Valor_Total'] <= 0 => 'O valor total da nota deve ser maior que zero.',
             $contexto->configuracao('gerarStContasPagar') === 'S' && (float) $t['T007_Valor_ICMS_Substituicao_Retencao'] > 0
                 => 'A configuração gera o ST em contas a pagar, o que o sistema novo ainda não faz.' . self::ANTIGO,
             default => null,
@@ -375,25 +375,47 @@ final class FinalizacaoDaNota
             return $divergente === false ? self::FALHA : 'O item ' . $divergente[0]['T008_Codigo_Produto'] . ' tem ' . self::numero((float) $divergente[0]['T008_Quantidade'])
                 . ' na nota e ' . self::numero((float) $divergente[0]['Baixado']) . ' na separação do pedido.';
         }
-        $produtos = array();
         foreach ($itens as $i) {
-            $estoque = (string) $i['D006_Flag_Estoque'];
             $quantidade = (float) $i['T008_Quantidade'];
-            if ((int) $i['StLancado'] === 0 && $quantidade > 0) {
-                if ((int) $i['T008_T008_Id'] > 0 && (string) $n['T007_Flag_Finalidade_NFe'] === '4') {
-                    $erro ??= self::devolverSt($banco, (string) $i['T008_T008_Id'], $quantidade, $numero);
-                } elseif ($estoque === 'D' && (string) $i['D006_Flag_Venda_Compra_Outros'] === 'V' && !$complementar) {
-                    $erro ??= GeracaoDaNota::stDeCompra($banco, (string) $i['T008_D009_Id'], $quantidade, (string) $i['ItemDaNota']);
-                }
+            if ((int) $i['StLancado'] !== 0 || $quantidade <= 0) {
+                continue;
             }
-            if (in_array($estoque, array('C', 'D'), true) && !$complementar && (int) $i['T008_D009_Id'] > 0) {
-                $produtos[(string) $i['T008_D009_Id']] = ($produtos[(string) $i['T008_D009_Id']] ?? false) || $estoque === 'C';
+            if ((int) $i['T008_T008_Id'] > 0 && (string) $n['T007_Flag_Finalidade_NFe'] === '4') {
+                $erro ??= self::devolverSt($banco, (string) $i['T008_T008_Id'], $quantidade, $numero);
+            } elseif ((string) $i['D006_Flag_Estoque'] === 'D' && (string) $i['D006_Flag_Venda_Compra_Outros'] === 'V' && !$complementar) {
+                $erro ??= GeracaoDaNota::stDeCompra($banco, (string) $i['T008_D009_Id'], $quantidade, (string) $i['ItemDaNota']);
             }
         }
-        foreach ($produtos as $produto => $entrada) {
-            $erro ??= $entrada ? Historico::reprocessarEntrada($banco, $contexto, (string) $produto) : Historico::reprocessarVenda($banco, (string) $produto);
+        $movidos = self::movidos($banco, $nota);
+        return $erro ?? ($movidos === false ? self::FALHA : self::refazerSaldos($contexto, $banco, $movidos));
+    }
+
+    /** @return list<array<string, mixed>>|false os produtos que o histórico da nota move, e desde quando */
+    private static function movidos(Conexao $banco, string $nota): array|false
+    {
+        return $banco->consultar("SELECT T001_D009_Id, MIN(T001_Data_Lancamento) AS Desde, MAX(T001_Flag_Operacao = 'E') AS Entrada FROM T001"
+            . " WHERE T001_T007_Id = ? AND T001_D009_Id > 0 AND T001_Flag_Operacao <> 'N' GROUP BY T001_D009_Id", array($nota));
+    }
+
+    /**
+     * O saldo de cada produto. O Historico parte de uma linha já calculada: a janela passa de todas as que a nota
+     * pôs ou tirou, senão ele partiria de uma linha nova, de saldo zero. As 20 a mais são as do cancelamento.
+     */
+    private static function refazerSaldos(Contexto $contexto, Conexao $banco, array $movidos): ?string
+    {
+        foreach ($movidos as $m) {
+            $produto = (string) $m['T001_D009_Id'];
+            $linhas = $banco->consultar('SELECT COUNT(*) AS Linhas FROM T001 WHERE T001_D009_Id = ? AND T001_Data_Lancamento >= ?', array($produto, (string) $m['Desde']));
+            if ($linhas === false) {
+                return self::FALHA;
+            }
+            $janela = 20 + (int) ($linhas[0]['Linhas'] ?? 0);
+            $erro = (int) $m['Entrada'] > 0 ? Historico::reprocessarEntrada($banco, $contexto, $produto, $janela) : Historico::reprocessarVenda($banco, $produto, $janela);
+            if ($erro !== null) {
+                return $erro;
+            }
         }
-        return $erro;
+        return null;
     }
 
     /**

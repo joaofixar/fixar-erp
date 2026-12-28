@@ -42,6 +42,7 @@ final class Locacao
         }
         $passos = array();
         foreach (array_unique(array_column($linhas, 'T008_T007_Id')) as $nota) {
+            $passos[] = DaNota::aindaAberta((string) $nota);
             $trava = DaNota::trava($contexto, (string) $nota, true);
             if ($trava !== null) {
                 return array('ok' => false, 'geral' => $trava);
@@ -52,7 +53,7 @@ final class Locacao
                 return array('ok' => false, 'geral' => 'O item ' . $l['T008_Codigo_Produto'] . ' veio do pedido: a locação é a da separação.');
             }
             if ((int) $l['Locacoes'] !== 1) {
-                return array('ok' => false, 'geral' => 'O produto ' . $l['T008_Codigo_Produto'] . ' não tem a locação ' . $local . '.'
+                return array('ok' => false, 'geral' => 'O produto ' . $l['T008_Codigo_Produto'] . ((int) $l['Locacoes'] > 1 ? ' tem mais de uma locação ' : ' não tem a locação ') . $local . '.'
                     . (trim((string) ($l['Todas'] ?? '')) === '' ? '' : ' Ele tem: ' . $l['Todas'] . '.'));
             }
             $passos[] = 'UPDATE T008 SET T008_T066_Id = ' . Literal::texto((string) $l['Escolhida']) . ', T008_D004_Id = ' . (int) ($l['Local'] ?? 0)

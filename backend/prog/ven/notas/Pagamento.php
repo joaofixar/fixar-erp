@@ -54,7 +54,7 @@ final class Pagamento
             $campo = array(self::CONDICAO => 'condicao', self::PORTADOR => 'portador')[$passos] ?? null;
             return array('ok' => false) + ($campo === null ? array('geral' => $passos) : array('erros' => array($campo => $passos)));
         }
-        if ($contexto->banco === null || Apoio::gravar($contexto->banco, $passos)[1] === null) {
+        if ($contexto->banco === null || Apoio::gravar($contexto->banco, array(Regras::aindaAberta($nota), ...$passos))[1] === null) {
             return array('ok' => false, 'geral' => Acoes::FALHA);
         }
         return array('ok' => true, 'chave' => $nota, 'mensagem' => $nome === self::ALIQUOTAS ? 'Alíquotas e totais atualizados.' : 'Parcelas gravadas.');

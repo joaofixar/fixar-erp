@@ -116,7 +116,7 @@ final class Regras extends Base
     public function depoisDeExcluir(Contexto $contexto, string $id, array $registro): array|false
     {
         $passos = $contexto->banco === null ? '' : ItensDaNota::totalizar($contexto->banco, (string) ($registro['T008_T007_Id'] ?? ''), $id);
-        return is_string($passos) ? false : $passos;
+        return is_string($passos) ? false : array(DaNota::aindaAberta((string) ($registro['T008_T007_Id'] ?? '')), ...$passos);
     }
 
     /** O DF-e referenciado pelo item (VEN003.php:10758-10795): só na nota de crédito 06 e na de débito 03 e 04. */
@@ -173,7 +173,7 @@ final class Regras extends Base
     private static function completar(Contexto $contexto, string $id, bool $novo): array|false
     {
         $passos = $contexto->banco === null ? '' : ItensDaNota::completar($contexto->banco, $id, $novo);
-        return is_string($passos) ? false : $passos;
+        return is_string($passos) ? false : array(DaNota::aindaAberta(self::nota($contexto, $id)), ...$passos);
     }
 
     private static function valor(array $campos, string $campo): string

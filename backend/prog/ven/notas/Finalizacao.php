@@ -30,20 +30,23 @@ final class Finalizacao
                 ? array('confirmar' => 'Finalizar esta nota? Ela recebe o número, baixa o estoque, gera os títulos e não se altera mais.')
                 : array('geral' => $trava));
         }
-        $banco->iniciar();
+        if (!$banco->iniciar()) {
+            return array('ok' => false, 'geral' => FinalizacaoDaNota::FALHA);
+        }
         // A empresa põe as finalizações em fila (número e saldo), e a nota não finaliza duas vezes. Antes de qualquer
         // leitura, que fixaria a fotografia da transação com os valores antigos.
         $travou = $banco->consultar('SELECT C004_Id FROM C004 WHERE C004_Id = ? FOR UPDATE', array($contexto->empresa)) !== false
             && $banco->consultar('SELECT T007_Id FROM T007 WHERE T007_Id = ? FOR UPDATE', array($nota)) !== false;
         $motivo = $travou ? Regras::trava($contexto, $nota, true) ?? FinalizacaoDaNota::gravar($contexto, $banco, $nota) : FinalizacaoDaNota::FALHA;
         if ($motivo !== null) {
-            if (str_starts_with($motivo, 'Não foi possível')) {
+            if ($banco->erro() !== '') {
                 Apoio::registrarFalha($banco, 'finalizar a nota ' . $nota);
             }
             $banco->desfazer();
             return array('ok' => false, 'geral' => $motivo);
         }
-        $banco->confirmar();
-        return array('ok' => true, 'chave' => $nota, 'mensagem' => 'Nota finalizada.');
+        return $banco->confirmar()
+            ? array('ok' => true, 'chave' => $nota, 'mensagem' => 'Nota finalizada.')
+            : array('ok' => false, 'geral' => FinalizacaoDaNota::FALHA);
     }
 }

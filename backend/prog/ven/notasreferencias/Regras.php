@@ -56,12 +56,17 @@ final class Regras extends Base
 
     public function depoisDeIncluir(Contexto $contexto, string $id): array|false
     {
-        return self::partes($id);
+        return array(DaNota::aindaAberta(self::nota($contexto, $id)), ...self::partes($id));
     }
 
     public function depoisDeAlterar(Contexto $contexto, string $id): array|false
     {
-        return self::partes($id);
+        return array(DaNota::aindaAberta(self::nota($contexto, $id)), ...self::partes($id));
+    }
+
+    public function depoisDeExcluir(Contexto $contexto, string $id, array $registro): array|false
+    {
+        return array(DaNota::aindaAberta((string) ($registro['T132_T007_Id'] ?? '')));
     }
 
     /**
