@@ -10,7 +10,7 @@ use Fx\Prog\Imp\Po\Grade as DaPo;
 
 /**
  * Quotation (imp004 do Hardness, src/hardness3/prog/imp/imp004): a lista, os produtos de todas e a ficha com os itens, as
- * despesas, os itens da OC e a comparação do grupo. Gerar a PO é da imp/gerarpo. O menu passa para cá no 13. As rotinas
+ * despesas, os itens da OC e a comparação do grupo. Gerar a PO é da imp/gerarpo. É aba da Importação. As rotinas
  * de nota, estoque e XML de L.I. copiadas da D.I. não vieram (spec).
  */
 final class Tela extends Base

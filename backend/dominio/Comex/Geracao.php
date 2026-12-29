@@ -85,7 +85,7 @@ abstract class Geracao
      * @param list<string> $itens
      * @return non-empty-list<array<string, mixed>>|string
      */
-    private static function conferir(Contexto $contexto, array $itens, string $trava = ''): array|string
+    protected static function conferir(Contexto $contexto, array $itens, string $trava = ''): array|string
     {
         if ($itens === array()) {
             return self::NENHUM;
@@ -139,7 +139,7 @@ abstract class Geracao
     }
 
     /** @param array<string, mixed> $linha */
-    private static function origem(array $linha): string
+    protected static function origem(array $linha): string
     {
         return static::ORIGEM->nome() . ' ' . ((string) ($linha[static::ORIGEM->traduzir('T295_Ordem_Compra')] ?? '') ?: $linha[static::ORIGEM->traduzir('T295_Id')]);
     }
@@ -151,7 +151,7 @@ abstract class Geracao
     }
 
     /** @param array<mixed> $linhas */
-    private static function contagem(array $linhas): string
+    protected static function contagem(array $linhas): string
     {
         return count($linhas) . (count($linhas) === 1 ? ' item' : ' itens');
     }
@@ -162,7 +162,7 @@ abstract class Geracao
     }
 
     /** @return array{ok: false, geral: string} */
-    private static function recusa(string $texto): array
+    protected static function recusa(string $texto): array
     {
         return array('ok' => false, 'geral' => $texto);
     }

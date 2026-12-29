@@ -5,6 +5,7 @@ namespace Fx\Prog\Imp\Gerarpo;
 use Fx\Dominio\Comex\Compra;
 use Fx\Dominio\Comex\Geracao;
 use Fx\Dominio\Comex\SaldoDaQuotation;
+use Fx\Dominio\Comex\VinculoDaQuotation;
 use Fx\Framework\Contexto;
 use Fx\Prog\Imp\Didespesas\Formulario as DaDespesa;
 use Fx\Prog\Imp\Gerardi\Gerar as DaDi;
@@ -35,7 +36,7 @@ final class Gerar extends Geracao
     protected const PERMISSAO = 261;
     protected const ROTA = '/fx/imp/po/';
     protected const COLUNAS = ', (SELECT COUNT(*) FROM T299 WHERE T299_T293_Id = T293_Id) AS Despesas,'
-        . ' (IFNULL(T294_T004_Id, 0) > 0 AND NOT EXISTS (SELECT 1 FROM T006 WHERE T006_T004_Id = T294_T004_Id)) AS SemPedido';
+        . ' ' . VinculoDaQuotation::SEM_PEDIDO . ' AS SemPedido';
 
     public static function executar(Contexto $contexto, array $itens, bool $confirmado): array
     {

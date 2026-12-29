@@ -9,7 +9,7 @@ use Fx\Framework\Tela\Base;
 /**
  * Purchase Order (imp005 do Hardness, src/hardness3/prog/imp/imp005): a lista, os produtos de todas as POs e a ficha
  * com os itens, as despesas, o Calcular e o PDF, que se envia para análise e se cancela (Status). Aprovar é da
- * imp/poanalise e gerar a D.I., da imp/gerardi. O menu passa para cá no 13.
+ * imp/poanalise e gerar a D.I., da imp/gerardi. É aba da Importação.
  */
 final class Tela extends Base
 {

@@ -49,7 +49,7 @@ $fora = array_change_key_case(array_flip(array(
     'T148_T230_Id', 'T149_T230_Id', 'T146_T223_Id', 'T152_T223_Id',
 )), CASE_LOWER);
 
-$pastas = array('ven/crm', 'ven/pdv', 'ven/analiseorcamento', 'ven/analisepedido', 'fin/analisecredito', 'ven/condicoes', 'est/expedicao', 'cad/d024', 'cad/clientes', 'imp/di', 'imp/diprodutos', 'imp/didespesas', 'imp/dilis', 'imp/dichecklist', 'imp/didocumentos', 'imp/didespesadocumentos', 'imp/diemails', 'imp/dipagar', 'imp/direceber', 'imp/clientesdadi', 'imp/produtosdadi', 'imp/produtosdoxml', 'imp/fornecedoresdadi', 'imp/po', 'imp/poprodutos', 'imp/podespesas', 'imp/poanalise', 'imp/gerardi', 'imp/quotation', 'imp/quotationprodutos', 'imp/quotationdespesas', 'imp/quotationoc', 'imp/quotationgrupo', 'imp/gerarpo');
+$pastas = array('ven/crm', 'ven/pdv', 'ven/analiseorcamento', 'ven/analisepedido', 'fin/analisecredito', 'ven/condicoes', 'est/expedicao', 'cad/d024', 'cad/clientes', 'imp/di', 'imp/diprodutos', 'imp/didespesas', 'imp/dilis', 'imp/dichecklist', 'imp/didocumentos', 'imp/didespesadocumentos', 'imp/diemails', 'imp/dipagar', 'imp/direceber', 'imp/clientesdadi', 'imp/produtosdadi', 'imp/produtosdoxml', 'imp/fornecedoresdadi', 'imp/po', 'imp/poprodutos', 'imp/podespesas', 'imp/poanalise', 'imp/gerardi', 'imp/quotation', 'imp/quotationprodutos', 'imp/quotationdespesas', 'imp/quotationoc', 'imp/quotationgrupo', 'imp/gerarpo', 'imp/compras', 'imp/cotacaoemergencia', 'imp/comprasemergencia', 'imp/emergencia', 'imp/montagensemergencia', 'imp/cotando');
 foreach (glob($raiz . '/backend/prog/est/*', GLOB_ONLYDIR) ?: array() as $pasta) {
     $pastas[] = 'est/' . basename($pasta);
 }

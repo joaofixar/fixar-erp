@@ -168,8 +168,4 @@ exigir(($resposta['ok'] ?? false) === true && !str_contains($passos($banco), 'T2
 [, $resposta, $banco] = $excluir(array('INFORMATION_SCHEMA' => array(array('TABLE_NAME' => 'T055', 'COLUMN_NAME' => 'T055_T296_Id', 'TABLE_COMMENT' => 'Itens da D.I.'))));
 exigir(($resposta['ok'] ?? true) === false && $banco->passos === array(), 'o item que já virou D.I. fica: ' . json_encode($resposta));
 
-// O menu Importação continua no Hardness até o ticket 13.
-$menu = array_values(array_filter(require dirname(__DIR__) . '/menu/entradas.php', static fn (array $e): bool => ($e['codigo'] ?? '') === 'IMP'));
-exigir(isset($menu[0]['legado']) && !isset($menu[0]['tela']), 'o menu continua no Hardness');
-
 echo "ok\n";

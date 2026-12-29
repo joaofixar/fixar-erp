@@ -3,6 +3,7 @@
 namespace Fx\Prog\Imp\Gerardi;
 
 use Fx\Dominio\Comex\Geracao;
+use Fx\Framework\Banco\Conexao;
 use Fx\Framework\Contexto;
 use Fx\Prog\Imp\Dichecklist\Regras as Checklist;
 use Fx\Prog\Imp\Po\Status;
@@ -15,7 +16,7 @@ use Fx\Prog\Imp\Po\Status;
  * foram. Dos itens vêm as entradas do cálculo, sem os impostos e o custo da PO: são da quantidade inteira dela, e o
  * Calcular da D.I. os faz.
  */
-final class Gerar extends Geracao
+class Gerar extends Geracao
 {
     public const FALHA = 'Não foi possível gerar a D.I.';
     public const SEM_FORNECEDOR = 'A Purchase Order está sem fornecedor.';
@@ -72,6 +73,28 @@ final class Gerar extends Geracao
         if ($banco === null || !is_string($di) || (int) $di <= 0) {
             return null;
         }
+        $passos = array(
+            'UPDATE T075 SET T075_Valor_VMLE = (SELECT SUM(T055_Valor_Total_Custo) FROM T055 WHERE T055_T075_Id = T075_Id) WHERE T075_Id = ' . (int) $di,
+            Checklist::trazer($di),
+        );
+        if (!self::itens($banco, $di, $linhas)) {
+            return null;
+        }
+        foreach ($passos as $passo) {
+            if ($banco->executar($passo) === false) {
+                return null;
+            }
+        }
+        return $di;
+    }
+
+    /**
+     * Os itens da PO na D.I., com o saldo e o status da PO refeitos.
+     *
+     * @param non-empty-list<array<string, mixed>> $linhas
+     */
+    protected static function itens(Conexao $banco, string $di, array $linhas): bool
+    {
         // Um a um, com a descrição já lida: o gatilho da T055 grava na D009, que o INSERT não pode estar lendo.
         foreach ($linhas as $linha) {
             $gravou = $banco->executar(
@@ -81,26 +104,25 @@ final class Gerar extends Geracao
                 array($di, $linha['T295_D024_Id'], (string) $linha['Descricao'], ...array_fill(0, 4, $linha['Quantidade']), ...array($linha['T296_Id']))
             );
             if ($gravou === false) {
-                return null;
+                return false;
             }
         }
         $itens = implode(', ', array_map('intval', array_column($linhas, 'T296_Id')));
         $pos = implode(', ', array_unique(array_map('intval', array_column($linhas, 'T295_Id'))));
         $passos = array(
             'INSERT INTO T055A (T055A_T055_Id, T055A_Largura, T055A_Altura, T055A_Comprimento) SELECT T055_Id, IFNULL(MAX(D001A_Largura), 0), IFNULL(MAX(D001A_Altura), 0), IFNULL(MAX(D001A_Comprimento), 0)'
-                . ' FROM T055 LEFT JOIN D009 ON D009_Id = T055_D009_Id LEFT JOIN D049 ON D049_Id = D009_D049_Id LEFT JOIN D001A ON D001A_D001_Id = D049_D001_Id WHERE T055_T075_Id = ' . (int) $di . ' GROUP BY T055_Id',
-            'UPDATE T075 SET T075_Valor_VMLE = (SELECT SUM(T055_Valor_Total_Custo) FROM T055 WHERE T055_T075_Id = T075_Id) WHERE T075_Id = ' . (int) $di,
+                . ' FROM T055 LEFT JOIN D009 ON D009_Id = T055_D009_Id LEFT JOIN D049 ON D049_Id = D009_D049_Id LEFT JOIN D001A ON D001A_D001_Id = D049_D001_Id WHERE T055_T075_Id = ' . (int) $di
+                . ' AND NOT EXISTS (SELECT 1 FROM T055A AS JaTem WHERE JaTem.T055A_T055_Id = T055_Id) GROUP BY T055_Id',
             // O T055_Gravar_Saldo_Disponivel.sql faz esta conta com a soma inteira, e arredondaria a quebrada.
             'UPDATE T296 SET T296_Quantidade_Saldo = GREATEST(T296_Quantidade - (SELECT IFNULL(SUM(T055_Quantidade), 0) FROM T055 WHERE T055_T296_Id = T296_Id), 0), T296_Quantidade_DI = 0 WHERE T296_Id IN (' . $itens . ')',
             Status::guardarAprovado($pos),
             ...Status::refazer($pos),
-            Checklist::trazer($di),
         );
         foreach ($passos as $passo) {
             if ($banco->executar($passo) === false) {
-                return null;
+                return false;
             }
         }
-        return $di;
+        return true;
     }
 }

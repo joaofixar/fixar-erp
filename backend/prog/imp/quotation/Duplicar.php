@@ -2,6 +2,7 @@
 
 namespace Fx\Prog\Imp\Quotation;
 
+use Fx\Dominio\Comex\VinculoDaQuotation;
 use Fx\Framework\Contexto;
 use Fx\Framework\Formulario\Auditoria;
 use Fx\Prog\Imp\Gerardi\Gerar as DaDi;
@@ -63,6 +64,7 @@ final class Duplicar
         $item = 'T294_' . implode(', T294_', array_merge(array_diff(DaDi::DO_ITEM, $ficam), array('Descricao_Produto', 'Quantidade', 'Quantidade_Container', 'Valor_Total_Custo', 'Peso_Kg_Liquido_Total', 'T004_Id', 'T006_Id')));
         $passos = array(
             'INSERT INTO T294 (T294_T293_Id, T294_Quantidade_Saldo, ' . $item . ') SELECT ' . (int) $nova . ', T294_Quantidade, ' . $item . ' FROM T294 WHERE T294_T293_Id = ' . (int) $id . ' ORDER BY T294_Id',
+            VinculoDaQuotation::copiar($id, $nova),
             DosItens::total($nova),
         );
         foreach ($passos as $passo) {

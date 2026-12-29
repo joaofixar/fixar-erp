@@ -9,8 +9,8 @@ use Fx\Framework\Tela\Base;
 /**
  * Declaração de Importação (imp003 do Hardness, src/hardness3/prog/imp/imp003): a lista, os produtos de todas as
  * D.I. e a ficha com os itens, as despesas, o XML, o Calcular, nos dois modelos de cálculo, a nota de entrada, a entrada
- * no estoque, a L.I., o checklist, os documentos, o e-mail, os títulos e a consulta da DUIMP; o menu passa
- * para cá no ticket 13 do Comex.
+ * no estoque, a L.I., o checklist, os documentos, o e-mail, os títulos e a consulta da DUIMP. É a tela do menu
+ * Importação: as etapas antes da D.I. ficam nas abas da lista, cada uma com a permissão dela (imp003/tab.php:14-31).
  */
 final class Tela extends Base
 {
@@ -91,7 +91,13 @@ final class Tela extends Base
 
     public function abasDaLista(): array
     {
-        return array('produtos' => 'Produtos');
+        return array(
+            'produtos' => 'Produtos',
+            // Com a C029 258 ou a 259; quem só tem a 259 abre a emergência.
+            'compras' => array('rotulo' => 'Compras internacionais', 'tela' => array('imp/compras', 'imp/emergencia', 'imp/comprasemergencia', 'imp/montagensemergencia')),
+            'quotation' => array('rotulo' => 'Quotation', 'tela' => 'imp/quotation'),
+            'po' => array('rotulo' => 'Purchase Order', 'tela' => 'imp/po'),
+        );
     }
 
     public function gradeDaAba(string $nome, Contexto $contexto): ?Definicao

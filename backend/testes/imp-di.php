@@ -176,8 +176,4 @@ foreach (array('T168', 'T310', 'T055A', 'T055', 'T270', 'T161', 'T155', 'T075') 
 [, $resposta, $banco] = $excluir(array('INFORMATION_SCHEMA' => array(array('TABLE_NAME' => 'T015', 'COLUMN_NAME' => 'T015_T075_Id', 'TABLE_COMMENT' => 'Contas a pagar'))));
 exigir(str_contains($resposta['geral'] ?? '', 'T015 - Contas a pagar') && $banco->passos === array(), 'com conta a pagar não exclui: ' . json_encode($resposta));
 
-// O menu Importação continua no Hardness até o ticket 13.
-$menu = array_values(array_filter(require dirname(__DIR__) . '/menu/entradas.php', static fn (array $e): bool => ($e['codigo'] ?? '') === 'IMP'));
-exigir(isset($menu[0]['legado']) && !isset($menu[0]['tela']), 'o menu continua no Hardness');
-
 echo "ok\n";

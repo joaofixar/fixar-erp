@@ -149,6 +149,5 @@ exigir(str_contains($devolve, 'IF(NOT (T295_Valor_Total <=> T295_Liberou_Alcada_
 // O menu e o Ir para: APO e o antigo identificador.
 $menu = array_column(require dirname(__DIR__) . '/menu/entradas.php', null, 'codigo');
 exigir(($menu['APO']['tela'] ?? '') === 'imp/poanalise' && $menu['APO']['c029'] === 255 && $menu['APO']['sinonimos'] === array('IMP003_') && !isset($menu['APO']['legado']), 'o menu Análise PO: ' . json_encode($menu['APO']));
-exigir(isset($menu['IMP']['legado']), 'a Importação continua no Hardness');
 
 echo "ok\n";

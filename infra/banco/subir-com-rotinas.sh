@@ -75,6 +75,11 @@ if [ "$pronto" -eq 1 ]; then
         mariadb --protocol=socket -uroot -hlocalhost -p"${MARIADB_ROOT_PASSWORD:-}" "${MARIADB_DATABASE:-fixar}" \
             < /docker-entrypoint-initdb.d/email.sql || true
     fi
+    if [ -f /docker-entrypoint-initdb.d/quotation.sql ]; then
+        echo "Aplicando os itens juntados da Quotation"
+        mariadb --protocol=socket -uroot -hlocalhost -p"${MARIADB_ROOT_PASSWORD:-}" "${MARIADB_DATABASE:-fixar}" \
+            < /docker-entrypoint-initdb.d/quotation.sql || true
+    fi
     if [ -f /docker-entrypoint-initdb.d/tabelas-fiscais.sql ]; then
         echo "Aplicando as tabelas fiscais novas"
         mariadb --protocol=socket -uroot -hlocalhost -p"${MARIADB_ROOT_PASSWORD:-}" "${MARIADB_DATABASE:-fixar}" \

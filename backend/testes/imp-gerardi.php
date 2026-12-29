@@ -11,6 +11,7 @@ require_once dirname(__DIR__) . '/autoload.php';
 require_once dirname(__DIR__, 2) . '/framework/testes/apoio/teste-de-tela.php';
 
 use Fx\Prog\Imp\Gerardi\Gerar;
+use Fx\Prog\Imp\Gerardi\Incluir;
 use Fx\Prog\Imp\Gerardi\Regras;
 
 $item = static fn (array $mais = array()): array => $mais + array('T296_Id' => '61', 'T296_Codigo_Produto' => 'ABC', 'T296_Quantidade_Saldo' => '10.50000', 'T296_Quantidade_DI' => '4', 'Encerrado' => 'N',
@@ -114,5 +115,34 @@ foreach (array('INSERT INTO T055 ', 'INSERT INTO T055A ', 'UPDATE T296 SET T296_
     [, $resposta] = $gerar($banco);
     exigir(($resposta['geral'] ?? '') === Gerar::FALHA && str_contains($passos($banco), 'ROLLBACK') && !str_contains($passos($banco), 'COMMIT'), 'falha em ' . $trecho . ': ' . json_encode($resposta));
 }
+
+// Incluir numa D.I. aberta (adicionarProdutosDI, IMP005.php:3211): os itens entram nela, sem mexer no cabeçalho.
+$aberta = static fn (array $mais = array()): array => array("'fx_di_aberta'" => array($mais + array('T075_Id' => '90', 'T075_Numero_DI' => '26/123', 'Fornecedor' => '9', 'Moeda' => '2')), 'AS fx_situacao' => array(array('Nota' => null, 'Estoque' => null)));
+$incluir = static fn (?array $linhas = null, array $antes = array(), array $mais = array('confirmado' => 'S'), string $di = '90', array $hardness = array(), array $permissoes = array(49, 261)): array
+    => $pede('comando/incluir', array('chaves' => array_column($linhas ?? array($item()), 'T296_Id'), 'di' => $di) + $mais, $base($linhas, $antes + $aberta()), $permissoes, $hardness);
+[, $resposta, $banco] = $incluir(mais: array('x' => ''));
+exigir(($resposta['confirmar'] ?? '') === 'Incluir 1 item (PO PO-1) na D.I. 26/123? Frete e despesas da PO não vão junto.' && $banco->passos === array(), 'pergunta antes: ' . json_encode($resposta, JSON_UNESCAPED_UNICODE));
+[, $resposta, $banco] = $incluir(array($item(), $outro()));
+$texto = $passos($banco);
+exigir(($resposta['ok'] ?? false) === true && ($resposta['abrir'] ?? null) === array('chave' => '90', 'titulo' => 'D.I.', 'rota' => '/fx/imp/di/') && substr_count($texto, 'INSERT INTO T055 ') === 2 && !str_contains($texto, 'INSERT INTO T075') && !str_contains($texto, 'T161'), 'inclui na D.I.: ' . json_encode($resposta) . $texto);
+exigir(preg_match("/INSERT INTO T055 .*SELECT '90', T296_Id/", $texto) === 1 && str_contains($texto, 'NOT EXISTS (SELECT 1 FROM T055A') && str_contains($texto, 'T296_Quantidade_DI = 0') && str_contains($texto, 'UPDATE T295 SET T295_Flag_Status = ') && str_contains($banco->ultima("'fx_di_aberta'"), 'FOR UPDATE'), 'o item, o saldo e o status da PO: ' . $texto);
+exigir(strpos($texto, 'COMMIT') < strpos($texto, 'INSERT INTO T162') && str_contains($texto, 'incluir na D.I. 90'), 'audita: ' . $texto);
+foreach (array(
+    'sem D.I.' => array(array("'fx_di_aberta'" => array()), array(), '90', Incluir::SEM_DI),
+    'D.I. em branco' => array(array(), array(), '', Incluir::SEM_DI),
+    'com nota' => array(array('AS fx_situacao' => array(array('Nota' => '777', 'Estoque' => null))), array(), '90', 'já possui nota fiscal número 777'),
+    'no estoque' => array(array('AS fx_situacao' => array(array('Nota' => null, 'Estoque' => '01/12/2026'))), array(), '90', 'já deu entrada'),
+    'outra moeda' => array($aberta(array('Moeda' => '3')), array(), '90', Incluir::OUTRA_MOEDA),
+    'outro fornecedor, desligado' => array($aberta(array('Fornecedor' => '8')), array('C031' => array('incluirItensPOnaDIFornecedorDiferente' => 'N')), '90', Incluir::OUTRO_FORNECEDOR),
+) as $caso => [$antes, $hardness, $di, $recusa]) {
+    [, $resposta, $banco] = $incluir(null, $antes, di: $di, hardness: $hardness);
+    exigir(($resposta['ok'] ?? true) === false && str_contains($resposta['geral'] ?? $resposta['erros']['di'] ?? '', $recusa) && !str_contains($passos($banco), 'INSERT') && !str_contains($passos($banco), 'COMMIT'), 'recusa ' . $caso . ': ' . json_encode($resposta, JSON_UNESCAPED_UNICODE));
+}
+[, $resposta] = $incluir(null, $aberta(array('Fornecedor' => '8')));
+exigir(($resposta['ok'] ?? false) === true, 'outro fornecedor passa, salvo a C031 em N: ' . json_encode($resposta));
+[, $resposta, $banco] = $incluir(array($item(array('T295_Flag_Status' => '0'))));
+exigir(str_contains($resposta['geral'] ?? '', 'não está aprovada') && !str_contains($passos($banco), 'INSERT'), 'a PO tem as mesmas travas da geração: ' . json_encode($resposta));
+[, $resposta, $banco] = $incluir(permissoes: array(261));
+exigir(($resposta['ok'] ?? true) === false && $banco->passos === array(), 'pede a permissão da D.I.: ' . json_encode($resposta));
 
 echo "ok\n";

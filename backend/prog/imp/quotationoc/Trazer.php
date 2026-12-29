@@ -4,10 +4,9 @@ namespace Fx\Prog\Imp\Quotationoc;
 
 use Fx\Dominio\Comex\Compra;
 use Fx\Dominio\Comex\ProdutoDaImportacao;
-use Fx\Dominio\Comex\SaldoDaQuotation;
 use Fx\Framework\Contexto;
 use Fx\Framework\Formulario\Auditoria;
-use Fx\Prog\Imp\Quotationprodutos\Regras as DosItens;
+use Fx\Prog\Imp\Quotationprodutos\Incluir;
 
 /**
  * Os itens marcados da OC viram itens da Quotation (importarItensOC, IMP004.php:1100-1156). A quantidade sai do que a OC
@@ -83,29 +82,18 @@ final class Trazer
             $quantidade = $pedida > 0 ? $linha['T225_Quantidade_Dividir'] : $linha['Disponivel'];
             $campos = array(
                 'T294_T293_Id' => $quotation, 'T294_T225_Id' => $linha['T225_Id'], 'T294_C004_Id' => $contexto->empresa, 'T294_D009_Id' => $linha['T225_D009_Id'], 'T294_D005_Id' => $linha['T225_D005_Id'], 'T294_D037_Id' => $linha['T225_D037_Id'],
-                'T294_Codigo_Produto' => $linha['T225_Codigo_Produto'], 'T294_Descricao_Produto' => mb_substr((string) $linha['T225_Descricao_Produto'], 0, 120), 'T294_Quantidade' => $quantidade, 'T294_Quantidade_Container' => 0,
-                'T294_Valor_Custo_Unitario' => $linha['T225_Valor_Preco_Unitario'], 'T294_Flag_ME' => 'S', 'T294_Peso_Kg_Liquido_Unitario' => $linha['Peso'], 'T294_Aliquota_Imposto_Importacao' => $linha['D149_Imposto_Importacao'],
+                'T294_Codigo_Produto' => $linha['T225_Codigo_Produto'], 'T294_Descricao_Produto' => mb_substr((string) $linha['T225_Descricao_Produto'], 0, 120), 'T294_Quantidade' => $quantidade,
+                'T294_Valor_Custo_Unitario' => $linha['T225_Valor_Preco_Unitario'], 'T294_Peso_Kg_Liquido_Unitario' => $linha['Peso'], 'T294_Aliquota_Imposto_Importacao' => $linha['D149_Imposto_Importacao'],
                 'T294_Aliquota_IPI' => $linha['D149_Importacao_IPI'], 'T294_Aliquota_PIS' => $linha['D149_Importacao_PIS'], 'T294_Aliquota_COFINS' => $linha['D149_Importacao_COFINS'],
             ) + $icms;
-            $id = $banco->executar('INSERT INTO T294 (' . implode(', ', array_keys($campos)) . ') VALUES (' . implode(', ', array_fill(0, count($campos), '?')) . ')', array_values($campos));
-            if (!is_string($id) || (int) $id <= 0
+            $id = Incluir::item($banco, $campos);
+            if ($id === null
                 || $banco->executar('UPDATE T225 SET T225_Quantidade_Dividido = IFNULL(T225_Quantidade_Dividido, 0) + ?, T225_Quantidade_Dividir = 0 WHERE T225_Id = ?', array($quantidade, $linha['T225_Id'])) === false) {
                 return self::FALHA;
             }
-            $novos[(int) $id] = (int) $linha['T225_Id'];
+            $novos[$id] = (int) $linha['T225_Id'];
         }
-        $ids = implode(', ', array_keys($novos));
-        $passos = array(
-            'UPDATE T294 SET T294_Valor_Total_Custo = T294_Valor_Custo_Unitario * T294_Quantidade, T294_Peso_Kg_Liquido_Total = T294_Peso_Kg_Liquido_Unitario * T294_Quantidade WHERE T294_Id IN (' . $ids . ')',
-            ...SaldoDaQuotation::refazer($ids),
-            ...DosItens::totalizar($quotation),
-        );
-        foreach ($passos as $passo) {
-            if ($banco->executar($passo) === false) {
-                return self::FALHA;
-            }
-        }
-        return $novos;
+        return Incluir::fechar($banco, $quotation, array_keys($novos)) ? $novos : self::FALHA;
     }
 
     /** @return array{ok: false, geral: string} */
