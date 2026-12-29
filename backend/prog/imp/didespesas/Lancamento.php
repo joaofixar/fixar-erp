@@ -2,6 +2,7 @@
 
 namespace Fx\Prog\Imp\Didespesas;
 
+use Fx\Framework\Banco\Conexao;
 use Fx\Framework\Contexto;
 use Fx\Framework\Formulario\Auditoria;
 use Fx\Prog\Imp\Di\Regras as DaDi;
@@ -20,7 +21,7 @@ final class Lancamento
     public const FALHA = 'Não foi possível gravar as despesas. Tente de novo.';
 
     /** As colunas que a despesa copia do valor do pacote, com o mesmo nome depois do prefixo. */
-    private const DO_PACOTE = array('Aliquota', 'Flag_Tipo', 'Valor', 'Formula', 'Flag_Soma_Base_IPI', 'Flag_Soma_Base_ICMS', 'Flag_Soma_Base_PIS', 'Flag_Soma_Base_COFINS', 'Flag_Soma_Base_II',
+    public const DO_PACOTE = array('Aliquota', 'Flag_Tipo', 'Valor', 'Formula', 'Flag_Soma_Base_IPI', 'Flag_Soma_Base_ICMS', 'Flag_Soma_Base_PIS', 'Flag_Soma_Base_COFINS', 'Flag_Soma_Base_II',
         'Flag_Soma_Custo', 'Flag_Soma_Preco_NFe', 'Flag_Tipo_Rateio', 'Flag_Base_Rateio', 'Flag_ME');
 
     /** @return array<string, string> */
@@ -43,7 +44,7 @@ final class Lancamento
         if (!ctype_digit($pacote)) {
             return array('ok' => false, 'erros' => array('pacote' => self::SEM_PACOTE));
         }
-        $valores = $banco->consultar('SELECT D191_Descricao_Despesa, D192_Flag_Tipo FROM D192 LEFT JOIN D191 ON D191_Id = D192_D191_Id WHERE D192_D190_Id = ? ORDER BY D192_Ordem', array($pacote));
+        $valores = self::doPacote($banco, $pacote);
         if (!is_array($valores)) {
             return self::recusa(self::FALHA);
         }
@@ -74,16 +75,38 @@ final class Lancamento
             . ' FROM D192 LEFT JOIN D191 ON D191_Id = D192_D191_Id WHERE D192_D190_Id = ?',
             array($di, $di, $pacote),
         );
-        $formulas = array_column(array_filter($valores, static fn (array $v): bool => ($v['D192_Flag_Tipo'] ?? '') === 'F'), 'D191_Descricao_Despesa');
-        $resposta = self::gravar($contexto, $di, $passos, 'Despesas incluídas: ' . count($valores) . '.' . self::porFormula($formulas));
-        foreach ($resposta['ok'] ? $excluidas : array() as $despesa) {
-            $id = (string) $despesa['T168_Id'];
-            $auditoria = Auditoria::sql('D', 'T168', $id, array_map(static fn ($valor): array => array($valor, null), $despesa), 'DELETE FROM T168 WHERE T168_Id = ' . $id, $contexto->usuario, $contexto->ip);
-            if ($auditoria !== '') {
-                $banco->executar($auditoria);
-            }
+        $resposta = self::gravar($contexto, $di, $passos, 'Despesas incluídas: ' . count($valores) . '.' . self::porFormula(self::formulas($valores)));
+        if ($resposta['ok']) {
+            self::auditarExclusao($contexto, 'T168', $excluidas);
         }
         return $resposta;
+    }
+
+    /** @return array<int, array<string, mixed>>|false */
+    public static function doPacote(Conexao $banco, string $pacote): array|false
+    {
+        return $banco->consultar('SELECT D191_Descricao_Despesa, D192_Flag_Tipo FROM D192 LEFT JOIN D191 ON D191_Id = D192_D191_Id WHERE D192_D190_Id = ? ORDER BY D192_Ordem', array($pacote));
+    }
+
+    /**
+     * @param array<int, array<string, mixed>> $valores os do pacote
+     * @return list<string|null> os nomes das despesas por fórmula
+     */
+    public static function formulas(array $valores): array
+    {
+        return array_column(array_filter($valores, static fn (array $v): bool => ($v['D192_Flag_Tipo'] ?? '') === 'F'), 'D191_Descricao_Despesa');
+    }
+
+    /** @param array<int, array<string, mixed>> $despesas as linhas da $tabela que saíram */
+    public static function auditarExclusao(Contexto $contexto, string $tabela, array $despesas): void
+    {
+        foreach ($despesas as $despesa) {
+            $id = (string) $despesa[$tabela . '_Id'];
+            $auditoria = Auditoria::sql('D', $tabela, $id, array_map(static fn ($valor): array => array($valor, null), $despesa), 'DELETE FROM ' . $tabela . ' WHERE ' . $tabela . '_Id = ' . $id, $contexto->usuario, $contexto->ip);
+            if ($auditoria !== '') {
+                $contexto->banco?->executar($auditoria);
+            }
+        }
     }
 
     /**
@@ -132,8 +155,12 @@ final class Lancamento
         return $nomes === array() ? '' : ' Por fórmula, sem cálculo aqui: ' . implode(', ', $nomes) . '. Informe o valor confirmado delas ou troque por valor fixo.';
     }
 
-    /** @param list<array{0: string, 1: list<string>}> $passos */
-    private static function gravar(Contexto $contexto, string $di, array $passos, string $mensagem): array
+    /**
+     * Os passos numa transação só. Serve também às despesas da PO.
+     *
+     * @param list<array{0: string, 1: list<string|null>}> $passos
+     */
+    public static function gravar(Contexto $contexto, string $chave, array $passos, string $mensagem): array
     {
         $banco = $contexto->banco;
         if ($banco === null || !$banco->iniciar()) {
@@ -149,7 +176,7 @@ final class Lancamento
             $banco->desfazer();
             return self::recusa(self::FALHA);
         }
-        return array('ok' => true, 'chave' => $di, 'mensagem' => $mensagem);
+        return array('ok' => true, 'chave' => $chave, 'mensagem' => $mensagem);
     }
 
     private static function recusa(string $motivo): array

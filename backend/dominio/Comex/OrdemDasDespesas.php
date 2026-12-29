@@ -5,7 +5,7 @@ namespace Fx\Dominio\Comex;
 use Fx\Framework\Contexto;
 
 /**
- * A sequência das despesas do pacote (D192) e da D.I. (T168): 1, 2, 3... dentro do pai, na coluna {tabela}_Ordem
+ * A sequência das despesas do pacote (D192), da D.I. (T168) e da PO (T300): 1, 2, 3... dentro do pai, na coluna {tabela}_Ordem
  * (CAD017.php:13-30 e processarOrdemDespesa, IMP003.php:3360-3376).
  */
 final class OrdemDasDespesas

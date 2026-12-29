@@ -34,11 +34,12 @@ final class CustoDaImportacao
      * @param array<string, mixed> $di linha da T075
      * @param list<array<string, mixed>> $itens linhas da T055
      * @param list<array<string, mixed>> $despesas linhas da T168
+     * @param bool $afrmmSoMarcado o AFRMM entra na base do ICMS só pela marca, como na PO; na D.I. entra sempre (ADR 0073)
      * @return array{itens: array<int|string, array<string, float>>, adicoes: array<int|string, array<string, float>>, totais: array<string, float>, rateios: list<array{nome: string, valor: float, itens: array<int|string, float>}>}|string
      *   as colunas calculadas da T055 por item, a soma delas por adição e na D.I., e a parte de cada item em
      *   cada despesa; ou a mensagem, quando não dá para calcular
      */
-    public static function calcular(array $di, array $itens, array $despesas): array|string
+    public static function calcular(array $di, array $itens, array $despesas, bool $afrmmSoMarcado = false): array|string
     {
         $modelo = (string) ($di['T075_Modelo_Calculos'] ?? '');
         $cotacao = self::n($di['T075_Cotacao_ME'] ?? 0);
@@ -102,7 +103,7 @@ final class CustoDaImportacao
 
         $calculados = $porAdicao = array();
         foreach ($itens as $id => $item) {
-            $calculados[$id] = self::item($di, $item, $modelo, $cotacao, $custos[$id], $pesos[$id], $parcelas[$id]);
+            $calculados[$id] = self::item($di, $item, $modelo, $cotacao, $custos[$id], $pesos[$id], $parcelas[$id], $afrmmSoMarcado);
             $porAdicao[$adicoes[$id]][] = $calculados[$id];
         }
         return array(
@@ -258,7 +259,7 @@ final class CustoDaImportacao
      * @param array<string, float> $p
      * @return array<string, float>
      */
-    private static function item(array $di, array $item, string $modelo, float $cotacao, float $custoMe, float $peso, array $p): array
+    private static function item(array $di, array $item, string $modelo, float $cotacao, float $custoMe, float $peso, array $p, bool $afrmmSoMarcado): array
     {
         $do = static fn (string $campo): float => self::n($item['T055_' . $campo] ?? 0);
         $soma = static fn (string $campo): bool => ($di['T075_Somar_' . $campo . '_Custo'] ?? '') === 'S';
@@ -305,7 +306,7 @@ final class CustoDaImportacao
             }
         } else {
             $reducao = max(0.0, $do('Percentual_Reducao_ICMS_Presumido') / 100);
-            $v['Valor_Base_ICMS_Sem_Reducao'] = round($custo + $p['ICMS'] + $v['Valor_PIS'] + $v['Valor_COFINS'] + $v['Valor_IPI'] + $v['Valor_Imposto_Importacao'] + $total['AFRMM'], 6);
+            $v['Valor_Base_ICMS_Sem_Reducao'] = round($custo + $p['ICMS'] + $v['Valor_PIS'] + $v['Valor_COFINS'] + $v['Valor_IPI'] + $v['Valor_Imposto_Importacao'] + ($afrmmSoMarcado ? 0 : $total['AFRMM']), 6);
             $porDentro = $icms < 100 ? $v['Valor_Base_ICMS_Sem_Reducao'] * 100 / (100 - $icms) : 0.0;
             $v['Valor_Base_ICMS_Normal'] = round($porDentro, 2);
             $v['Valor_Base_ICMS_Presumido'] = round($porDentro * ($reducao > 0 ? $reducao : 1), 2);

@@ -37,6 +37,15 @@ Decisão:
 - Somam PIS, COFINS, IPI e ICMS a pagar no custo sempre. Na D.I. depende das marcas `T075_Somar_*_Custo`, que quem chamar para Quotation e PO manda como S.
 - Somam no preço da nota a despesa marcada para isso. A D.I. ignora essa marca.
 - Ignoram o acréscimo de impostos do item (`Percentual_Acrescimo_Impostos`), que a D.I. aplica.
+- Somam o AFRMM na base do ICMS só se a despesa estiver marcada, uma vez.
 - Somam em `Valor_Total_Despesas` toda despesa com alguma marca. A D.I. soma ali só a do tipo Outras.
 
-Não apareceu motivo de negócio para essas diferenças, então vale a conta da D.I. As dos impostos no custo, do preço da nota e do total de despesas se conferem nos tickets da PO e da Quotation.
+Não apareceu motivo de negócio para essas diferenças, então vale a conta da D.I., menos no AFRMM: a regra da D.I. contaria a despesa marcada duas vezes, e quem chama passa `afrmmSoMarcado`. As dos impostos no custo, do preço da nota e do total de despesas se conferem nos tickets da PO e da Quotation.
+
+### Conferência na PO (29/12/2026)
+
+A conta do Hardness (`calculaCustoProduto` e `T296_Gravar_Totalizacao`) rodou na Base local com uma PO de dois itens, frete em moeda estrangeira e desembaraço. Bases, impostos e custo final deram o mesmo valor daqui (`imp-po-custo.php`). Depois, 150 POs sorteadas, com todos os tipos de despesa e as marcas de PIS e COFINS iguais: nenhuma diferença acima de 1 centavo. Das três diferenças:
+
+- **Impostos no custo:** iguais. A PO manda as marcas como S e ignora as `T295_Somar_*_Custo`, que o Hardness não mostra (`imp005/tab.php:62`) e só servem à D.I. gerada. A D.I. nasce sem somar IPI e ICMS a pagar, então o custo dela sai menor que o previsto na PO.
+- **Preço da nota:** o Hardness soma o custo do produto duas vezes também aqui, e aqui conta uma. A despesa marcada só para o preço da nota não entra, como na D.I.: uma taxa de 50,00 somava 50,00 lá.
+- **Total de despesas:** leva só as do tipo Outras. Só aparece na lista de itens, separado por tipo, e não entra em outra conta.

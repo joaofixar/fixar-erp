@@ -15,7 +15,7 @@ use Fx\Prog\Imp\Po\Status;
  * (form.php:776-792) e os gatilhos da configuracoes/T296.php. O item que já virou D.I. não se exclui
  * (Servico\Exclusao, pela T055_T296_Id).
  *
- * Do T296_Gravar_Totalizacao, gravar faz só os totais de custo e peso; impostos e custo final são do ticket 14.
+ * Do T296_Gravar_Totalizacao, gravar faz só os totais de custo e peso; impostos e custo final são do Calcular da PO.
  */
 final class Regras extends Base
 {

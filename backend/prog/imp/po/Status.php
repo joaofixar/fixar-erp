@@ -22,11 +22,15 @@ final class Status
     public const FINALIZADA = 'está finalizada, sem saldo para outra D.I.';
     public const VALOR_MUDOU = 'mudou de valor depois da aprovação. Envie para análise antes de gerar a D.I.';
 
+    public const SO_APROVADA = 'O PDF só sai da Purchase Order aprovada.';
+    public const MUDOU_SEM_PDF = 'A Purchase Order mudou de valor depois da aprovação. Envie para análise antes de imprimir.';
+
     /** @return list<array<string, mixed>> os comandos; o que o status não aceita diz o motivo */
     public static function daFicha(Contexto $contexto, string $po): array
     {
         $atual = self::ler($contexto, $po);
         return $atual === null ? array() : array(
+            array('nome' => 'pdf', 'rotulo' => 'PDF', 'arquivo' => true, 'motivo' => self::recusaImprimir($atual)),
             array('nome' => 'enviar', 'rotulo' => 'Enviar para análise', 'motivo' => self::aceitaEnvio($atual) ? null : self::FORA_DO_ENVIO),
             array('nome' => 'cancelar', 'rotulo' => 'Cancelar PO', 'perigo' => true, 'motivo' => self::recusaCancelar($atual)),
         );
@@ -158,8 +162,27 @@ final class Status
         if ($status !== 3 && $status !== 4) {
             return $status === 5 ? self::FINALIZADA : self::SEM_APROVACAO;
         }
+        return self::mudouDeValor($atual) ? self::VALOR_MUDOU : null;
+    }
+
+    /**
+     * O exportador só recebe o que foi aprovado (content.php:92-140 do imp005). A de saldo parcial e a finalizada foram.
+     *
+     * @param array<string, mixed> $atual
+     */
+    public static function recusaImprimir(array $atual): ?string
+    {
+        if (!in_array((int) $atual['T295_Flag_Status'], array(3, 4, 5), true)) {
+            return self::SO_APROVADA;
+        }
+        return self::mudouDeValor($atual) ? self::MUDOU_SEM_PDF : null;
+    }
+
+    /** @param array<string, mixed> $atual */
+    private static function mudouDeValor(array $atual): bool
+    {
         $aprovado = (float) $atual['T295_Liberou_Alcada_Valor_Total'];
-        return $aprovado !== 0.0 && $aprovado !== (float) $atual['T295_Valor_Total'] ? self::VALOR_MUDOU : null;
+        return $aprovado !== 0.0 && $aprovado !== (float) $atual['T295_Valor_Total'];
     }
 
     /** @param array<string, mixed> $atual */

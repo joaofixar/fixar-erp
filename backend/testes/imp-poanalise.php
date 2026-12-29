@@ -25,6 +25,7 @@ $base = static function (array $antes = array()) use ($limites, $situacao): Banc
         $banco->quando($trecho, $linhas);
     }
     return $banco
+        ->quando("'fx_po_calculo", array())
         ->quando("T295_Id = '51'", array())
         ->quando("'fx_po_situacao'", $situacao('1'))
         ->quando("'fx_po_alcada'", array(array('T295_Valor_Total' => '87', 'T295_Liberou_Alcada_Valor_Total' => '0.00', 'T295_D024_Id' => '9', 'C007_Id' => '20', 'C007_Primeiro_Nome' => 'ANA', 'C007_C007_Id' => '30',

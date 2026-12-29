@@ -18,6 +18,7 @@ $item = static fn (array $mais = array()): array => $mais + array('T296_Id' => '
     'Fornecedor' => 'ACME', 'Descricao' => "CAIXA D'AGUA");
 $outro = static fn (array $mais = array()): array => $item($mais + array('T296_Id' => '62', 'T296_Codigo_Produto' => 'XYZ', 'T295_Id' => '51', 'T295_Ordem_Compra' => 'PO-2'));
 $base = static fn (?array $linhas = null, array $antes = array()): BancoFalso => array_reduce(array_keys($antes), static fn (BancoFalso $b, string $trecho): BancoFalso => $b->quando($trecho, $antes[$trecho]), new BancoFalso(array(array('existe' => '1'))))
+    ->quando("'fx_po_calculo", array())
     ->quando("'fx_gerar_di'", $linhas ?? array($item()))
     ->quando("'fx_saldo_do_item'", array(array('T296_Quantidade_Saldo' => '10.50000')))
     ->quando('INSERT INTO T075', array())

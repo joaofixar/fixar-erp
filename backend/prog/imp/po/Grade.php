@@ -13,10 +13,7 @@ use Fx\Prog\Imp\Di\Formulario as DaDi;
  * As POs da empresa (imp005GridDi, src/hardness3/prog/imp/imp005/grid.php:17-284) e os produtos de todas elas
  * (imp005GridProdutoDI, grid.php:290-437).
  * Os totais dos itens saem de subconsulta: a PO com item em duas D.I. somava em dobro. As cores da linha viram as
- * colunas Status e Divergência.
- *
- * shortcut: Valor NFe, Custo e Frete são os que o Hardness calculou por último; gravar aqui não os refaz. O ticket 14
- * do Comex traz o cálculo, antes de o menu passar para cá.
+ * colunas Status e Divergência. Valor NFe e Custo são os do último Calcular; a coluna Cálculo diz se ficaram velhos.
  */
 final class Grade implements Parte
 {
@@ -24,11 +21,21 @@ final class Grade implements Parte
     /** O que ainda pode virar D.I. (T295_Status_Pedido.sql, status 4). */
     public const SALDO = "(SELECT SUM(T296_Quantidade_Saldo) FROM T296 WHERE T296_T295_Id = T295_Id AND T296_Flag_Finalizar_Compra != 'S')";
 
+    public const NOTA = '(SELECT SUM(T296_Valor_Total_Preco_Nota_Fiscal) FROM T296 WHERE T296_T295_Id = T295_Id)';
+    public const CUSTO = '(SELECT SUM(T296_Valor_Total_Custo_Final) FROM T296 WHERE T296_T295_Id = T295_Id)';
+
     private const STATUS = array('0' => 'Pendente', '1' => 'Análise', '2' => 'Negado', '3' => 'Aprovado', '4' => 'Saldo parcial', '5' => 'Finalizado', '6' => 'Cancelado');
     private const DIS = "(SELECT GROUP_CONCAT(DISTINCT IF(IFNULL(T075_Numero_DI, '') != '', T075_Numero_DI, T075_Id) SEPARATOR ' ') FROM T296 JOIN T055 ON T055_T296_Id = T296_Id JOIN T075 ON T075_Id = T055_T075_Id WHERE T296_T295_Id = T295_Id)";
 
     public function definicao(Contexto $contexto): Definicao
     {
+        return self::com($contexto, Calculo::pendentes($contexto), '');
+    }
+
+    /** @param list<int>|null $pendentes as POs com o cálculo velho */
+    private static function com(Contexto $contexto, ?array $pendentes, mixed $calculo): Definicao
+    {
+        $velha = 'T295_Id IN (' . implode(', ', $pendentes ?: array(0)) . ')';
         $transporte = 'CASE T295_Flag_Transporte_DI';
         foreach (DaDi::TRANSPORTES as $codigo => $nome) {
             $transporte .= " WHEN '" . $codigo . "' THEN '" . $nome . "'";
@@ -42,6 +49,11 @@ final class Grade implements Parte
             ->juntar('LEFT JOIN C007 AS analista ON analista.C007_Id = T295_Liberou_Alcada_C007_Id')
             ->juntar('LEFT JOIN C007 AS conferiu ON conferiu.C007_Id = T295_C007_Id_Conferiu')
             ->onde('T295_C004_Id = ' . $contexto->empresa)
+            ->onde(match ($calculo) {
+                'pendente' => $velha,
+                'em dia' => 'NOT ' . $velha,
+                default => '',
+            })
             // O legado não fixa a ordem. A mais nova primeiro.
             ->ordenar('T295_Id DESC')
             ->coluna('T295_Id', 'Id', array('chavePrimaria' => true, 'tipo' => 'numero', 'estreita' => true))
@@ -62,8 +74,9 @@ final class Grade implements Parte
             ->coluna(self::SALDO . ' as Saldo', 'Saldo', DasCotacoes::valor())
             ->coluna('T295_Valor_VMLE', 'Produtos ME', DasCotacoes::valor())
             ->coluna('T295_Valor_VMLE*T295_Cotacao_ME as Produtos_Real', 'Produtos R$', DasCotacoes::total())
-            ->coluna('(SELECT SUM(T296_Valor_Total_Preco_Nota_Fiscal) FROM T296 WHERE T296_T295_Id = T295_Id) as ValorNota', 'Valor NFe R$', DasCotacoes::total())
-            ->coluna('(SELECT SUM(T296_Valor_Total_Custo_Final) FROM T296 WHERE T296_T295_Id = T295_Id) as Custo', 'Custo R$', DasCotacoes::total())
+            ->coluna(self::NOTA . ' as ValorNota', 'Valor NFe R$', DasCotacoes::total())
+            ->coluna(self::CUSTO . ' as Custo', 'Custo R$', DasCotacoes::total())
+            ->coluna(($pendentes === null ? "'Não conferido'" : 'IF(' . $velha . ", 'Pendente', '')") . ' as Calculo', 'Cálculo', array('estreita' => true))
             ->coluna("(SELECT T300_Valor * IF(T300_Cotacao_ME > 0, T300_Cotacao_ME, 1) FROM T300 JOIN D191 ON D191_Id = T300_D191_Id WHERE T300_T295_Id = T295_Id AND D191_Descricao_Despesa = 'FRETE INTERNACIONAL' LIMIT 1) as Frete", 'Frete R$', DasCotacoes::total())
             ->coluna('(SELECT SUM(T296_Peso_Kg_Liquido_Total) FROM T296 WHERE T296_T295_Id = T295_Id) as Peso', 'Peso total', DasCotacoes::total())
             ->coluna('comprador.C007_Primeiro_Nome as Comprador', 'Comprador')
@@ -82,7 +95,9 @@ final class Grade implements Parte
             ->filtro('comprador.C007_Primeiro_Nome', 'Comprador')
             ->filtro(self::DIS, 'D.I.')
             ->filtroEscolha('T295_Flag_Status', 'Status', self::STATUS, 'Todos', 'T295_Nome_Status')
+            ->parametro('Calculo', 'Cálculo', opcoes: array('pendente' => 'Pendente', 'em dia' => 'Em dia'), todos: 'Todos')
             ->filtroEscolha(self::DIVERGENCIA, 'Divergência', array('S' => 'Sim', 'N' => 'Não'), 'Todos')
+            ->conforme(static fn (array $valores): Definicao => self::com($contexto, $pendentes, $valores['Calculo'] ?? ''))
             ->definicao();
     }
 

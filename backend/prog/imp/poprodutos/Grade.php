@@ -10,13 +10,13 @@ use Fx\Prog\Est\Cotacoes\Grade as DasCotacoes;
 
 /**
  * Os itens da PO (imp005GridProduto, src/hardness3/prog/imp/imp005/grid.php:439-613). A PO vem da ficha. Ficam de fora
- * a foto, as colunas escondidas e as de imposto, base e custo, que são do cálculo (ticket 14).
+ * a foto e as colunas escondidas. As de imposto, base e custo são as do último Calcular da PO.
  */
 final class Grade implements Parte
 {
     public function definicao(Contexto $contexto): Definicao
     {
-        return Construtor::de('T296')
+        $grade = Construtor::de('T296')
             ->juntar('JOIN T295 ON T295_Id = T296_T295_Id')
             ->juntar('LEFT JOIN D009 ON D009_Id = T296_D009_Id')
             ->juntar('LEFT JOIN D049 ON D049_Id = D009_D049_Id')
@@ -39,11 +39,22 @@ final class Grade implements Parte
             ->coluna('T296_Flag_Finalizar_Compra', 'Saldo encerrado', array('estreita' => true))
             ->coluna('T296_Valor_Custo_Unitario', 'Unitário ME', DasCotacoes::valor(7))
             ->coluna('T296_Valor_Total_Custo', 'Total ME', DasCotacoes::total())
+            ->coluna('T296_Valor_Preco_Unitario_Nota_Fiscal', 'NFe unit R$', DasCotacoes::valor(4))
+            ->coluna('T296_Valor_Custo_Final_Unitario', 'Custo unit R$', DasCotacoes::valor(4))
             ->coluna('T296_Peso_Kg_Liquido_Unitario', 'Peso Kg unit', DasCotacoes::valor(6))
             ->coluna('T296_Peso_Kg_Liquido_Total', 'Peso Kg total', DasCotacoes::total(6))
             ->coluna('D004_Local', 'Local')
             ->coluna('T296_Quantidade_Container', 'Qtde container', DasCotacoes::valor())
-            ->coluna('T296_Quantidade/NULLIF(T296_Quantidade_Container, 0) as TotalContainer', 'Total container', DasCotacoes::valor())
+            ->coluna('T296_Quantidade/NULLIF(T296_Quantidade_Container, 0) as TotalContainer', 'Total container', DasCotacoes::valor());
+        foreach (array(
+            'T296_Valor_Total_Frete' => 'Frete R$', 'T296_Valor_Total_Seguro' => 'Seguro R$', 'T296_Valor_Aduaneira' => 'THC R$', 'T296_Valor_Total_AFRMM' => 'AFRMM R$', 'T296_Valor_Total_Despesas' => 'Outras R$',
+            'T296_Valor_Total_Despesas_Aduaneira' => 'Aduaneiras R$', 'T296_Valor_Total_Despesas_Acessorias_Nota_Fiscal' => 'Acessórias R$', 'T296_Valor_Imposto_Importacao' => 'II R$', 'T296_Valor_IPI' => 'IPI R$',
+            'T296_Valor_PIS' => 'PIS R$', 'T296_Valor_COFINS' => 'COFINS R$', 'T296_Valor_ICMS' => 'ICMS R$', 'T296_Valor_ICMS_Presumido' => 'ICMS pres. R$', 'T296_Valor_ICMS_Pagar' => 'ICMS pagar R$',
+            'T296_Valor_Base_Imposto_Importacao' => 'Base II R$', 'T296_Valor_Base_IPI' => 'Base IPI R$', 'T296_Valor_Base_PIS' => 'Base PIS R$', 'T296_Valor_Base_COFINS' => 'Base COFINS R$', 'T296_Valor_Base_ICMS_Normal' => 'Base ICMS normal R$',
+        ) as $coluna => $titulo) {
+            $grade->coluna($coluna, $titulo, DasCotacoes::total(4));
+        }
+        return $grade
             ->coluna('T296_Aliquota_Imposto_Importacao', '%II', DasCotacoes::valor())
             ->coluna('T296_Aliquota_IPI', '%IPI', DasCotacoes::valor())
             ->coluna('T296_Aliquota_PIS', '%PIS', DasCotacoes::valor())
