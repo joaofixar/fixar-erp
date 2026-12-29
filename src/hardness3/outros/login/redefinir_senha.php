@@ -69,6 +69,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $C007) {
         $set[] = "C007_Data_Alteracao_Senha = '" . mysql_real_escape_string($v['C007_Data_Alteracao_Senha']) . "'";
         // A página pública não inicializa o contexto do ERP; grava diretamente na conexão.
         if (\mysqli_query($con, 'UPDATE C007 SET ' . implode(', ', $set) . " WHERE C007_Id = '" . (int) $C007['C007_Id'] . "'")) {
+            // Depois da virada (docs/adr/0061) a entrada lê a fx_usuario: sem o reflexo, a senha nova não vale no login.
+            require_once '/backend/autoload.php';
+            \Fx\Framework\Seguranca\Acesso::refletir(\Fx\Framework\Banco\Configuracao::doAmbiente(getenv())?->conectar(), 'C007', array('C007_Id' => (int) $C007['C007_Id']));
             $nome = !empty($C007['C007_Primeiro_Nome']) ? $C007['C007_Primeiro_Nome'] : $C007['C007_Nome'];
             $emailEnviado = enviarConfirmacaoRedefinicao($C007['C007_Email'], $nome, $C007['C007_Login'], $nova);
             $sucesso = 'Senha alterada com sucesso.' . ($emailEnviado ? ' Enviamos a confirmação para o e-mail cadastrado.' : ' Não foi possível enviar o e-mail de confirmação.');
