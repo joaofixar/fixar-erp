@@ -2,6 +2,7 @@
 
 namespace Fx\Prog\Est\Comprasemergencia;
 
+use Fx\Dominio\Comex\VinculoDaQuotation;
 use Fx\Framework\Construtor\Grade as Construtor;
 use Fx\Framework\Contexto;
 use Fx\Framework\Definicao;
@@ -34,6 +35,16 @@ final class Grade implements Parte
             ->filtroEscolha('Fornecedor.D024_Flag_Contribuinte', 'Tipo fornecedor', Estoque::TIPOS_DE_FORNECEDOR, 'Todos')
             ->filtro('T005_Id', 'Pedido')
             ->filtro('T006_Flag_Gerar_Cotacao', 'Marcados? (S/N)')
+            ->definicao();
+    }
+
+    /** Cotar das compras internacionais (est019GridComprasEmergencia, est019/grid.php:1436-1640): os importados que não estão em Quotation. */
+    public static function internacional(Contexto $contexto): Definicao
+    {
+        $grade = Estoque::importados(self::base($contexto), $contexto)->onde('T006_Id NOT IN (' . VinculoDaQuotation::PEDIDOS . ')');
+        return self::filtros(self::colunasDepois(self::colunasAntes($grade)), cotacao: false)
+            ->filtro('Fornecedor.D024_Nome_Empresa, Fornecedor.D024_Nome_Fantasia', 'Fornecedor')
+            ->filtro('T005_Id', 'Pedido')
             ->definicao();
     }
 
@@ -77,7 +88,7 @@ final class Grade implements Parte
     }
 
     /** Os JOINs e o WHERE que as três têm em comum (grid.php:1551-1588, 2402-2440 e 2065-2105). */
-    private static function base(Contexto $contexto): Construtor
+    public static function base(Contexto $contexto): Construtor
     {
         return Construtor::de('T006')
             ->juntar('LEFT JOIN D009 on D009_Id=T006_D009_Id')
@@ -155,9 +166,9 @@ final class Grade implements Parte
     }
 
     /** Os filtros que as três têm em comum (grid.php:1609-1645, 2124-2137 e 2446-2459). */
-    private static function filtros(Construtor $grade): Construtor
+    private static function filtros(Construtor $grade, bool $cotacao = true): Construtor
     {
-        return $grade
+        $grade
             ->filtro('comprador.C007_Primeiro_Nome', 'Comprador')
             ->filtro('D001_Codigo_Produto', 'Código')
             ->filtro('D001_Descricao_Produto', 'Descrição')
@@ -168,7 +179,7 @@ final class Grade implements Parte
             ->filtro('D009_Quantidade_Estoque_Loja', 'Estq. loja', 'numero')
             ->filtro('D009_Quantidade_Estoque_Fora', 'Estq. fora', 'numero')
             ->filtro('D009_Quantidade_OC', 'Qtde OC', 'numero')
-            ->filtro('T005_Data_Emissao', 'Emissão pedido', 'data')
-            ->filtro('T218_Data_Emissao', 'Emissão cotação', 'data');
+            ->filtro('T005_Data_Emissao', 'Emissão pedido', 'data');
+        return $cotacao ? $grade->filtro('T218_Data_Emissao', 'Emissão cotação', 'data') : $grade;
     }
 }

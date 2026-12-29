@@ -32,8 +32,8 @@ final class Alcada
         return $contexto->configuracao('controleAlcadasOrdemCompra') !== 'N';
     }
 
-    /** Aprova OC de qualquer valor: o administrador ou o perfil com compras.oc.sem_limite. */
-    public static function semLimite(Contexto $contexto): bool
+    /** Aprova qualquer valor: o administrador ou o perfil com a permissão (a da OC; a imp/poanalise manda a da PO). */
+    public static function semLimite(Contexto $contexto, string $permissao = Catalogo::COMPRAS_SEM_LIMITE): bool
     {
         $banco = $contexto->banco;
         if ($banco === null || $contexto->usuario <= 0) {
@@ -46,9 +46,9 @@ final class Alcada
             return true;
         }
         $linhas = $banco->consultar(
-            "SELECT 'fx_sem_limite_oc' AS fx_origem, 1 FROM fx_usuario_empresa e JOIN fx_perfil_permissao p ON p.perfil = e.perfil AND p.permissao = ?"
+            "SELECT 'fx_sem_limite' AS fx_origem, 1 FROM fx_usuario_empresa e JOIN fx_perfil_permissao p ON p.perfil = e.perfil AND p.permissao = ?"
             . ' WHERE e.usuario = ? LIMIT 1',
-            array(Catalogo::COMPRAS_SEM_LIMITE, $contexto->usuario)
+            array($permissao, $contexto->usuario)
         );
         return is_array($linhas) && $linhas !== array();
     }

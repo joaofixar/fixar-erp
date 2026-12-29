@@ -10,7 +10,7 @@ use Fx\Framework\Tela\Parte;
 /**
  * O item da D.I. (imp003FormProdutoIncluir, src/hardness3/prog/imp/imp003/form.php:826-1068), mais o que o Hardness
  * só edita na grade (grid.php:424-620): o item da adição, o frete, o acréscimo, a validade e o crédito no estoque.
- * Escolher o produto preenche o resto (Regras::calcular). A L.I. do item é do ticket 10.
+ * Escolher o produto preenche o resto (Regras::calcular).
  */
 final class Formulario implements Parte
 {
@@ -33,6 +33,8 @@ final class Formulario implements Parte
             ->texto('T055_Item_Ac_Drawback', 'AC Drawback', array('maximo' => 20, 'largura' => 3))
             ->escolha('T055_T066_Id', 'Local', array('' => '...'), array('largura' => 3))
             ->dependeDeOpcoes('T055_T066_Id', 'T055_D009_Id', static fn (string $produto): array => Regras::locais($banco, $produto))
+            ->escolha('T055_T270_Id', 'L.I.', array('' => '...'), array('largura' => 3))
+            ->dependeDeOpcoes('T055_T270_Id', 'T055_T075_Id', static fn (string $di): array => Regras::lis($banco, $di))
             ->data('T055A_Data_Validade', 'Validade')
             ->escolha('T055A_Flag_Credita_Estoque', 'Credita estoque', $simNao, array('value' => 'S', 'largura' => 3))
             ->secao('Impostos')

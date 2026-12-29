@@ -3,6 +3,7 @@
 // O custo nacionalizado da D.I. (backend/dominio/Comex/CustoDaImportacao). O esperado de
 // dados/custo-da-importacao.json saiu da rotina T055_Gravar_Totalizacao do Hardness, rodada na Base
 // local com estas mesmas D.I., itens e despesas (gravados e desfeitos numa transação).
+// Só o preço da nota difere: a rotina soma o custo duas vezes, e o esperado já o desconta uma vez (ADR 0073).
 
 if (PHP_SAPI !== 'cli') {
     exit(1);
@@ -57,6 +58,11 @@ exigir($r['itens'][2]['T055_Valor_Total_Frete'] === 0.0 && $soma($r, 'T055_Valor
 // O VMLE digitado diferente da soma dos itens não deixa despesa de fora.
 $r = $calcular('rateio base 1 por custo', array('T075_Valor_VMLE' => '8000.00'));
 exigir($soma($r, 'T055_Valor_Total_Despesas') === 1000.0, 'o divisor é a soma dos itens');
+
+// O preço da nota conta o custo uma vez, na base do II: 13.308,645 + 1.916,44488 + 279,481545 + 1.284,284243.
+$preco = $calcular('rateio base 1 por custo')['itens'][1];
+exigir(abs($preco['T055_Valor_Total_Preco_Nota_Fiscal'] - 16788.855668) < 0.00001 && abs($preco['T055_Valor_Preco_Unitario_Nota_Fiscal'] - 23.98408) < 0.00001,
+    'o custo entra uma vez no preço: ' . json_encode($preco));
 
 // Cada despesa entra pela cotação dela.
 $em = static fn (string $cotacao): float => $calcular('rateio base 1 por custo', despesa: array('T168_Flag_ME' => 'S', 'T168_Cotacao_ME' => $cotacao))['totais']['T055_Valor_Total_Custo_Final'];

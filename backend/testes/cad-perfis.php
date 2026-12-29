@@ -134,6 +134,18 @@ exigir(!in_array('vendas', array_column($ficha['comandos'] ?? array(), 'nome'), 
 [, $r] = pedirJson('cad', 'perfis', 'comando/vendas', post: array('chave' => '5', 'visibilidade' => 'equipe', 'semLimite' => 'S'), envio: true, permissoes: array(84), banco: (new BancoFalso())->quando('FROM C021', array(array('C021_Id' => '5', 'C021_Nome_Perfil' => 'GERENTE'))));
 exigir(($r['geral'] ?? '') === Perfis::ANTES_DA_VIRADA, 'Vendas recusa antes da virada: ' . json_encode($r));
 
+// Compras: OC e PO de qualquer valor são permissões separadas; a que não veio no envio fica como está.
+$compras = static function (array $envio): BancoFalso {
+    Fx\Framework\Seguranca\Acesso::registrar(new Fx\Dominio\Acesso\Fonte());
+    [, $r, $banco] = pedirJson('cad', 'perfis', 'comando/compras', post: array('chave' => '5') + $envio, envio: true, permissoes: array(84), banco: (new BancoFalso())
+        ->quando('fx_acesso_estado', array(array('valor' => 'fx')))->quando('SELECT id FROM fx_perfil WHERE id', array(array('id' => '5')))->quando('SELECT administrador FROM fx_usuario', array(array('administrador' => '1'))));
+    exigir(($r['ok'] ?? false) === true, 'Compras do perfil: ' . json_encode($r));
+    return $banco;
+};
+$texto = implode("\n", $compras(array('semLimitePo' => 'S'))->passos);
+exigir(str_contains($texto, "INSERT IGNORE INTO fx_perfil_permissao (perfil, permissao) VALUES ('5', 'comex.po.sem_limite')") && !str_contains($texto, 'compras.oc.sem_limite'), 'só a da PO: ' . $texto);
+exigir(!str_contains(implode("\n", $compras(array('semLimite' => 'N'))->passos), 'comex.po.sem_limite'), 'quem só manda a da OC não mexe na da PO');
+
 // Revisão de 16/12/2026: a ficha do perfil na bancada (consulta perfil + gravarPerfil, livres/cad/perfil.tsx).
 use Fx\Prog\Cad\Perfis\Ficha;
 

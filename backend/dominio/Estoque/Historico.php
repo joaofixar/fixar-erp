@@ -421,13 +421,15 @@ final class Historico
             }
         }
         $icf = (float) ($cadastro['D009_ICF_1'] ?? 0);
+        // Sem data, o Hardness manda '' e o banco guarda isto; o modo estrito recusaria o ''.
+        $data = static fn (string $d): string => $d === '' ? '0000-00-00' : $d;
         if ($banco->executar(
             'UPDATE D009 SET D009_Valor_Custo_Medio_Unitario = ?, D009_Valor_Custo_Compra = ?, D009_Valor_Custo_Ultima_Compra = ?,'
             . ' D009_Valor_Custo_Tabela = ?, D009_Valor_Melhor_Custo = ?, D009_Data_Atualizacao_Custo_Fornecedor = ?,'
             . ' D009_Valor_Custo_Unitario = D009_Valor_Custo_Compra * IF(? > 0, ?, 1), D009_Data_Ultima_Entrada = ?,'
             . ' D009_Data_Alteracao_Custo = ?, D009_Flag_Custo_Utilizado = ? WHERE D009_Id = ?',
             array(self::n($custoMedio), self::n($custo), self::n($custoCompra), self::n($custoTabela), self::n($melhorCusto),
-                $dataTabela, self::n($icf), self::n($icf), $dataEntrada, $dataCusto, $utilizado, $produto)
+                $data($dataTabela), self::n($icf), self::n($icf), $data($dataEntrada), $data($dataCusto), $utilizado, $produto)
         ) === false) {
             return 'Não foi possível gravar o custo do produto.';
         }

@@ -54,7 +54,8 @@ final class Cadastro
         return $campos;
     }
 
-    public static function incluir(Contexto $contexto, array $dados): array
+    /** $di: a D.I. a que o título pertence (imp003/form.php:2034). */
+    public static function incluir(Contexto $contexto, array $dados, ?string $di = null): array
     {
         $fornecedor = trim((string) ($dados['fornecedor'] ?? ''));
         [$erros, $limpo] = self::conferir($contexto, $dados, true);
@@ -75,12 +76,12 @@ final class Cadastro
         $id = $db->executar(
             'INSERT INTO T015 (T015_D024_Id, T015_D031_Id, T015_D014_Id, T015_D032_Id, T015_D073_Id, T015_C004_Id, T015_Nome_Cliente, T015_Numero_Duplicata,'
             . ' T015_Numero_Documento, T015_Data_Emissao, T015_Data_Vencimento, T015_Data_Vencimento_Original, T015_Valor_Duplicata, T015_Valor_Original,'
-            . ' T015_Data_Lancamento, T015_Hora_Lancamento, T015_Numero_Parcela, T015_Total_Parcelas, T015_Codigo_Barras, T015_Observacao)'
-            . ' VALUES (?, ?, ?, (SELECT D014_D032_Id FROM D014 WHERE D014_Id = ?), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURDATE(), CURTIME(), 1, 1, ?, ?)',
+            . ' T015_Data_Lancamento, T015_Hora_Lancamento, T015_Numero_Parcela, T015_Total_Parcelas, T015_Codigo_Barras, T015_Observacao, T015_T075_Id)'
+            . ' VALUES (?, ?, ?, (SELECT D014_D032_Id FROM D014 WHERE D014_Id = ?), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURDATE(), CURTIME(), 1, 1, ?, ?, ?)',
             array(
                 $fornecedor, $limpo['portador'], $limpo['plano'], $limpo['plano'], $limpo['centro'], $contexto->empresa, Baixa::cabido($nome, 100), Baixa::cabido($limpo['duplicata'], 2000),
                 Baixa::cabido($limpo['documento'], 2000), $limpo['emissao'], $limpo['vencimento'], $limpo['vencimento'], $limpo['valor'], $limpo['valor'],
-                Baixa::cabido($limpo['codigo'], 100), Baixa::cabido($limpo['observacao'], 2000),
+                Baixa::cabido($limpo['codigo'], 100), Baixa::cabido($limpo['observacao'], 2000), $di,
             ),
         );
         if ($id === false || $id === '' || !self::rotinas($db, (string) $id) || !$db->confirmar()) {
@@ -164,7 +165,8 @@ final class Cadastro
         return array($erros, $limpo);
     }
 
-    private static function rotinas(Conexao $db, string $id): bool
+    /** As rotinas do título gravado, na transação de quem chama. */
+    public static function rotinas(Conexao $db, string $id): bool
     {
         foreach (array(array('CALL T015_Gravar_Totalizacao(?)', array($id)), array('CALL T015_Baixar_Titulo(?, ?)', array($id, date('Y-m-d')))) as [$sql, $valores]) {
             if ($db->executar($sql, $valores) === false) {

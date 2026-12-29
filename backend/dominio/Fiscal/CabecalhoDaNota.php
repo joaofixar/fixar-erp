@@ -90,14 +90,16 @@ final class CabecalhoDaNota
     /**
      * Os comandos que completam a nota $nota, recém-incluída na transação aberta. false desfaz.
      *
+     * @param bool $numerar dá o número já, mesmo sem a C031 (a nota da D.I.)
      * @return list<string>|false
      */
-    public static function completar(Conexao $banco, string $nota, Contexto $contexto): array|false
+    public static function completar(Conexao $banco, string $nota, Contexto $contexto, bool $numerar = false): array|false
     {
+        $numerar = $numerar || self::numeraAoIncluir($contexto);
         $empresa = (string) $contexto->empresa;
         // A empresa travada põe as inclusões em fila: o número não repete. Antes de qualquer leitura,
         // que fixaria a fotografia da transação com o número antigo.
-        if (self::numeraAoIncluir($contexto) && $banco->consultar('SELECT C004_Id FROM C004 WHERE C004_Id = ? FOR UPDATE', array($empresa)) === false) {
+        if ($numerar && $banco->consultar('SELECT C004_Id FROM C004 WHERE C004_Id = ? FOR UPDATE', array($empresa)) === false) {
             return false;
         }
         $n = self::lida($banco, $nota, $empresa);
@@ -107,7 +109,7 @@ final class CabecalhoDaNota
         $numero = '';
         $passos = array();
         $valores = array();
-        if (self::numeraAoIncluir($contexto)) {
+        if ($numerar) {
             $numeracao = self::numeracao($banco, $contexto->empresa);
             if (is_string($numeracao)) {
                 return false;

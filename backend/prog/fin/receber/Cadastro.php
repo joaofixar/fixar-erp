@@ -41,7 +41,8 @@ final class Cadastro
         return $campos;
     }
 
-    public static function incluir(Contexto $contexto, array $dados): array
+    /** $di: a D.I. a que o título pertence (imp003/form.php:2223). */
+    public static function incluir(Contexto $contexto, array $dados, ?string $di = null): array
     {
         $cliente = trim((string) ($dados['cliente'] ?? ''));
         [$erros, $limpo] = self::conferir($contexto, $dados, true);
@@ -66,11 +67,11 @@ final class Cadastro
         $id = $db->executar(
             'INSERT INTO T002 (T002_D024_Id, T002_D027_Id, T002_D014_Id, T002_D032_Id, T002_C004_Id, T002_Nome_Cliente, T002_Numero_Duplicata,'
             . ' T002_Numero_Documento, T002_Data_Emissao, T002_Data_Vencimento, T002_Data_Vencimento_Original, T002_Data_Recebimento, T002_Valor_Duplicata, T002_Valor_Original,'
-            . " T002_Data_Lancamento, T002_Hora_Lancamento, T002_Numero_Parcela, T002_Total_Parcelas, T002_Observacao, T002_Flag_Status, T002_Observacao_Reparcelamento)"
-            . " VALUES (?, ?, ?, (SELECT D014_D032_Id FROM D014 WHERE D014_Id = ?), ?, ?, ?, ?, ?, ?, ?, '0000-00-00', ?, ?, CURDATE(), CURTIME(), 1, 1, ?, '1', '')",
+            . " T002_Data_Lancamento, T002_Hora_Lancamento, T002_Numero_Parcela, T002_Total_Parcelas, T002_Observacao, T002_Flag_Status, T002_Observacao_Reparcelamento, T002_T075_Id)"
+            . " VALUES (?, ?, ?, (SELECT D014_D032_Id FROM D014 WHERE D014_Id = ?), ?, ?, ?, ?, ?, ?, ?, '0000-00-00', ?, ?, CURDATE(), CURTIME(), 1, 1, ?, '1', '', ?)",
             array(
                 $cliente, $limpo['portador'], $limpo['plano'], $limpo['plano'], $contexto->empresa, Baixa::cabido($nome, 100), Baixa::cabido($limpo['duplicata'], 255),
-                Baixa::cabido($limpo['documento'], 2000), $limpo['emissao'], $limpo['vencimento'], $limpo['vencimento'], $limpo['valor'], $limpo['valor'], Baixa::cabido($limpo['observacao'], 2000),
+                Baixa::cabido($limpo['documento'], 2000), $limpo['emissao'], $limpo['vencimento'], $limpo['vencimento'], $limpo['valor'], $limpo['valor'], Baixa::cabido($limpo['observacao'], 2000), $di,
             ),
         );
         if ($id === false || $id === '' || !self::depois($db, $contexto, (string) $id, true) || !$db->confirmar()) {

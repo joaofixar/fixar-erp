@@ -25,7 +25,7 @@ $banco = static fn (array $antes = array()): BancoFalso => array_reduce(array_ke
     ->quando('fx_limites_oc', array(array('C007_Id' => '7', 'C007_Primeiro_Nome' => 'EU', 'C007_Alcada_OC_Empresa_Grupo' => 'G', 'C007_Valor_Maximo_OC' => '1000',
         'C007_Valor_Maximo_OC_Mes' => '10000', 'C007_Valor_Maximo_OC_Fornecedor' => '10000', 'C007_Valor_Maximo_OC_Dia' => '10000')))
     ->quando('fx_totais_oc', array(array('mes' => '0', 'fornecedor' => '0', 'dia' => '0')))
-    ->quando('fx_sem_limite_oc', array());
+    ->quando('fx_sem_limite', array());
 $comando = static fn (string $nome, array $post = array(), ?BancoFalso $b = null, array $permissoes = array(173), array $hardness = array()): array => pedirJson('est', 'ordemanalise', 'comando/' . $nome, post: $post + array('chaves' => array('500')), envio: true, permissoes: $permissoes, banco: $b ?? $banco(), hardness: $hardness);
 
 [$status] = $comando('aprovar', array(), null, array());
@@ -86,8 +86,8 @@ $virada = static function (array $mais = array()) use ($banco, $limites): BancoF
 };
 [, $resposta] = $comando('aprovar', array(), $virada());
 exigir(($resposta['ok'] ?? true) === false, 'virada sem a permissao: ' . json_encode($resposta));
-[, $resposta, $b] = $comando('aprovar', array(), $virada(array('fx_sem_limite_oc' => array(array('1' => '1')))));
-exigir(($resposta['ok'] ?? false) === true && str_contains($b->ultima('fx_sem_limite_oc'), 'compras.oc.sem_limite'), 'sem limite aprova: ' . json_encode($resposta));
+[, $resposta, $b] = $comando('aprovar', array(), $virada(array('fx_sem_limite' => array(array('1' => '1')))));
+exigir(($resposta['ok'] ?? false) === true && str_contains($b->ultima('fx_sem_limite'), 'compras.oc.sem_limite'), 'sem limite aprova: ' . json_encode($resposta));
 
 // Sem o controle (C031 controleAlcadasOrdemCompra = N), qualquer analista aprova.
 [, $resposta] = $comando('aprovar', array(), $banco(array('fx_limites_oc' => $limites('0'))), array(173), array('C031' => array('controleAlcadasOrdemCompra' => 'N')));
@@ -97,7 +97,7 @@ exigir(($resposta['ok'] ?? false) === true, 'sem controle: ' . json_encode($resp
 [$status, , $b] = pedirJson('est', 'ordemanalise', '', 'pagina=1', permissoes: array(173), banco: $banco());
 $sql = $b->ultima('FROM T224');
 exigir($status === 200 && str_contains($sql, "T224_Flag_Status = '1'") && str_contains($sql, 'T224_C007_Id_Vendedor_Interno = 7 OR Vendedor.C007_C007_Id = 7'), 'fila com limite: ' . $sql);
-[, , $b] = pedirJson('est', 'ordemanalise', '', 'pagina=1', permissoes: array(173), banco: $virada(array('fx_sem_limite_oc' => array(array('1' => '1')))));
+[, , $b] = pedirJson('est', 'ordemanalise', '', 'pagina=1', permissoes: array(173), banco: $virada(array('fx_sem_limite' => array(array('1' => '1')))));
 exigir(!str_contains($b->ultima('FROM T224'), 'Vendedor.C007_C007_Id = 7'), 'fila sem limite: ' . $b->ultima('FROM T224'));
 
 // O inspetor mostra até onde a OC sobe e os seus limites.

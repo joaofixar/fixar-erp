@@ -35,8 +35,8 @@ final class Regras extends Base
             (string) $n['T007_Flag_Travar_Nota'] === 'S' => 'Esta nota já foi finalizada, não pode ser alterada.',
             (string) $n['T007_Flag_Analise_Credito'] === '1' => 'Esta nota está aguardando a liberação do crédito.',
             (string) $n['T007_Flag_Analise_Credito'] === '2' => 'Esta nota já foi liberada pela análise de crédito, não pode ser alterada.',
-            // A devolução gerada amarra o item ao de origem (GeracaoDaDevolucao): mexer aqui soltaria os dois.
-            !$devolucao && (int) ($n['Devolvidos'] ?? 0) > 0 => 'A nota de devolução ainda se altera em Notas Fiscais, no sistema antigo.',
+            // A devolução gerada amarra o item ao de origem (GeracaoDaDevolucao), e a nota da D.I., ao dela (Imp\Di\Nota): mexer aqui soltaria os dois.
+            !$devolucao && (int) ($n['Devolvidos'] ?? 0) > 0 => 'A nota de devolução ou de importação ainda se altera em Notas Fiscais, no sistema antigo.',
             default => null,
         };
     }

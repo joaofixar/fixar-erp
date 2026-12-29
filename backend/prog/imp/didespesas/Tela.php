@@ -36,6 +36,12 @@ final class Tela extends Base
         return true;
     }
 
+    /** imp003GridDocumentosDespesa (grid.php:931-1003). */
+    public function filhas(): array
+    {
+        return array('documentos' => array('rotulo' => 'Documentos', 'tela' => 'imp/didespesadocumentos', 'coluna' => 'T155_T168_Id'));
+    }
+
     /** Os botões da grade (grid.php:1283-1287); as perguntas que o Hardness faz antes viram campos. */
     public function comandosDaLista(Contexto $contexto, string $aba): array
     {

@@ -16,7 +16,8 @@ use Fx\Prog\Imp\Diprodutos\Regras as DoItem;
 
 // A D.I. 90 e o item 81 são da empresa 3; a D.I. 91 e o item 82, de outra.
 $base = static function (array $antes = array()): BancoFalso {
-    $banco = new BancoFalso(array(array('existe' => '1')));
+    $banco = (new BancoFalso(array(array('existe' => '1'))))->quando("'fx_di_estoque", array())
+        ->quando("'fx_di_nota_existente'", array());
     foreach ($antes as $trecho => $linhas) {
         $banco->quando($trecho, $linhas);
     }
@@ -174,9 +175,5 @@ foreach (array('T168', 'T310', 'T055A', 'T055', 'T270', 'T161', 'T155', 'T075') 
 // Diferença do Hardness: título da D.I. não some junto, trava a exclusão.
 [, $resposta, $banco] = $excluir(array('INFORMATION_SCHEMA' => array(array('TABLE_NAME' => 'T015', 'COLUMN_NAME' => 'T015_T075_Id', 'TABLE_COMMENT' => 'Contas a pagar'))));
 exigir(str_contains($resposta['geral'] ?? '', 'T015 - Contas a pagar') && $banco->passos === array(), 'com conta a pagar não exclui: ' . json_encode($resposta));
-
-// O menu Importação continua no Hardness até o ticket 13.
-$menu = array_values(array_filter(require dirname(__DIR__) . '/menu/entradas.php', static fn (array $e): bool => ($e['codigo'] ?? '') === 'IMP'));
-exigir(isset($menu[0]['legado']) && !isset($menu[0]['tela']), 'o menu continua no Hardness');
 
 echo "ok\n";

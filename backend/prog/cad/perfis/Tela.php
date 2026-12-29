@@ -71,9 +71,10 @@ final class Tela extends Base
             'nome' => 'compras',
             'rotulo' => 'Compras',
             'permissao' => 84,
-            'descricao' => 'Se quem tem este perfil aprova ordem de compra de qualquer valor. Sem isso, cada um aprova até os limites de OC do próprio usuário.',
+            'descricao' => 'Se quem tem este perfil aprova ordem de compra e Purchase Order de qualquer valor. Sem isso, cada um aprova até os limites do próprio usuário.',
             'campos' => array(
                 array('id' => 'semLimite', 'rotulo' => 'Aprova OC de qualquer valor', 'tipo' => 'escolha', 'opcoes' => array('S' => 'Sim', 'N' => 'Não'), 'valor' => in_array(Catalogo::COMPRAS_SEM_LIMITE, Leitura::chaves($banco, (int) $acaoId), true) ? 'S' : 'N', 'obrigatorio' => true),
+                array('id' => 'semLimitePo', 'rotulo' => 'Aprova PO de qualquer valor', 'tipo' => 'escolha', 'opcoes' => array('S' => 'Sim', 'N' => 'Não'), 'valor' => in_array(Catalogo::PO_SEM_LIMITE, Leitura::chaves($banco, (int) $acaoId), true) ? 'S' : 'N', 'obrigatorio' => true),
             ),
         ), array(
             'nome' => 'vendas',
@@ -188,7 +189,7 @@ final class Tela extends Base
         return array('ok' => true, 'chave' => (string) $id);
     }
 
-    /** Liga ou desliga compras.oc.sem_limite no perfil (depois da virada). */
+    /** Liga ou desliga compras.oc.sem_limite e comex.po.sem_limite no perfil (depois da virada). O que não veio no envio fica como está. */
     private function compras(Contexto $contexto, array $dados): array
     {
         $banco = $contexto->banco;
@@ -203,15 +204,23 @@ final class Tela extends Base
         if (!is_array($existe) || $existe === array()) {
             return array('ok' => false, 'geral' => 'Perfil não encontrado.');
         }
-        $semLimite = ($dados['semLimite'] ?? '') === 'S';
         if (!$banco->iniciar()) {
             return array('ok' => false, 'geral' => self::FALHA_VENDAS);
         }
-        $ok = $banco->executar(
-            $semLimite ? 'INSERT IGNORE INTO fx_perfil_permissao (perfil, permissao) VALUES (?, ?)' : 'DELETE FROM fx_perfil_permissao WHERE perfil = ? AND permissao = ?',
-            array($id, Catalogo::COMPRAS_SEM_LIMITE)
-        ) !== false
-            && Historico::registrar($banco, $contexto->usuario, Historico::PERFIL, (int) $id, 'Alterou as compras do perfil', 'OC de qualquer valor: ' . ($semLimite ? 'sim' : 'não'));
+        $ok = true;
+        $mudou = array();
+        foreach (array('semLimite' => array(Catalogo::COMPRAS_SEM_LIMITE, 'OC'), 'semLimitePo' => array(Catalogo::PO_SEM_LIMITE, 'PO')) as $campo => [$permissao, $documento]) {
+            if (!isset($dados[$campo])) {
+                continue;
+            }
+            $liga = $dados[$campo] === 'S';
+            $ok = $ok && $banco->executar(
+                $liga ? 'INSERT IGNORE INTO fx_perfil_permissao (perfil, permissao) VALUES (?, ?)' : 'DELETE FROM fx_perfil_permissao WHERE perfil = ? AND permissao = ?',
+                array($id, $permissao)
+            ) !== false;
+            $mudou[] = $documento . ' de qualquer valor: ' . ($liga ? 'sim' : 'não');
+        }
+        $ok = $ok && Historico::registrar($banco, $contexto->usuario, Historico::PERFIL, (int) $id, 'Alterou as compras do perfil', implode('; ', $mudou));
         if (!$ok || !$banco->confirmar()) {
             $banco->desfazer();
             return array('ok' => false, 'geral' => self::FALHA_VENDAS);

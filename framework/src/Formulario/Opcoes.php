@@ -18,7 +18,9 @@ final class Opcoes
     {
         foreach ($campos as $id => $campo) {
             if (is_array($campo) && isset($dependencias[$id]['opcoes'])) {
-                $origem = $valores[$dependencias[$id]['campo']] ?? '';
+                // No registro novo da lista filha, o pai está no campo oculto (Tela\Filha), não nos valores.
+                $pai = $dependencias[$id]['campo'];
+                $origem = $valores[$pai] ?? $campos[$pai]['value'] ?? '';
                 $campos[$id]['select'] = array();
                 foreach (($dependencias[$id]['opcoes'])(is_array($origem) ? '' : (string) $origem) as $valor => $texto) {
                     $campos[$id]['select'][] = array('title' => (string) $texto, 'value' => (string) $valor);

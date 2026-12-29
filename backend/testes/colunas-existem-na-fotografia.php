@@ -34,7 +34,7 @@ $fora = array_change_key_case(array_flip(array(
     // NF-e do framework (ADR 0044): rotinas da totalização e apelidos dos modelos [CAMPO] e do destino.
     'T007_Gravar_Totalizacao_4', 'T008_Gravar_Totalizacao_4', 'D009_Custo_Unitario', 'T008_BC_ICMS_ST_Compra', 'T008_Valor_ICMS_ST_Compra',
     'T007_BC_ICMS_ST_Compra', 'T007_Valor_ICMS_ST_Compra', 'T007_Valor_Total_Diferimento', 'D024_D018_UF',
-    'T002_Baixar_Titulo', 'T002_Gravar_Totalizacao', 'D001_reprocessa_historico', 'D009_Quantidade_Pedido_Por_Locacao', 'T005_Gravar_Totalizacao_4', 'D009_Saldo_OE', 'T055_Gravar_Totalizacao', 'T055_Gravar_Saldo_Disponivel', 'T055_trigger_apos_alteracao', 'T295_Status_Pedido',
+    'T002_Baixar_Titulo', 'T002_Gravar_Totalizacao', 'D001_reprocessa_historico', 'D009_Quantidade_Pedido_Por_Locacao', 'T005_Gravar_Totalizacao_4', 'D009_Saldo_OE', 'T055_Gravar_Totalizacao', 'T055_Gravar_Saldo_Disponivel', 'T055_trigger_apos_alteracao', 'T055_Valor_Total_Custo_Reais', 'T295_Status_Pedido',
     // S.R.M.: rotinas, apelidos do SELECT e nomes que só aparecem em comentário.
     'T013_Gravar_Totalizacao', 'T014_Gravar_Totalizacao', 'T014_Gravar_Totalizacao_Custo', 'T128_Gravar_Totalizacao',
     'T218_Gravar_Totalizacao_3', 'T219_Gravar_Totalizacao', 'T224_Gravar_Totalizacao_3', 'T224_Status_Pedido', 'T224_Prazos',
@@ -42,13 +42,14 @@ $fora = array_change_key_case(array_flip(array(
     'T008_Quantidade_Falta_Lancar', 'T014_Quantidade_Falta_Lancar', 'T006_Quantidade_Pedidos',
     'D009_IPI_compra', 'D009_D005_Id', 'D009_IPI', 'D009_Classificacao_Fiscal', 'D009_Preco_Unitario', 'D009_Origem_Preco', 'D009_IPV_ICMS',
     'D145_Quantidade_Regras', 'D009_Ids', 'D006_Id_Info', 'D005_Id_Info', 'D004_Destino',
+    'T293_Status_Pedido', 'T293_Gravar_Totalizacao', 'T294_Gravar_Saldo_Disponivel', 'T295_Gravar_Totalizacao', 'T296_Gravar_Totalizacao', 'T296_Gravar_Saldo_Disponivel', 'T296_trigger_apos_alteracao',
     'T224_Prazo', 'T224_Forma_Pagamento', 'T224_Valor_ST', 'T225_Valor_ST',
     'T189_T225_Id', 'T224_C007_Id', 'T218_C007_Id', 'T224_Prazos_Entregas',
     // O Hardness lê; a fotografia não tem. Confirmar na produção (ticket 31).
     'T148_T230_Id', 'T149_T230_Id', 'T146_T223_Id', 'T152_T223_Id',
 )), CASE_LOWER);
 
-$pastas = array('ven/crm', 'ven/pdv', 'ven/analiseorcamento', 'ven/analisepedido', 'fin/analisecredito', 'ven/condicoes', 'est/expedicao', 'cad/d024', 'cad/clientes', 'imp/di', 'imp/diprodutos', 'imp/didespesas', 'imp/produtosdadi', 'imp/fornecedoresdadi');
+$pastas = array('ven/crm', 'ven/pdv', 'ven/analiseorcamento', 'ven/analisepedido', 'fin/analisecredito', 'ven/condicoes', 'est/expedicao', 'cad/d024', 'cad/clientes', 'imp/di', 'imp/diprodutos', 'imp/didespesas', 'imp/dilis', 'imp/dichecklist', 'imp/didocumentos', 'imp/didespesadocumentos', 'imp/diemails', 'imp/dipagar', 'imp/direceber', 'imp/clientesdadi', 'imp/produtosdadi', 'imp/produtosdoxml', 'imp/fornecedoresdadi', 'imp/po', 'imp/poprodutos', 'imp/podespesas', 'imp/poanalise', 'imp/gerardi', 'imp/quotation', 'imp/quotationprodutos', 'imp/quotationdespesas', 'imp/quotationoc', 'imp/quotationgrupo', 'imp/gerarpo', 'imp/compras', 'imp/cotacaoemergencia', 'imp/comprasemergencia', 'imp/emergencia', 'imp/montagensemergencia', 'imp/cotando');
 foreach (glob($raiz . '/backend/prog/est/*', GLOB_ONLYDIR) ?: array() as $pasta) {
     $pastas[] = 'est/' . basename($pasta);
 }

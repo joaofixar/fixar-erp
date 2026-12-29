@@ -37,6 +37,29 @@ final class Grade implements Parte
         return self::filtros(self::colunas(self::separaPorEmpresa($grade, $contexto), $contexto, empresa: true), 'numero')->definicao();
     }
 
+    /**
+     * As compras internacionais (est019GridComprasEstoque, est019/grid.php:12-420): o M1 dos importados, com a descrição em
+     * inglês, a origem e a quantidade orçada. A quantidade a comprar se edita na lista.
+     */
+    public static function internacional(Contexto $contexto): Definicao
+    {
+        $grade = self::juntar(Construtor::de('D009'))
+            ->juntar('left join D009A on D009A_D009_Id = D009_Id')
+            ->onde('D009_C004_Id = ' . $contexto->empresa)
+            ->onde("D001_Flag_Ativo = 'S'");
+        return self::filtros(self::colunas(self::separaPorEmpresa(self::importados($grade, $contexto), $contexto), $contexto, empresa: false, internacional: true), 'texto')
+            ->filtro('D049_Origem_Mercadoria', 'Origem')
+            ->definicao();
+    }
+
+    public const IMPORTADOS = 'D049_Origem_Mercadoria IN (1, 2, 6, 7)';
+
+    /** O recorte de importado (est019/grid.php:32-35), que a C031 listarItensNacionais tira. */
+    public static function importados(Construtor $grade, Contexto $contexto): Construtor
+    {
+        return $contexto->configuracao('listarItensNacionais') === 'S' ? $grade : $grade->onde(self::IMPORTADOS);
+    }
+
     /** O produto pode ser de uma empresa só (C031 SeparaProdutoPorEmpresa, grid.php:25-29). */
     public static function separaPorEmpresa(Construtor $grade, Contexto $contexto): Construtor
     {
@@ -71,13 +94,19 @@ final class Grade implements Parte
 
     /** As colunas do M1 (grid.php:47-120); o M4 tem a Empresa, o Vendido antes do mínimo e nunca o
      * máximo (grid.php:819-831). */
-    private static function colunas(Construtor $grade, Contexto $contexto, bool $empresa): Construtor
+    private static function colunas(Construtor $grade, Contexto $contexto, bool $empresa, bool $internacional = false): Construtor
     {
         $grade
             ->coluna('D009_Id', 'Item', array('chavePrimaria' => true, 'colunaExibir' => false))
             ->coluna('D049_Flag_Curva_ABC', 'C', array('estreita' => true))
             ->coluna('D001_Codigo_Produto', 'Código', array('estreita' => true))
-            ->coluna('D001_Descricao_Produto', 'Descrição', array('titulo' => true))
+            ->coluna('D001_Descricao_Produto', 'Descrição', array('titulo' => true));
+        if ($internacional) {
+            $grade->coluna('D001_Descricao_Ingles', 'Descrição inglês')
+                ->coluna('D049_Origem_Mercadoria', 'Orig.', array('estreita' => true))
+                ->coluna('D009A_Quantidade_Orcada', 'Qtde orçada', self::numero(2));
+        }
+        $grade
             ->coluna('D049_Modelo', 'Sub-item', array('estreita' => true))
             ->coluna('substr(D082_Marca,1,12) as Marca', 'Marca', array('estreita' => true))
             ->coluna('D049_Flag_Tipo', 'TP', array('estreita' => true))
@@ -88,8 +117,12 @@ final class Grade implements Parte
         $grade
             ->coluna('D009_Quantidade_Comprar_Calculada', 'Sugestão', self::numero(2))
             ->coluna('D009_Quantidade_Compra_Emergencia', 'Emergência', self::numero(2))
-            ->coluna('D009_Quantidade_Comprar', 'Qtde comprar', self::numero(2))
-            ->coluna(self::COTAR, 'Cotar', array('estreita' => true))
+            ->coluna('D009_Quantidade_Comprar', 'Qtde comprar', self::numero(2) + ($internacional ? array('colunaEditar' => true) : array()));
+        // A internacional gera das linhas marcadas, sem a marca de cotar.
+        if (!$internacional) {
+            $grade->coluna(self::COTAR, 'Cotar', array('estreita' => true));
+        }
+        $grade
             ->coluna('D049_Quantidade_Embalagem_Compra', 'Embalagem', self::numero(2))
             ->coluna('D049_Quantidade_Minima_Compra', 'Compra mínima', self::numero(2));
         self::estoques($grade);

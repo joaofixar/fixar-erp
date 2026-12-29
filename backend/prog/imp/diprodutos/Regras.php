@@ -2,6 +2,7 @@
 
 namespace Fx\Prog\Imp\Diprodutos;
 
+use Fx\Dominio\Comex\ProdutoDaImportacao;
 use Fx\Framework\Banco\Conexao;
 use Fx\Framework\Contexto;
 use Fx\Framework\Pedido;
@@ -19,16 +20,8 @@ use Fx\Prog\Imp\Di\Regras as DaDi;
  */
 final class Regras extends Base
 {
+    public const SEM_LI = 'Escolha uma L.I. desta D.I.';
     public const REPETIDO = 'Já existe um item com este código nesta D.I. Selecione outro.';
-
-    private const ICMS = array(
-        'T055_Aliquota_ICMS' => 'D053_Aliquota_ICMS_Importacao',
-        'T055_Aliquota_ICMS_Presumido' => 'D053_Aliquota_ICMS_Presumido_Importacao',
-        'T055_Percentual_Reducao_ICMS' => 'D053_Percentual_Reducao_ICMS_Importacao',
-        'T055_Percentual_Reducao_ICMS_Presumido' => 'D053_Percentual_Reducao_ICMS_Presumido_Importacao',
-        'T055_Aliquota_ICMS_PIS_COFINS' => 'D053_Aliquota_ICMS_PIS_COFINS_Importacao',
-        'T055_Aliquota_ICMS_Credito_Presumido' => 'D053_Aliquota_ICMS_Credito_Presumido_Importacao',
-    );
 
     /** O produto do item antes da alteração, lido em erros(). */
     private int $produtoAnterior = 0;
@@ -52,6 +45,16 @@ final class Regras extends Base
         $id = (string) $pedido->acaoId;
         $di = (string) ($pedido->campos['T055_T075_Id'] ?? '');
         $produto = (string) ($pedido->campos['T055_D009_Id'] ?? '');
+        $li = (string) ($pedido->campos['T055_T270_Id'] ?? '');
+        if ($li !== '' && $li !== '0') {
+            $daDi = $contexto->banco?->consultar(
+                "SELECT 'fx_di_li_do_item' AS fx_origem, T270_Id FROM T270 WHERE T270_Id = ? AND T270_T075_Id = IFNULL((SELECT T055_T075_Id FROM T055 WHERE T055_Id = ?), ?)",
+                array($li, $id, $di)
+            );
+            if (!is_array($daDi) || $daDi === array()) {
+                return array('T055_T270_Id' => self::SEM_LI);
+            }
+        }
         if ($id !== '') {
             $linhas = $contexto->banco?->consultar('SELECT T055_D009_Id FROM T055 WHERE T055_Id = ?', array($id));
             if (!is_array($linhas)) {
@@ -71,21 +74,22 @@ final class Regras extends Base
         return $iguais === array() ? array() : array('T055_D009_Id' => self::REPETIDO);
     }
 
+    /** @return array<string, string> as L.I. da D.I. (form.php:966-967) */
+    public static function lis(?Conexao $banco, string $di): array
+    {
+        $linhas = $banco?->consultar("SELECT 'fx_di_li_opcoes' AS fx_origem, T270_Id, T270_Numero_LI FROM T270 WHERE T270_T075_Id = ? ORDER BY T270_Numero_LI, T270_Id", array($di));
+        $opcoes = array('' => '...');
+        foreach (is_array($linhas) ? $linhas : array() as $linha) {
+            $opcoes[(string) $linha['T270_Id']] = (string) $linha['T270_Numero_LI'] ?: 'L.I. ' . $linha['T270_Id'];
+        }
+        return $opcoes;
+    }
+
     /** Na gravação, só o código: é do cadastro, não do navegador. */
     public function calcular(Contexto $contexto, array $valores, string $campo): array
     {
         $produto = (string) ($valores['T055_D009_Id'] ?? '');
-        if ($contexto->banco === null || !ctype_digit($produto) || !in_array($campo, array('', 'T055_D009_Id'), true)) {
-            return array();
-        }
-        $linhas = $contexto->banco->consultar(
-            "SELECT 'fx_di_produto' AS fx_origem, D001_Codigo_Produto, D001_Descricao_Produto, D001_Descricao_Ingles, D001_Peso_Unitario_Kg, D001_D037_Id, D005_Id,"
-            . ' D149_Imposto_Importacao, D149_Importacao_IPI, D149_Importacao_PIS, D149_Importacao_COFINS, D001A_Largura, D001A_Altura, D001A_Comprimento'
-            . ' FROM D009 JOIN D049 ON D049_Id = D009_D049_Id JOIN D001 ON D001_Id = D049_D001_Id LEFT JOIN D001A ON D001A_D001_Id = D001_Id'
-            . ' LEFT JOIN D005 ON D005_Id = D001_D005_Id LEFT JOIN D149 ON D149_D005_Id = D005_Id AND D149_C004_Id = ? WHERE D009_Id = ? AND D009_C004_Id = ?',
-            array($contexto->empresa, $produto, $contexto->empresa)
-        );
-        $p = is_array($linhas) ? ($linhas[0] ?? null) : null;
+        $p = in_array($campo, array('', 'T055_D009_Id'), true) ? ProdutoDaImportacao::cadastro($contexto, $produto) : null;
         if ($p === null) {
             return array();
         }
@@ -93,34 +97,14 @@ final class Regras extends Base
         if ($campo === '') {
             return array('valores' => $codigo);
         }
-        $numero = static fn (mixed $valor, int $casas = 2): string => number_format((float) $valor, $casas, ',', '.');
-        $saida = $codigo + array(
+        return array('valores' => $codigo + array(
             'T055_Descricao_Produto' => (string) $p['D001_Descricao_Produto'],
             'T055_Descricao_Produto_Ingles' => (string) $p['D001_Descricao_Ingles'],
-            'T055_Peso_Kg_Liquido_Unitario' => $numero($p['D001_Peso_Unitario_Kg'], 6),
-            'T055_D037_Id' => (string) $p['D001_D037_Id'],
-            'T055_D005_Id' => (string) $p['D005_Id'],
-            'T055_Aliquota_Imposto_Importacao' => $numero($p['D149_Imposto_Importacao']),
-            'T055_Aliquota_IPI' => $numero($p['D149_Importacao_IPI']),
-            'T055_Aliquota_PIS' => $numero($p['D149_Importacao_PIS']),
-            'T055_Aliquota_COFINS' => $numero($p['D149_Importacao_COFINS']),
             // Escondidos: vão ao banco como estão.
             'T055A_Largura' => number_format((float) $p['D001A_Largura'], 6, '.', ''),
             'T055A_Altura' => number_format((float) $p['D001A_Altura'], 6, '.', ''),
             'T055A_Comprimento' => number_format((float) $p['D001A_Comprimento'], 6, '.', ''),
-        );
-        // retornaAliquotas (IMP003.php:2386-2398): o ICMS é o do estado do porto de destino.
-        $linhas = $contexto->banco->consultar(
-            "SELECT 'fx_di_icms' AS fx_origem, " . implode(', ', self::ICMS) . ' FROM T075 LEFT JOIN D118 ON D118_Id = T075_D118_Id LEFT JOIN D018 ON D018_UF = D118_Estado'
-            . ' LEFT JOIN D053 ON D053_D018_Id = D018_Id AND D053_C004_Id = T075_C004_Id WHERE T075_Id = ? AND T075_C004_Id = ?',
-            array((string) ($valores['T055_T075_Id'] ?? ''), $contexto->empresa)
-        );
-        foreach (self::ICMS as $campoDoItem => $coluna) {
-            // Sem porto ou sem a alíquota do estado, fica vazio: o cálculo pede, em vez de tomar 0 por certo.
-            $aliquota = is_array($linhas) ? ($linhas[0][$coluna] ?? null) : null;
-            $saida[$campoDoItem] = $aliquota === null ? '' : $numero($aliquota);
-        }
-        return array('valores' => $saida);
+        ) + ProdutoDaImportacao::campos($contexto, $p, 'T055', 'T075', (string) ($valores['T055_T075_Id'] ?? '')));
     }
 
     public function depoisDeIncluir(Contexto $contexto, string $id): array
@@ -172,7 +156,7 @@ final class Regras extends Base
     }
 
     /** A empresa e o fornecedor da D.I. e os totais de custo e peso (T055_Gravar_Totalizacao.sql:339 e 371). */
-    private static function totais(string $id): string
+    public static function totais(string $id): string
     {
         return 'UPDATE T055 JOIN T075 ON T075_Id = T055_T075_Id SET T055_C004_Id = T075_C004_Id, T055_D024_Id = IFNULL(T075_D024_Id, 0),'
             . ' T055_Valor_Total_Custo = T055_Valor_Custo_Unitario * T055_Quantidade, T055_Peso_Kg_Liquido_Total = T055_Peso_Kg_Liquido_Unitario * T055_Quantidade'

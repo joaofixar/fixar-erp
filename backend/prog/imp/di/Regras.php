@@ -5,14 +5,17 @@ namespace Fx\Prog\Imp\Di;
 use Fx\Framework\Contexto;
 use Fx\Framework\Pedido;
 use Fx\Framework\Tela\Regras as Base;
+use Fx\Prog\Imp\Dichecklist\Regras as Checklist;
+use Fx\Prog\Imp\Po\Status as StatusDaPo;
 
 /**
  * A D.I.: a gravação do imp003FormDi e do imp003FormDINovo (form.php:13 e 256) e a exclusão do excluirDI
  * (IMP003.php:3591-3703).
  *
  * Diferenças na exclusão: devolve o saldo à PO e refaz a OC dos produtos; título a pagar ou a receber (T015, T002)
- * e pedido ligado à D.I. travam em vez de sumir ou ficar soltos (Servico\Exclusao); os itens do XML (T310) saem junto.
- * O arquivo do XML em disco fica para o ticket 09.
+ * e pedido ligado à D.I. travam em vez de sumir ou ficar soltos (Servico\Exclusao); os itens do XML (T310) saem junto,
+ * e o e-mail enviado fica, solto dela.
+ * O arquivo do XML fica no disco, e não impede importá-lo de novo em outra D.I. (ImportarXml).
  *
  * Gravar não recalcula impostos e custo (no Hardness, o updateAfter de configuracoes/T075.php): a ficha avisa que o
  * cálculo ficou velho e o Calcular refaz.
@@ -65,7 +68,7 @@ final class Regras extends Base
 
     public function depoisDeIncluir(Contexto $contexto, string $id): array
     {
-        return array('UPDATE T075 SET T075_C004_Id = ' . $contexto->empresa . ' WHERE T075_Id = ' . $id);
+        return array('UPDATE T075 SET T075_C004_Id = ' . $contexto->empresa . ' WHERE T075_Id = ' . $id, Checklist::trazer($id));
     }
 
     /** A previsão de chegada decide se a D.I. conta como OC do produto (D009_Quantidade_OC_3.sql:45-47). */
@@ -89,6 +92,7 @@ final class Regras extends Base
             'DELETE FROM T270 WHERE T270_T075_Id = ' . $id,
             'DELETE FROM T161 WHERE T161_T075_Id = ' . $id,
             'DELETE FROM T155 WHERE T155_T075_Id = ' . $id,
+            'UPDATE T139 SET T139_T075_Id = NULL WHERE T139_T075_Id = ' . $id,
         ));
     }
 
@@ -117,20 +121,19 @@ final class Regras extends Base
 
     /**
      * O que os itens tomaram volta ao saldo da PO, antes de apagá-los (T055_Gravar_Saldo_Disponivel.sql:12-17), e a PO
-     * com saldo volta ao status 4 (alteraStatusPO, IMP005.php:3176-3208).
+     * com saldo volta ao status 4 (alteraStatusPO, IMP005.php:3176-3208), se o total ainda é o aprovado.
      *
      * @return list<string>
      */
     public static function devolverAPo(string $coluna, string $id): array
     {
         $itens = $coluna . ' = ' . (int) $id;
-        $daPo = ' WHERE T295_Id IN (SELECT T296_T295_Id FROM T296 JOIN T055 ON T055_T296_Id = T296_Id WHERE ' . $itens . ')';
+        $pos = 'SELECT T296_T295_Id FROM T296 JOIN T055 ON T055_T296_Id = T296_Id WHERE ' . $itens;
         return array(
             'UPDATE T296 SET T296_Quantidade_Saldo = GREATEST(T296_Quantidade - (SELECT IFNULL(SUM(T055_Quantidade), 0) FROM T055 WHERE T055_T296_Id = T296_Id AND NOT (' . $itens . ')), 0)'
             . ' WHERE T296_Id IN (SELECT T055_T296_Id FROM T055 WHERE ' . $itens . ')',
-            "UPDATE T295 SET T295_Flag_Status = IF((SELECT SUM(T296_Quantidade_Saldo) FROM T296 WHERE T296_T295_Id = T295_Id AND T296_Flag_Finalizar_Compra != 'S') > 0, '4', '5')" . $daPo,
-            // Em outro UPDATE: no mesmo, o MariaDB calcula o nome com o status antigo.
-            'UPDATE T295 SET T295_Nome_Status = T295_Status_Pedido(T295_Flag_Status, T295_Id)' . $daPo,
+            StatusDaPo::guardarAprovado($pos),
+            ...StatusDaPo::refazer($pos),
         );
     }
 

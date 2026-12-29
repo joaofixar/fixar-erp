@@ -326,7 +326,7 @@ final class Aliquotas
      *
      * @return array<string, mixed>
      */
-    private static function reforma(array $cab, array $cfop, array $produto, Trilha $t): array
+    public static function reforma(array $cab, array $cfop, array $produto, Trilha $t): array
     {
         $daCfop = trim((string) ($cfop['D006_Situacao_Tributaria_CBS_IBS'] ?? '')) !== ''
             && trim((string) ($cfop['D006_Classificacao_Tributaria_CBS_IBS'] ?? '')) !== '';

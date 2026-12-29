@@ -89,7 +89,7 @@ const telas: TelasDoDesktop = {
             outraTela={(outra) => ({
               fonte: fonteHttp(outra),
               // A outra tela da faixa não abre documento em aba com a rota desta.
-              hospede: { ...hospede, abrirFicha: (chave, titulo) => desktop.abrirFicha(no, chave, titulo, outra), abrirDocumento: undefined },
+              hospede: { ...hospede, abrirFicha: (chave, titulo, rota) => desktop.abrirFicha(no, chave, titulo, rota ?? outra), abrirDocumento: undefined },
             })}
           />
         ) : (
