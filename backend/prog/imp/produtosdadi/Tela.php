@@ -13,7 +13,7 @@ use Fx\Prog\Est\Produtosdacompra\Regras;
  * A lupa de produto da D.I. e da PO (imp003/form.php:874-899): a mesma lista da compra, sem os pré-cadastros e com a permissão da
  * Importação (a lupa da compra pede a da cotação, que quem importa pode não ter). Não entra no menu.
  */
-final class Tela extends Base
+class Tela extends Base
 {
     public function permissao(): ?int
     {

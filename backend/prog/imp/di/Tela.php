@@ -8,8 +8,8 @@ use Fx\Framework\Tela\Base;
 
 /**
  * Declaração de Importação (imp003 do Hardness, src/hardness3/prog/imp/imp003): a lista, os produtos de todas as
- * D.I. e a ficha com os itens, as despesas, o Calcular, nos dois modelos de cálculo, a nota de entrada e a entrada no
- * estoque. XML e CSV, documentos e DUIMP são dos tickets 09 a 11 do Comex; o menu passa para cá no 13.
+ * D.I. e a ficha com os itens, as despesas, o XML, o Calcular, nos dois modelos de cálculo, a nota de entrada e a entrada
+ * no estoque. Documentos e DUIMP são dos tickets 10 e 11 do Comex; o menu passa para cá no 13.
  */
 final class Tela extends Base
 {
@@ -54,14 +54,14 @@ final class Tela extends Base
         );
     }
 
-    /** Os botões Calcular, Gerar NFe, Entrada estoque e Atualizar Custo (content.php:81-88). */
+    /** Os botões Importar XML, Calcular, Gerar NFe, Entrada estoque e Atualizar Custo (content.php:81-88). */
     public function comandos(Contexto $contexto, ?string $acaoId): array
     {
         if ($acaoId === null || $contexto->banco === null) {
             return array();
         }
         $motivo = Nota::jaTem($contexto->banco, $acaoId);
-        return array(array('nome' => 'calcular', 'rotulo' => 'Calcular'), array('nome' => 'nota', 'rotulo' => 'Gerar NF-e') + ($motivo === null ? array() : array('motivo' => $motivo)), ...Estoque::comandos($contexto, $acaoId));
+        return array(array('nome' => 'calcular', 'rotulo' => 'Calcular'), array('nome' => 'nota', 'rotulo' => 'Gerar NF-e') + ($motivo === null ? array() : array('motivo' => $motivo)), ...Estoque::comandos($contexto, $acaoId), ...ImportarXml::comandos($contexto, $acaoId));
     }
 
     public function comando(string $nome, Contexto $contexto, array $dados): ?array
@@ -73,6 +73,8 @@ final class Tela extends Base
             'nota' => Nota::gerar($contexto, $di, $confirmado),
             'estoque' => Estoque::entrar($contexto, $di, $confirmado),
             'custo' => Estoque::atualizarCusto($contexto, $di, $confirmado),
+            'importarXml' => ImportarXml::receber($contexto, $di, $dados),
+            'baixarXml' => ImportarXml::baixar($contexto, $di),
             default => null,
         };
     }
@@ -96,6 +98,7 @@ final class Tela extends Base
         $linhas = $contexto->banco->consultar(
             "SELECT 'fx_di_cabecalho' AS fx_origem, T075_Numero_DI, T075_Modelo_Calculos, D024_Nome_Empresa, D119_Nome AS Despachante, "
             . Regras::NOTA . ' AS Nota, ' . Regras::ESTOQUE . ' AS Estoque, (SELECT COUNT(*) FROM T055 WHERE T055_T075_Id = T075_Id) AS Itens,'
+            . ' (SELECT COUNT(*) FROM T055 WHERE T055_T075_Id = T075_Id AND IFNULL(T055_D009_Id, 0) = 0) AS SemProduto,'
             . " (SELECT COUNT(*) FROM T055 WHERE T055_T075_Id = T075_Id AND T055_Flag_Produto_Divergencia = 'S') AS Divergentes,"
             . ' (SELECT SUM(T055_Valor_Total_Preco_Nota_Fiscal) FROM T055 WHERE T055_T075_Id = T075_Id) AS TotalNota, (SELECT SUM(T055_Valor_Total_Custo_Final) FROM T055 WHERE T055_T075_Id = T075_Id) AS TotalCusto'
             . ' FROM T075 LEFT JOIN D024 ON D024_Id = T075_D024_Id LEFT JOIN D119 ON D119_Id = T075_D119_Id WHERE T075_Id = ? AND T075_C004_Id = ?',
@@ -121,6 +124,7 @@ final class Tela extends Base
             'selos' => array_values(array_filter(array(
                 $nota === '' ? 'Sem NF-e' : 'NF-e ' . $nota,
                 $estoque === '' ? 'Fora do estoque' : 'No estoque em ' . $estoque,
+                (int) ($d['SemProduto'] ?? 0) > 0 ? $d['SemProduto'] . ' sem produto' : '',
                 (int) ($d['Divergentes'] ?? 0) > 0 ? 'Com divergência' : '',
                 'Modelo ' . ($d['T075_Modelo_Calculos'] ?? ''),
                 $emDia ? '' : 'Cálculo pendente',

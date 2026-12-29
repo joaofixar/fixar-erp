@@ -2,6 +2,7 @@
 
 namespace Fx\Prog\Imp\Diprodutos;
 
+use Fx\Framework\Contexto;
 use Fx\Framework\Tela\Base;
 
 /**
@@ -28,5 +29,22 @@ final class Tela extends Base
     public function exclui(): bool
     {
         return true;
+    }
+
+    /** Fora da ficha da D.I. a lista não tem a que D.I. importar. */
+    public function comandosDaLista(Contexto $contexto, string $aba): array
+    {
+        return array(ImportarCsv::comando());
+    }
+
+    public function comandos(Contexto $contexto, ?string $acaoId): array
+    {
+        return $acaoId === null ? array() : Associacao::comandos($contexto, $acaoId);
+    }
+
+    public function comando(string $nome, Contexto $contexto, array $dados): ?array
+    {
+        $di = (string) ($dados['pai'] ?? '');
+        return $nome === 'importarCsv' ? ImportarCsv::receber($contexto, $di, $dados) : Associacao::executar($nome, $contexto, $di, $dados);
     }
 }

@@ -13,7 +13,7 @@ use Fx\Prog\Imp\Po\Status as StatusDaPo;
  *
  * Diferenças na exclusão: devolve o saldo à PO e refaz a OC dos produtos; título a pagar ou a receber (T015, T002)
  * e pedido ligado à D.I. travam em vez de sumir ou ficar soltos (Servico\Exclusao); os itens do XML (T310) saem junto.
- * O arquivo do XML em disco fica para o ticket 09.
+ * O arquivo do XML fica no disco, e não impede importá-lo de novo em outra D.I. (ImportarXml).
  *
  * Gravar não recalcula impostos e custo (no Hardness, o updateAfter de configuracoes/T075.php): a ficha avisa que o
  * cálculo ficou velho e o Calcular refaz.

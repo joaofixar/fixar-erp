@@ -10,7 +10,7 @@ use Fx\Prog\Est\Cotacoes\Grade as DasCotacoes;
 
 /**
  * Os itens da D.I. (imp003GridProduto, src/hardness3/prog/imp/imp003/grid.php:424-620). A D.I. vem da ficha. Ficam
- * de fora a foto, o vínculo com o XML (ticket 09), as colunas escondidas e as que abrem outra janela.
+ * de fora a foto, as colunas escondidas e as que abrem outra janela.
  */
 final class Grade implements Parte
 {
@@ -34,6 +34,9 @@ final class Grade implements Parte
             ->coluna('T270_Numero_LI', 'L.I.', array('estreita' => true))
             ->coluna('T055_Codigo_Produto', 'Código', array('estreita' => true))
             ->coluna('T055_Descricao_Produto', 'Descrição', array('titulo' => true))
+            // O item sem produto impede a nota; no Hardness sai em vermelho (coloreLinhaProdutos).
+            ->coluna("IF(IFNULL(T055_D009_Id, 0) > 0, 'ASSOCIADO', 'SEM PRODUTO') as SituacaoProduto", 'Produto', array('estreita' => true, 'tons' => array('associado' => 'neutro', 'sem produto' => 'perigo')))
+            ->coluna("CASE WHEN EXISTS (SELECT 1 FROM T310 WHERE T310_T055_Id = T055_Id) THEN 'VINCULADO' WHEN T055A_Flag_Item_Importado_XML = 'S' THEN 'DO XML' ELSE '' END as SituacaoXml", 'XML', array('estreita' => true))
             ->coluna('D082_Marca', 'Marca')
             ->coluna('D005_Classificacao_Fiscal', 'NCM', array('estreita' => true))
             ->coluna('T055_Peso_Kg_Liquido_Unitario', 'Peso Kg unit', DasCotacoes::valor(6))

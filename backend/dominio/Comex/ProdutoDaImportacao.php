@@ -53,16 +53,22 @@ final class ProdutoDaImportacao
             $item . '_Aliquota_PIS' => $numero($cadastro['D149_Importacao_PIS']),
             $item . '_Aliquota_COFINS' => $numero($cadastro['D149_Importacao_COFINS']),
         );
+        // Sem porto ou sem a alíquota do estado, fica vazio: o cálculo pede, em vez de tomar 0 por certo.
+        return $campos + array_map(static fn (?string $aliquota): string => $aliquota === null ? '' : $numero($aliquota), self::icms($contexto, $item, $documento, $id));
+    }
+
+    /** O ICMS do estado do porto do documento, por coluna do item; null onde não há. @return array<string, ?string> */
+    public static function icms(Contexto $contexto, string $item, string $documento, string $id): array
+    {
         $linhas = $contexto->banco?->consultar(
             "SELECT 'fx_di_icms' AS fx_origem, " . implode(', ', self::ICMS) . ' FROM ' . $documento . ' LEFT JOIN D118 ON D118_Id = ' . $documento . '_D118_Id LEFT JOIN D018 ON D018_UF = D118_Estado'
             . ' LEFT JOIN D053 ON D053_D018_Id = D018_Id AND D053_C004_Id = ' . $documento . '_C004_Id WHERE ' . $documento . '_Id = ? AND ' . $documento . '_C004_Id = ?',
             array($id, $contexto->empresa)
         );
+        $icms = array();
         foreach (self::ICMS as $campo => $coluna) {
-            // Sem porto ou sem a alíquota do estado, fica vazio: o cálculo pede, em vez de tomar 0 por certo.
-            $aliquota = is_array($linhas) ? ($linhas[0][$coluna] ?? null) : null;
-            $campos[$item . '_' . $campo] = $aliquota === null ? '' : $numero($aliquota);
+            $icms[$item . '_' . $campo] = is_array($linhas) ? ($linhas[0][$coluna] ?? null) : null;
         }
-        return $campos;
+        return $icms;
     }
 }

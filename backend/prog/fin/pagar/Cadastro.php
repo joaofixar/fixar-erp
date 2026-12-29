@@ -164,7 +164,8 @@ final class Cadastro
         return array($erros, $limpo);
     }
 
-    private static function rotinas(Conexao $db, string $id): bool
+    /** As rotinas do título gravado, na transação de quem chama. */
+    public static function rotinas(Conexao $db, string $id): bool
     {
         foreach (array(array('CALL T015_Gravar_Totalizacao(?)', array($id)), array('CALL T015_Baixar_Titulo(?, ?)', array($id, date('Y-m-d')))) as [$sql, $valores]) {
             if ($db->executar($sql, $valores) === false) {

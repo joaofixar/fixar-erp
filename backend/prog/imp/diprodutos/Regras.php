@@ -134,7 +134,7 @@ final class Regras extends Base
     }
 
     /** A empresa e o fornecedor da D.I. e os totais de custo e peso (T055_Gravar_Totalizacao.sql:339 e 371). */
-    private static function totais(string $id): string
+    public static function totais(string $id): string
     {
         return 'UPDATE T055 JOIN T075 ON T075_Id = T055_T075_Id SET T055_C004_Id = T075_C004_Id, T055_D024_Id = IFNULL(T075_D024_Id, 0),'
             . ' T055_Valor_Total_Custo = T055_Valor_Custo_Unitario * T055_Quantidade, T055_Peso_Kg_Liquido_Total = T055_Peso_Kg_Liquido_Unitario * T055_Quantidade'

@@ -43,7 +43,7 @@ final class Gerar
         'Flag_ME', 'Flag_Frete', 'Flag_Calculo_Manual', 'Cotacao_CC', 'Item_Ac_Drawback', 'Unidade_Medida');
 
     /** Sem valor padrão no banco; o Calcular as preenche. */
-    private const ZERADAS = array('T055_Valor_Total_Siscomex', 'T055_Valor_Siscomex', 'T055_Valor_Total_THC', 'T055_Valor_THC', 'T055_Valor_Total_Nota_Fiscal');
+    public const ZERADAS = array('T055_Valor_Total_Siscomex', 'T055_Valor_Siscomex', 'T055_Valor_Total_THC', 'T055_Valor_THC', 'T055_Valor_Total_Nota_Fiscal');
 
     /**
      * @param list<string> $itens ids da T296

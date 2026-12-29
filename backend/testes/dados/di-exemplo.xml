@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ListaDeclaracoes>
+  <declaracaoImportacao>
+    <adicao>
+      <cofinsAliquotaAdValorem>00965</cofinsAliquotaAdValorem>
+      <dadosMercadoriaCodigoNcm>73181500</dadosMercadoriaCodigoNcm>
+      <iiAliquotaAdValorem>01440</iiAliquotaAdValorem>
+      <ipiAliquotaAdValorem>00650</ipiAliquotaAdValorem>
+      <mercadoria>
+        <descricaoMercadoria>PARAFUSO DE EXEMPLO M8 D'AGUA</descricaoMercadoria>
+        <numeroSequencialItem>01</numeroSequencialItem>
+        <quantidade>00000100050000</quantidade>
+        <valorUnitario>00000000000001234567</valorUnitario>
+      </mercadoria>
+      <mercadoria>
+        <descricaoMercadoria>PORCA DE EXEMPLO M8</descricaoMercadoria>
+        <numeroSequencialItem>02</numeroSequencialItem>
+        <quantidade>00000020000000</quantidade>
+        <valorUnitario>00000000000005000000</valorUnitario>
+      </mercadoria>
+      <numeroAdicao>001</numeroAdicao>
+      <pisPasepAliquotaAdValorem>00210</pisPasepAliquotaAdValorem>
+    </adicao>
+    <adicao>
+      <cofinsAliquotaAdValorem>00965</cofinsAliquotaAdValorem>
+      <dadosMercadoriaCodigoNcm>99999999</dadosMercadoriaCodigoNcm>
+      <iiAliquotaAdValorem>00000</iiAliquotaAdValorem>
+      <ipiAliquotaAdValorem>00000</ipiAliquotaAdValorem>
+      <mercadoria>
+        <descricaoMercadoria>ARRUELA DE EXEMPLO</descricaoMercadoria>
+        <numeroSequencialItem>01</numeroSequencialItem>
+        <quantidade>00000000100000</quantidade>
+        <valorUnitario>00000000000100000000</valorUnitario>
+      </mercadoria>
+      <numeroAdicao>002</numeroAdicao>
+      <pisPasepAliquotaAdValorem>00210</pisPasepAliquotaAdValorem>
+    </adicao>
+    <cargaPesoBruto>000000012050000</cargaPesoBruto>
+    <cargaPesoLiquido>000000010000000</cargaPesoLiquido>
+    <conhecimentoCargaEmbarqueData>20261101</conhecimentoCargaEmbarqueData>
+    <dataRegistro>20261205</dataRegistro>
+    <freteTotalDolares>000000000010000</freteTotalDolares>
+    <freteTotalMoeda>000000000010000</freteTotalMoeda>
+    <freteTotalReais>000000000050000</freteTotalReais>
+    <icms>
+      <valorTotalIcms>000000000012345</valorTotalIcms>
+    </icms>
+    <importadorNumero>11222333000181</importadorNumero>
+    <localDescargaTotalDolares>000000000030000</localDescargaTotalDolares>
+    <localEmbarqueTotalDolares>000000000020000</localEmbarqueTotalDolares>
+    <localEmbarqueTotalReais>000000000100000</localEmbarqueTotalReais>
+    <numeroDI>2600012345</numeroDI>
+    <pagamento>
+      <codigoReceita>0086</codigoReceita>
+      <dataPagamento>20261205</dataPagamento>
+      <valorReceita>000000000014400</valorReceita>
+    </pagamento>
+    <pagamento>
+      <codigoReceita>7811</codigoReceita>
+      <dataPagamento>20261205</dataPagamento>
+      <valorReceita>000000000018500</valorReceita>
+    </pagamento>
+    <seguroTotalDolares>000000000000500</seguroTotalDolares>
+    <seguroTotalReais>000000000002500</seguroTotalReais>
+    <totalAdicoes>002</totalAdicoes>
+  </declaracaoImportacao>
+</ListaDeclaracoes>
