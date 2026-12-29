@@ -23,6 +23,11 @@ class Tela extends Base
         return 'Cotação emergência';
     }
 
+    public function inclui(): bool
+    {
+        return false;
+    }
+
     public function ligada(Contexto $contexto): bool
     {
         // est019/tab.php:251.

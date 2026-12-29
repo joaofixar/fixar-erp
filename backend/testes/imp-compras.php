@@ -64,8 +64,8 @@ exigir($etapas(array(49, 259), array('C031' => array('x' => 'N'))) === array(), 
 
 // Cada aba pede a permissão dela, e a rota recusa.
 foreach (array('compras' => 258, 'cotacaoemergencia' => 259, 'comprasemergencia' => 259, 'emergencia' => 259, 'cotando' => 259, 'montagensemergencia' => 259) as $tela => $permissao) {
-    [$status] = $pede($tela, permissoes: array($permissao));
-    exigir($status === 200, 'com a C029 ' . $permissao . ' abre ' . $tela . ': ' . $status);
+    [$status, $lista] = $pede($tela, permissoes: array($permissao));
+    exigir($status === 200 && ($lista['semIncluir'] ?? false) === true, 'com a C029 ' . $permissao . ' abre ' . $tela . ', sem o Incluir: ' . $status);
     foreach (array(array(''), array('comando/automaticas', array('chaves' => array('70'), 'confirmado' => 'S'))) as $pedido) {
         [$status, , $banco] = $pede($tela, $pedido[0], $pedido[1] ?? array(), permissoes: array_values(array_diff(array(49, 94, 95, 258, 259, 260, 261), array($permissao))));
         exigir($status === 403 && $banco->passos === array(), 'sem a C029 ' . $permissao . ' recusa ' . $tela . ' ' . $pedido[0] . ': ' . $status);

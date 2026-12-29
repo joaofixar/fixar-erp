@@ -14,6 +14,11 @@ final class Tela extends Nacional
         return 259;
     }
 
+    public function inclui(): bool
+    {
+        return false;
+    }
+
     public function comandosDaLista(Contexto $contexto, string $aba): array
     {
         return array(Gerar::ATUALIZAR);
