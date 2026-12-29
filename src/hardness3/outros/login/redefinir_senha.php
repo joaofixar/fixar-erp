@@ -49,6 +49,8 @@ function enviarConfirmacaoRedefinicao($email, $nome, $login, $senha)
     } catch (\Exception $e) { return false; }
 }
 
+// A página pública não passa pelo sistema, que cria este cache; sem ele a mysql_query quebra no PHP 8.
+$g['tabelasCache'] = array();
 $token = isset($_REQUEST['token']) ? (string) $_REQUEST['token'] : '';
 $C007 = usuarioTokenRedefinicao($token);
 $erro = ''; $sucesso = '';
