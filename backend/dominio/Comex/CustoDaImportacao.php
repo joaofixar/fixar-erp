@@ -316,9 +316,8 @@ final class CustoDaImportacao
         foreach (array(...$impostos, 'Base_ICMS_Sem_Reducao', 'Base_ICMS_Normal', 'Base_ICMS_Presumido', 'ICMS', 'ICMS_Presumido', 'ICMS_Pagar') as $nome) {
             $v['Valor_Total_' . $nome] = $v['Valor_' . $nome];
         }
-        // O custo do produto entra duas vezes no preço da nota (já está na base do II), como na função
-        // T055_Valor_Total_Preco_Nota_Fiscal do Hardness. O dono decide se é isso mesmo (ADR 0073).
-        $v['Valor_Total_Preco_Nota_Fiscal'] = round($custo + $v['Valor_Base_Imposto_Importacao'] + $v['Valor_Imposto_Importacao'] + $v['Valor_PIS'] + $v['Valor_COFINS'], 6);
+        // O custo do produto já está na base do II. O Hardness o soma outra vez (ADR 0073).
+        $v['Valor_Total_Preco_Nota_Fiscal'] = round($v['Valor_Base_Imposto_Importacao'] + $v['Valor_Imposto_Importacao'] + $v['Valor_PIS'] + $v['Valor_COFINS'], 6);
         $v['Valor_Preco_Unitario_Nota_Fiscal'] = self::porUnidade($v['Valor_Total_Preco_Nota_Fiscal'], $quantidade);
 
         // O acréscimo vem depois das bases e dos totais: só muda o imposto do item e o custo.

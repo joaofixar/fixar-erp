@@ -98,7 +98,7 @@ foreach ($gravados as $i => $item) {
         exigir(isset($esperado[$origem]) && abs((float) $item[$coluna] - (float) $esperado[$origem]) < 0.0002, $coluna . ': ' . ($esperado[$origem] ?? '?') . ' no Hardness, ' . $item[$coluna] . ' aqui');
     }
 }
-exigir($gravados[0]['T008_Valor_Preco_Sem_Desconto_Unitario'] === '42.99643' && $gravados[0]['T008_Quantidade'] === '700.00000' && $gravados[0]['T008_Valor_ICMS'] === '3902.5944' && $gravados[0]['T008_Aliquota_ICMS'] === '18.00',
+exigir($gravados[0]['T008_Valor_Preco_Sem_Desconto_Unitario'] === '23.98408' && $gravados[0]['T008_Quantidade'] === '700.00000' && $gravados[0]['T008_Valor_ICMS'] === '3902.5944' && $gravados[0]['T008_Aliquota_ICMS'] === '18.00',
     'os números do primeiro item: ' . json_encode($gravados[0]));
 exigir(str_contains($texto, "T008_Gravar_Totalizacao_4('802')") && str_contains($texto, "T007_Gravar_Totalizacao_4('700')"), 'os totais são das rotinas: ' . $texto);
 exigir(str_contains($texto, 'INSERT INTO T118') && str_contains($texto, 'INSERT INTO T241') && !str_contains($texto, 'INSERT INTO T008A'), 'pagamento, fornecedor do produto e nada da reforma: ' . $texto);

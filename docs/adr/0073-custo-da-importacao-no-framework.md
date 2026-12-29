@@ -18,6 +18,7 @@ Decisão:
 - **O divisor é a soma de quem recebe.** O Hardness divide pelo VMLE digitado, e uma diferença para a soma dos itens deixa despesa de fora ou a cobra a mais. No peso, divide só pelos itens com frete, mas cobra de todos (linha 124): 1.000,00 viraram 1.609,31. Só o frete do cabeçalho (modelo 1) pula o item sem frete. Com o VMLE igual à soma e todos os itens com frete, o resultado é o mesmo.
 - **Alíquota com decimais.** A rotina guarda a alíquota do ICMS com duas casas e calcula 19,5% como 20% (linha 40). Aqui vale a alíquota inteira.
 - **Recusa em vez de valor vazio ou zero:** D.I. ou despesa em moeda estrangeira sem cotação, despesa sem base de rateio, rateio pelo peso sem peso, item negativo, item sem alíquota de ICMS (zero vale) e item com cálculo manual, em que a rotina do Hardness falha (linha 530: chama a função do preço com 5 argumentos, e ela pede 18).
+- **O preço da nota conta o custo do produto uma vez.** O Hardness soma o custo à base do II, que já o contém (`scripts/sql/T055_Valor_Total_Preco_Nota_Fiscal.sql:4`). O dono decidiu em 29/12/2026 contar uma vez só, sem comparar com uma nota real. A D.I. calculada no Hardness aparece com o cálculo pendente e precisa de Calcular antes de gerar a nota.
 - **Despesa por fórmula é recusada**, menos no modelo 2 com o valor confirmado. A fórmula é código PHP guardado no banco, executado com `eval` (`IMP003.php:3438`).
 
 ## O que ficou como no Hardness
@@ -26,7 +27,6 @@ Decisão:
 - O AFRMM entra sempre na base do ICMS (linha 365). Se a despesa também estiver marcada para essa base, conta duas vezes.
 - No modelo 1, a despesa da T168 entra pelo valor lançado, sem cotação (linha 184).
 - No modelo 1, sem nenhum item marcado para frete, o frete do cabeçalho não entra no custo.
-- O preço da nota soma o custo do produto duas vezes, porque ele já está na base do II (`scripts/sql/T055_Valor_Total_Preco_Nota_Fiscal.sql:4`). A nota da D.I. leva esse preço, como no Hardness; o dono decide se passa a contar uma vez só. Muda só `CustoDaImportacao`: a nota copia o que o Calcular gravou.
 - O total da nota da D.I. é o da rotina da nota, nos dois modelos. No Hardness, o modelo 2 gravava o da função `T055_Valor_Total_Nota_Fiscal`, que devolve sempre 0.
 
 ## Diferenças da Quotation e da PO, que passam a usar esta conta
