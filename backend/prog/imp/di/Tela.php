@@ -8,8 +8,8 @@ use Fx\Framework\Tela\Base;
 
 /**
  * Declaração de Importação (imp003 do Hardness, src/hardness3/prog/imp/imp003): a lista, os produtos de todas as
- * D.I. e a ficha com os itens, as despesas e o Calcular, nos dois modelos de cálculo. Nota, estoque, XML e CSV,
- * documentos e DUIMP são dos tickets 07 a 11 do Comex; o menu passa para cá no 13.
+ * D.I. e a ficha com os itens, as despesas, o Calcular, nos dois modelos de cálculo, e a nota de entrada. Estoque, XML e CSV,
+ * documentos e DUIMP são dos tickets 08 a 11 do Comex; o menu passa para cá no 13.
  */
 final class Tela extends Base
 {
@@ -54,15 +54,21 @@ final class Tela extends Base
         );
     }
 
-    /** O botão Calcular (content.php:82). */
+    /** Os botões Gerar NFe e Calcular (content.php:81-82). */
     public function comandos(Contexto $contexto, ?string $acaoId): array
     {
-        return $acaoId === null ? array() : array(array('nome' => 'calcular', 'rotulo' => 'Calcular'));
+        return $acaoId === null ? array() : array(array('nome' => 'calcular', 'rotulo' => 'Calcular'), array('nome' => 'nota', 'rotulo' => 'Gerar NF-e'));
     }
 
     public function comando(string $nome, Contexto $contexto, array $dados): ?array
     {
-        return $nome === 'calcular' ? Calculo::gravar($contexto, (string) ($dados['chave'] ?? ''), ($dados['confirmado'] ?? '') === 'S') : null;
+        $di = (string) ($dados['chave'] ?? '');
+        $confirmado = ($dados['confirmado'] ?? '') === 'S';
+        return match ($nome) {
+            'calcular' => Calculo::gravar($contexto, $di, $confirmado),
+            'nota' => Nota::gerar($contexto, $di, $confirmado),
+            default => null,
+        };
     }
 
     public function abasDaLista(): array
