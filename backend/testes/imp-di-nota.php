@@ -28,7 +28,7 @@ $di = array('T075_Id' => '90', 'T075_Numero_DI' => '2600012345', 'T075_Data_Emis
     'T075_Flag_Tipo_Intermedio_DI' => '1', 'T075_UF_Importador' => 'SP', 'T075_CNPJ_Importador' => '', 'T075_Numero_Drawback_Importacao' => '', 'T075_Peso_Bruto' => '12.0000', 'T075_Peso_Liquido' => '10.0000', 'T075_Percentual_Reducao_ICMS' => '0.00') + $caso['di'];
 $cadastros = array('D118_Nome' => 'SANTOS', 'D118_Flag_Tipo' => 'N', 'D018_UF' => 'SP', 'C004_Flag_Tipo_Preenchimento_Reforma_Tributaria' => '2', 'C004_Regime_Apuracao_IBS_CBS' => 'R',
     'D006_Codigo_CFOP' => '3.102', 'D006_D059_Id' => '1', 'D006_Flag_Estoque' => 'C', 'D006_Flag_Venda_Compra_Outros' => 'C', 'D006_Flag_Isento_ICMS' => 'N', 'D006_Flag_Isento_PIS' => 'N', 'D006_Flag_Isento_COFINS' => 'N',
-    'D006_Situacao_Tributaria_PIS' => '50', 'D006_Situacao_Tributaria_COFINS' => '50', 'D006_Observacao' => 'DI [NUMERO_DI] PORTO [NOME]', 'D006_Observacao_Produto' => '');
+    'D006_Situacao_Tributaria_PIS' => '50', 'D006_Situacao_Tributaria_COFINS' => '50', 'D006_Observacao' => 'DI [NUMERO_DI] PORTO [NOME] IPI [ALIQUOTA_IPI]', 'D006_Observacao_Produto' => '');
 
 /** @param array{di?: array, cadastros?: array, itens?: list<array>, notas?: list<array>} $troca */
 $base = static function (array $troca = array()) use ($caso, $di, $cadastros, $itens): BancoFalso {
@@ -68,6 +68,8 @@ $inseridos = static function (BancoFalso $banco, string $tabela): array {
 // O botão da ficha, e a pergunta antes de gravar.
 [, $ficha] = pedirJson('imp', 'di', 'form', 'acaoId=90', permissoes: array(49), banco: $base());
 exigir(in_array('nota', array_column($ficha['comandos'], 'nome'), true), 'a ficha tem Gerar NF-e: ' . json_encode($ficha['comandos'] ?? null));
+[, $comNota] = pedirJson('imp', 'di', 'form', 'acaoId=90', permissoes: array(49), banco: $base(array('notas' => array(array('T007_Numero_Nota_Fiscal' => '999', 'T007_Data_Emissao' => '2026-12-10')))));
+exigir(str_contains(json_encode($comNota['comandos'], JSON_UNESCAPED_UNICODE), 'já tem a nota 999'), 'com nota, o botão diz por que não: ' . json_encode($comNota['comandos']));
 [, $resposta, $banco] = $gerar(confirmado: '');
 exigir(str_contains($resposta['confirmar'] ?? '', count($itens) . ' itens') && $banco->passos === array(), 'pergunta antes: ' . json_encode($resposta));
 
@@ -77,7 +79,7 @@ $texto = $passos($banco);
 exigir(($resposta['ok'] ?? false) === true && str_contains($resposta['mensagem'], '1001') && ($resposta['abrir']['rota'] ?? '') === '/fx/ven/notas/' && $resposta['abrir']['chave'] === '700', 'gera e abre a nota: ' . json_encode($resposta));
 $nota = $inseridos($banco, 'T007')[0] ?? array();
 foreach (array('T007_T075_Id' => '90', 'T007_D024_Id' => '55', 'T007_D006_Id' => '8', 'T007_Flag_Entrada_Saida' => 'E', 'T007_Flag_Finalidade_NFe' => '1', 'T007_Flag_Destino_Operacao' => '3',
-    'T007_Peso_Bruto' => '12.0000', 'T007_Observacao_Nota_Fiscal_1' => 'DI 2600012345 PORTO SANTOS') as $coluna => $valor) {
+    'T007_Peso_Bruto' => '12.0000', 'T007_Observacao_Nota_Fiscal_1' => 'DI 2600012345 PORTO SANTOS IPI 6,50') as $coluna => $valor) {
     exigir(($nota[$coluna] ?? null) === $valor, $coluna . ' da nota: ' . json_encode($nota));
 }
 exigir(str_contains($texto, "T007_Numero_Nota_Fiscal = '1001'") && str_contains($texto, "SET C004_Ultimo_Numero_Nota_Fiscal_Eletronica = '1001' WHERE C004_Id = 3"), 'numera na hora, como o Hardness: ' . $texto);
@@ -101,6 +103,7 @@ exigir($gravados[0]['T008_Valor_Preco_Sem_Desconto_Unitario'] === '42.99643' && 
 exigir(str_contains($texto, "T008_Gravar_Totalizacao_4('802')") && str_contains($texto, "T007_Gravar_Totalizacao_4('700')"), 'os totais são das rotinas: ' . $texto);
 exigir(str_contains($texto, 'INSERT INTO T118') && str_contains($texto, 'INSERT INTO T241') && !str_contains($texto, 'INSERT INTO T008A'), 'pagamento, fornecedor do produto e nada da reforma: ' . $texto);
 exigir(array_search('COMMIT', $banco->passos, true) !== false && !in_array('ROLLBACK', $banco->passos, true) && str_contains((string) end($banco->passos), 'T162'), 'grava tudo junto e depois audita: ' . $texto);
+exigir(str_contains($banco->ultima('SELECT T055_Id FROM T055'), 'FOR UPDATE'), 'os itens ficam travados');
 exigir(str_contains($banco->ultima("'fx_di_nota_di'"), 'FOR UPDATE'), 'a D.I. fica travada: ' . $banco->ultima("'fx_di_nota_di'"));
 
 // O que a D.I. tem nulo fica com o padrão da coluna, que na nota pode ser obrigatória.
@@ -140,14 +143,17 @@ foreach (array(
     'CFOP de saída' => array(array('cadastros' => array('D006_Codigo_CFOP' => '7.102')), 'não é de entrada'),
     'sem locação' => array(array('itens' => $com(array('T055_T066_Id' => null))), 'sem locação'),
     'sem validade' => array(array('itens' => $com(array('D001A_Flag_Validade' => 'S'))), 'sem a data de validade'),
+    'sem NCM' => array(array('itens' => $com(array('T055_D005_Id' => null))), 'sem NCM'),
+    'sem unidade' => array(array('itens' => $com(array('T055_D037_Id' => '0'))), 'sem unidade'),
+    'duas validades' => array(array('itens' => array_replace($itens, array(0 => array('T055A_Data_Validade' => '2027-05-01') + $itens[0], 1 => array('T055A_Data_Validade' => '2027-06-01') + $itens[1]))), 'a mesma locação com validades diferentes'),
     'validade diferente' => array(array('itens' => $com(array('T055A_Data_Validade' => '2027-05-01', 'T066_Quantidade_Estoque' => '3', 'T066A_Data_Validade' => '2026-05-01'))), 'outra validade'),
     'número repetido' => array(array('repetido' => array(array('T007_Id' => '6'))), 'Já existe NFe com Nº 1001'),
 ) as $nome => [$troca, $motivo]) {
     [, $resposta, $banco] = $gerar($base($troca));
     exigir(($resposta['ok'] ?? true) === false && str_contains($resposta['geral'] ?? '', $motivo) && $banco->passos === array('ROLLBACK'), $nome . ': ' . json_encode($resposta, JSON_UNESCAPED_UNICODE) . $passos($banco));
 }
-[, $resposta] = $gerar($base(array('di' => array('T075_UF_Importador' => '', 'T075_Flag_Transporte_DI' => ''), 'itens' => $com(array('T055_D009_Id' => null)))));
-exigir(str_contains($resposta['geral'], 'UF do importador') && str_contains($resposta['geral'], 'forma de transporte') && str_contains($resposta['geral'], 'sem produto associado'), 'a lista inteira: ' . json_encode($resposta));
+[, $resposta] = $gerar($base(array('di' => array('T075_UF_Importador' => '', 'T075_Flag_Transporte_DI' => ''), 'itens' => $com(array('T055_D009_Id' => null, 'T055_T066_Id' => null)))));
+exigir(str_contains($resposta['geral'], 'sem locação') && str_contains($resposta['geral'], 'UF do importador') && str_contains($resposta['geral'], 'forma de transporte') && str_contains($resposta['geral'], 'sem produto associado'), 'a lista inteira: ' . json_encode($resposta));
 // Sem crédito no estoque, a locação não faz falta.
 [, $resposta] = $gerar($base(array('cadastros' => array('D006_Flag_Estoque' => 'N'), 'itens' => $com(array('T055_T066_Id' => null)))));
 exigir(($resposta['ok'] ?? false) === true, 'CFOP que não credita: ' . json_encode($resposta));

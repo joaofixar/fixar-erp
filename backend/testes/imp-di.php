@@ -16,7 +16,7 @@ use Fx\Prog\Imp\Diprodutos\Regras as DoItem;
 
 // A D.I. 90 e o item 81 são da empresa 3; a D.I. 91 e o item 82, de outra.
 $base = static function (array $antes = array()): BancoFalso {
-    $banco = new BancoFalso(array(array('existe' => '1')));
+    $banco = (new BancoFalso(array(array('existe' => '1'))))->quando("'fx_di_nota_existente'", array());
     foreach ($antes as $trecho => $linhas) {
         $banco->quando($trecho, $linhas);
     }

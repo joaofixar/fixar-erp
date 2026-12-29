@@ -57,7 +57,11 @@ final class Tela extends Base
     /** Os botões Gerar NFe e Calcular (content.php:81-82). */
     public function comandos(Contexto $contexto, ?string $acaoId): array
     {
-        return $acaoId === null ? array() : array(array('nome' => 'calcular', 'rotulo' => 'Calcular'), array('nome' => 'nota', 'rotulo' => 'Gerar NF-e'));
+        if ($acaoId === null || $contexto->banco === null) {
+            return array();
+        }
+        $motivo = Nota::jaTem($contexto->banco, $acaoId);
+        return array(array('nome' => 'calcular', 'rotulo' => 'Calcular'), array('nome' => 'nota', 'rotulo' => 'Gerar NF-e') + ($motivo === null ? array() : array('motivo' => $motivo)));
     }
 
     public function comando(string $nome, Contexto $contexto, array $dados): ?array

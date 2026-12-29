@@ -22,6 +22,7 @@ $base = static function (array $antes = array()): BancoFalso {
         $banco->quando($trecho, $linhas);
     }
     return $banco
+        ->quando("'fx_di_nota_existente'", array())
         ->quando("T075_Id = '91'", array())
         ->quando("WHERE T168_Id = '6' AND T075_C004_Id", array())
         ->quando('SELECT T075_Modelo_Calculos', array(array('T075_Modelo_Calculos' => '2')))
