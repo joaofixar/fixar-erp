@@ -8,7 +8,9 @@ use Fx\Framework\Definicao;
 use Fx\Framework\Tela\Parte;
 use Fx\Prog\Est\Cotacoes\Grade as DasCotacoes;
 
-/** A fila da análise (imp005GridPrincipalAnalise, imp005/grid.php:1884-1950): as POs em análise da empresa, da alçada da pessoa. */
+/**
+ * A fila da análise (imp005GridPrincipalAnalise, imp005/grid.php:1884-1950): as POs em análise da empresa, de quem
+ * a pessoa supervisiona ou dela mesma, como na OC (no Hardness, pela letra da alçada). */
 final class Grade implements Parte
 {
     public function definicao(Contexto $contexto): Definicao

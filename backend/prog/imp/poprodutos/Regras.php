@@ -141,7 +141,7 @@ final class Regras extends Base
                 . ' T296_Peso_Kg_Liquido_Total = T296_Peso_Kg_Liquido_Unitario * T296_Quantidade WHERE T296_Id = ' . $id,
                 "CALL T296_Gravar_Saldo_Disponivel('" . $id . "', 'U')",
             ),
-            self::daPo('(SELECT T296_T295_Id FROM T296 WHERE T296_Id = ' . $id . ')'),
+            self::daPo('SELECT T296_T295_Id FROM T296 WHERE T296_Id = ' . $id),
         );
     }
 
@@ -153,8 +153,9 @@ final class Regras extends Base
     private static function daPo(string $po): array
     {
         return array(
+            Status::guardarAprovado($po),
             'UPDATE T295 SET T295_Valor_Total = (SELECT IFNULL(SUM(T296_Valor_Total_Custo), 0) FROM T296 WHERE T296_T295_Id = T295_Id),'
-            . ' T295_Valor_VMLE = (SELECT IFNULL(SUM(T296_Valor_Total_Custo), 0) FROM T296 WHERE T296_T295_Id = T295_Id) WHERE T295_Id = ' . $po,
+            . ' T295_Valor_VMLE = (SELECT IFNULL(SUM(T296_Valor_Total_Custo), 0) FROM T296 WHERE T296_T295_Id = T295_Id) WHERE T295_Id IN (' . $po . ')',
             ...Status::refazer($po),
         );
     }

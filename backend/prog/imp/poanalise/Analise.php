@@ -19,13 +19,20 @@ final class Analise
 
     public static function negar(Contexto $contexto, string $po, string $motivo): array
     {
-        return self::decidir($contexto, $po, 2, "T295_Flag_Status_Liberacao = '3', T295_Liberou_Alcada_Observacao_Nao_Liberado = " . Literal::texto($motivo));
+        return self::decidir($contexto, $po, 2, "T295_Flag_Status_Liberacao = '3', T295_Liberou_Alcada_Observacao_Nao_Liberado = " . Literal::texto($motivo), array('T295_Liberou_Alcada_Observacao_Nao_Liberado' => $motivo));
     }
 
-    /** O limite se confere com a PO travada: o valor conferido é o que fica aprovado. */
-    private static function decidir(Contexto $contexto, string $po, int $status, string $colunas): array
+    /**
+     * O limite se confere com a PO travada: o valor conferido é o que fica aprovado.
+     *
+     * shortcut: duas aprovações da mesma pessoa no mesmo instante não somam uma à outra no mês; travar a C007 dela se
+     * a aprovação passar a ter volume.
+     *
+     * @param array<string, string> $auditar
+     */
+    private static function decidir(Contexto $contexto, string $po, int $status, string $colunas, array $auditar = array()): array
     {
-        return Status::naTransacao($contexto, $po, static function (array $atual) use ($contexto, $po, $status, $colunas): string|array|false {
+        return Status::naTransacao($contexto, $po, $status, static function (array $atual) use ($contexto, $po, $status, $colunas): string|array|false {
             if ((string) $atual['T295_Flag_Status'] !== '1') {
                 return 'PO ' . $po . ': ' . self::FORA_DA_ANALISE;
             }
@@ -38,6 +45,6 @@ final class Analise
                 // A que voltou para análise já com D.I. ou sem saldo não fica como só aprovada.
                 $status === 3 ? Status::refazer($po) : array(),
             );
-        });
+        }, $auditar);
     }
 }

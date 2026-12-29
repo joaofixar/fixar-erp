@@ -161,7 +161,7 @@ $excluir = static fn (array $antes = array()): array => $po('filha/produtos/50/c
 [, $resposta, $banco] = $excluir();
 $texto = $passos($banco);
 exigir(($resposta['ok'] ?? false) === true && strpos($texto, "CALL T296_Gravar_Saldo_Disponivel('61', 'D')") < strpos($texto, 'UPDATE T293 SET T293_Flag_Status') && strpos($texto, 'UPDATE T293 SET T293_Nome_Status') < strpos($texto, 'DELETE FROM T296 ')
-    && strpos($texto, 'DELETE FROM T296 ') < strpos($texto, 'UPDATE T295 SET T295_Valor_Total') && str_contains($texto, 'WHERE T295_Id = 50') && str_contains($texto, 'WHERE D009_Id IN (900)'), 'exclui o item: ' . json_encode($resposta) . $texto);
+    && strpos($texto, 'DELETE FROM T296 ') < strpos($texto, 'UPDATE T295 SET T295_Valor_Total') && str_contains($texto, 'WHERE T295_Id IN (50)') && str_contains($texto, 'WHERE D009_Id IN (900)'), 'exclui o item: ' . json_encode($resposta) . $texto);
 [, $resposta, $banco] = $excluir(array('SELECT * FROM T296 WHERE' => array(array('T296_Id' => '61', 'T296_T295_Id' => '50', 'T296_D009_Id' => '900', 'T296_T294_Id' => null))));
 exigir(($resposta['ok'] ?? false) === true && !str_contains($passos($banco), 'T293'), 'o item digitado não mexe em Quotation: ' . $passos($banco));
 [, $resposta, $banco] = $excluir(array('INFORMATION_SCHEMA' => array(array('TABLE_NAME' => 'T055', 'COLUMN_NAME' => 'T055_T296_Id', 'TABLE_COMMENT' => 'Itens da D.I.'))));

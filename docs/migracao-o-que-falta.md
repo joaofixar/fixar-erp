@@ -1,6 +1,6 @@
 # O que falta para sair do Hardness
 
-Levantado em 17/12/2026 e atualizado em 29/12/2026, sobre a `master` (`ffb92131`). A conta é o menu vivo, `backend/menu/entradas.php`. Ela conta entradas, não esforço: PDV e Importação pesam mais que um cadastro.
+Levantado em 17/12/2026 e atualizado em 29/12/2026, sobre a `master` (`f9efcc9b`). A conta é o menu vivo, `backend/menu/entradas.php`. Ela conta entradas, não esforço: PDV e Importação pesam mais que um cadastro.
 
 | Grupo | Framework | Hardness | Só do usuário 63 (Hardness) |
 |---|---|---|---|

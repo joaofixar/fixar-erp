@@ -100,7 +100,8 @@ final class Alcada
 
     /**
      * Os limites da pessoa e o que ela já comprou ou aprovou (T295_Flag_Status_Liberacao 2) no mês, no mês com o
-     * fornecedor e no dia, mais esta PO (IMP005.php:2405-2445 e 2517-2555).
+     * fornecedor e no dia, mais esta PO (IMP005.php:2405-2445 e 2517-2555). Como na OC, o que o comprador aprovou também
+     * conta para ele; no Hardness, só para o supervisor.
      *
      * @param array<string, mixed> $pessoa
      * @param array<string, mixed> $po

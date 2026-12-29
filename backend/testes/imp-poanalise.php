@@ -65,13 +65,14 @@ exigir($status === 200 && isset($secoes['Alçada'], $secoes['Comprador ANA'], $s
 $texto = $passos($banco);
 exigir(($resposta['ok'] ?? false) === true && str_contains($texto, "T295_Flag_Status = 3") && str_contains($texto, "T295_Flag_Status_Liberacao = '2'") && str_contains($texto, 'T295_Liberou_Alcada_C007_Id = 7')
     && str_contains($texto, 'T295_Liberou_Alcada_Data = NOW()') && str_contains($texto, 'T295_Liberou_Alcada_Valor_Total = T295_Valor_Total') && str_contains($texto, "T295_Liberou_Alcada_Observacao_Nao_Liberado = ''"), 'aprova: ' . json_encode($resposta) . $texto);
-exigir(strpos($texto, 'T295_Flag_Status = 3') < strpos($texto, 'D009_Quantidade_OC_3') && str_ends_with($texto, 'COMMIT') && str_contains($texto, "T295_Flag_Alcada = 'D'"), 'a alçada gravada e a OC no fim: ' . $texto);
+exigir(strpos($texto, 'T295_Flag_Status = 3') < strpos($texto, 'D009_Quantidade_OC_3') && strpos($texto, 'D009_Quantidade_OC_3') < strpos($texto, 'COMMIT') && str_contains($texto, "T295_Flag_Alcada = 'D'"), 'a alçada gravada e a OC no fim: ' . $texto);
+exigir(str_contains(substr($texto, (int) strpos($texto, 'COMMIT')), 'INSERT INTO T162'), 'a aprovação fica na auditoria: ' . $texto);
 exigir(str_contains($banco->ultima("'fx_po_situacao'"), 'FOR UPDATE'), 'a PO fica travada enquanto se confere o limite');
 
 // Acima do limite, por PO ou somando o mês, o servidor recusa; sem limite preenchido também.
 foreach (array('por PO' => array("'fx_po_limites'" => $limites('50')), 'no mês' => array("'fx_po_limites'" => $limites('100', '1000'), "'fx_po_totais'" => array(array('mes' => '950', 'fornecedor' => '0', 'dia' => '0'))), 'vazio' => array("'fx_po_limites'" => $limites('0'))) as $caso => $antes) {
     [, $resposta, $banco] = $analise('comando/aprovar', $marcada, $base($antes));
-    exigir(($resposta['ok'] ?? true) === false && str_contains((string) ($resposta['geral'] ?? ''), 'passa dos seus limites') && !str_contains($passos($banco), 'T295_Flag_Status = 3'), 'acima do limite ' . $caso . ': ' . json_encode($resposta));
+    exigir(($resposta['ok'] ?? true) === false && str_contains((string) ($resposta['geral'] ?? ''), 'passa dos seus limites') && !str_contains($passos($banco), 'T295_Flag_Status = 3') && str_contains($passos($banco), "T295_Flag_Alcada = 'D'") && end($banco->passos) === 'COMMIT', 'acima do limite ' . $caso . ': ' . json_encode($resposta));
 }
 // Quem tem a permissão da PO sem limite aprova; a da ordem de compra não serve.
 $virada = static function (array $mais = array()) use ($base, $limites): BancoFalso {
@@ -110,7 +111,8 @@ $casos = array('0' => array('enviar', 'cancelar'), '1' => array(), '2' => array(
 foreach ($casos as $status => $aceitos) {
     $aprovada = array('T295_Liberou_Alcada_Valor_Total' => '87.00');
     [, $ficha] = $po('form', 'acaoId=50', array(), $em((string) $status, $aprovada));
-    exigir(array_values(array_intersect(array_column($ficha['comandos'] ?? array(), 'nome'), array('enviar', 'cancelar'))) === $aceitos, 'os comandos do status ' . $status . ': ' . json_encode($ficha['comandos'] ?? null));
+    $permitidos = array_filter(array_column($ficha['comandos'] ?? array(), 'permitido', 'nome'), static fn (mixed $p): bool => ($p['permitido'] ?? false) === true);
+    exigir(array_values(array_intersect(array_keys($permitidos), array('enviar', 'cancelar'))) === $aceitos, 'os comandos do status ' . $status . ': ' . json_encode($ficha['comandos'] ?? null));
     foreach (array('enviar' => Status::FORA_DO_ENVIO, 'cancelar' => Status::FORA_DO_CANCELAMENTO) as $comando => $recusa) {
         [, $resposta, $banco] = $po('comando/' . $comando, '', array('chave' => '50'), $em((string) $status, $aprovada));
         $aceita = in_array($comando, $aceitos, true);
@@ -141,7 +143,7 @@ exigir(str_contains($volta, 'IF(NOT (T295_Valor_Total <=> T295_Liberou_Alcada_Va
     && strrpos($volta, 'T295_Flag_Status = ') < strpos($volta, 'D009_Quantidade_OC_3'), 'a aprovada que muda de valor: ' . $volta);
 // Excluir a D.I. devolve o saldo, mas não aprova a PO que está em análise.
 $devolve = implode("\n", Fx\Prog\Imp\Di\Regras::devolverAPo('T055_T075_Id', '5'));
-exigir(substr_count($devolve, 'T295_Flag_Status IN (3, 4, 5)') === 2, 'a D.I. excluída só mexe na PO aprovada: ' . $devolve);
+exigir(str_contains($devolve, 'IF(NOT (T295_Valor_Total <=> T295_Liberou_Alcada_Valor_Total), 1,') && str_contains($devolve, 'AND T295_Flag_Status IN (3, 4, 5)'), 'a D.I. excluída só mexe na PO aprovada, e com o valor aprovado: ' . $devolve);
 
 // O menu e o Ir para: APO e o antigo identificador.
 $menu = array_column(require dirname(__DIR__) . '/menu/entradas.php', null, 'codigo');
