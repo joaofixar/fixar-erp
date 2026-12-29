@@ -3,6 +3,7 @@
 namespace Fx\Prog\Imp\Po;
 
 use Closure;
+use Fx\Dominio\Comex\SaldoDaQuotation;
 use Fx\Framework\Contexto;
 use Fx\Framework\Formulario\Auditoria;
 use Fx\Prog\Imp\Di\Regras as DaDi;
@@ -49,10 +50,16 @@ final class Status
         });
     }
 
-    /** cancelarPO (IMP005.php:28-56). Aqui, a negada que já tinha D.I. não se cancela: é compra em andamento. */
+    /** cancelarPO (IMP005.php:28-56). Aqui, a negada que já tinha D.I. não se cancela: é compra em andamento. E o saldo volta à Quotation. */
     public static function cancelar(Contexto $contexto, string $po): array
     {
-        return self::naTransacao($contexto, $po, 6, static fn (array $atual): string|array => self::recusaCancelar($atual) ?? array(self::mudar($po, 6, ", T295_Flag_Cancelado = 'S'")));
+        $itens = 'SELECT T296_T294_Id FROM T296 WHERE T296_T295_Id = ' . (int) $po;
+        $resposta = self::naTransacao($contexto, $po, 6, static fn (array $atual): string|array => self::recusaCancelar($atual)
+            ?? array(self::mudar($po, 6, ", T295_Flag_Cancelado = 'S'"), ...SaldoDaQuotation::refazer($itens)));
+        if ($resposta['ok']) {
+            SaldoDaQuotation::auditar($contexto, $itens, 'cancelar a PO ' . (int) $po);
+        }
+        return $resposta;
     }
 
     /**
@@ -85,6 +92,13 @@ final class Status
     public static function guardarAprovado(string $po): string
     {
         return 'UPDATE T295 SET T295_Liberou_Alcada_Valor_Total = T295_Valor_Total WHERE T295_Id IN (' . $po . ') AND T295_Flag_Status IN (3, 4, 5) AND IFNULL(T295_Liberou_Alcada_Valor_Total, 0) = 0';
+    }
+
+    /** O total da PO, que a aprovação confere (T295_Gravar_Totalizacao.sql). $po: o id, ou um SELECT de ids. */
+    public static function totalizar(string $po): string
+    {
+        return 'UPDATE T295 SET T295_Valor_Total = (SELECT IFNULL(SUM(T296_Valor_Total_Custo), 0) FROM T296 WHERE T296_T295_Id = T295_Id),'
+            . ' T295_Valor_VMLE = (SELECT IFNULL(SUM(T296_Valor_Total_Custo), 0) FROM T296 WHERE T296_T295_Id = T295_Id) WHERE T295_Id IN (' . $po . ')';
     }
 
     /** $colunas: o que mais muda, já com a vírgula na frente. */

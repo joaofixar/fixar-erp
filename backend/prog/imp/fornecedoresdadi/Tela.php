@@ -22,7 +22,7 @@ final class Tela extends Base
     /** A Importação ou a Purchase Order: quem compra lá fora pode não ter a D.I. */
     public function ouExige(): array
     {
-        return array(49, 261);
+        return array(49, 260, 261);
     }
 
     public function nome(): string

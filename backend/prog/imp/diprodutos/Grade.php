@@ -32,6 +32,8 @@ final class Grade implements Parte
             ->coluna('T055_Valor_Adicao', 'Adição', array('estreita' => true))
             ->coluna('T055_Adicao_Item', 'Item', array('estreita' => true))
             ->coluna('T270_Numero_LI', 'L.I.', array('estreita' => true))
+            ->coluna('(SELECT T296_T295_Id FROM T296 WHERE T296_Id = T055_T296_Id) as PO', 'PO', array('estreita' => true))
+            ->coluna('(SELECT T294_T293_Id FROM T296 JOIN T294 ON T294_Id = T296_T294_Id WHERE T296_Id = T055_T296_Id) as Quotation', 'Quotation', array('estreita' => true))
             ->coluna('T055_Codigo_Produto', 'Código', array('estreita' => true))
             ->coluna('T055_Descricao_Produto', 'Descrição', array('titulo' => true))
             // O item sem produto impede a nota; no Hardness sai em vermelho (coloreLinhaProdutos).

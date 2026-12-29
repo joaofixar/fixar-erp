@@ -39,12 +39,16 @@ final class Tela extends Base
 
     public function comandos(Contexto $contexto, ?string $acaoId): array
     {
-        return $acaoId === null ? array() : Associacao::comandos($contexto, $acaoId);
+        return $acaoId === null ? array() : array_merge(Associacao::comandos($contexto, $acaoId), Origem::comandos($contexto, $acaoId));
     }
 
     public function comando(string $nome, Contexto $contexto, array $dados): ?array
     {
         $di = (string) ($dados['pai'] ?? '');
-        return $nome === 'importarCsv' ? ImportarCsv::receber($contexto, $di, $dados) : Associacao::executar($nome, $contexto, $di, $dados);
+        return match ($nome) {
+            'importarCsv' => ImportarCsv::receber($contexto, $di, $dados),
+            'abrirPo', 'abrirQuotation' => Origem::abrir($nome, $contexto, (string) ($dados['chave'] ?? '')),
+            default => Associacao::executar($nome, $contexto, $di, $dados),
+        };
     }
 }

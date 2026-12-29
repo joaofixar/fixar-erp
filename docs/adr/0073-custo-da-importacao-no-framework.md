@@ -49,3 +49,7 @@ A conta do Hardness (`calculaCustoProduto` e `T296_Gravar_Totalizacao`) rodou na
 - **Impostos no custo:** iguais. A PO manda as marcas como S e ignora as `T295_Somar_*_Custo`, que o Hardness não mostra (`imp005/tab.php:62`) e só servem à D.I. gerada. A D.I. nasce sem somar IPI e ICMS a pagar, então o custo dela sai menor que o previsto na PO.
 - **Preço da nota:** o Hardness soma o custo do produto duas vezes também aqui, e aqui conta uma. A despesa marcada só para o preço da nota não entra, como na D.I.: uma taxa de 50,00 somava 50,00 lá.
 - **Total de despesas:** leva só as do tipo Outras. Só aparece na lista de itens, separado por tipo, e não entra em outra conta.
+
+### Na Quotation (29/12/2026)
+
+As telas da Quotation herdam as da PO (`Fx\Dominio\Comex\Compra` troca as tabelas), e o Calcular é o mesmo, com as mesmas diferenças. A conta do Hardness é a mesma função nos dois (`IMP004.php:2501` e `IMP005.php:2976`), então a conferência da PO vale aqui e não foi repetida.

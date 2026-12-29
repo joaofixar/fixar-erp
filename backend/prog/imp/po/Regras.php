@@ -2,30 +2,30 @@
 
 namespace Fx\Prog\Imp\Po;
 
+use Fx\Dominio\Comex\Compra;
 use Fx\Framework\Contexto;
 use Fx\Framework\Pedido;
 use Fx\Framework\Tela\Regras as Base;
 use Fx\Prog\Imp\Di\Regras as DaDi;
 
 /** O cabeçalho da PO (imp005FormDi, form.php:13-283). A exclusão da lista do Hardness (grid.php:22) ficou de fora: a spec só pede cancelar. */
-final class Regras extends Base
+class Regras extends Base
 {
-    public const SEM_PO = 'Purchase Order não encontrada.';
+    protected const COMPRA = Compra::Po;
+
+    public const SEM_PO = Compra::SEM_PO;
 
     public function pertence(Contexto $contexto, string $id): bool
     {
-        if ($contexto->banco === null || !ctype_digit($id)) {
-            return false;
-        }
-        $linhas = $contexto->banco->consultar('SELECT T295_Id FROM T295 WHERE T295_Id = ? AND T295_C004_Id = ?', array($id, $contexto->empresa));
-        return is_array($linhas) && $linhas !== array();
+        return static::COMPRA->pertence($contexto, $id);
     }
 
     /** A coluna é inteira: o banco trocaria o texto por 0 sem avisar. */
     public function erros(Contexto $contexto, Pedido $pedido): array
     {
-        $valor = trim((string) ($pedido->campos['T295_Codigo_Moeda'] ?? ''));
-        return $valor === '' || ctype_digit($valor) ? array() : array('T295_Codigo_Moeda' => DaDi::SO_NUMERO);
+        $moeda = static::COMPRA->traduzir('T295_Codigo_Moeda');
+        $valor = trim((string) ($pedido->campos[$moeda] ?? ''));
+        return $valor === '' || ctype_digit($valor) ? array() : array($moeda => DaDi::SO_NUMERO);
     }
 
     /**

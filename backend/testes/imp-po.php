@@ -155,13 +155,13 @@ exigir(($resposta['erros']['T296_D009_Id'] ?? '') === DoItem::REPETIDO && $banco
 $texto = $passos($banco);
 exigir(($resposta['ok'] ?? false) === true && str_contains($texto, "T296_Flag_Finalizar_Compra = 'S'") && str_contains($texto, "CALL T296_Gravar_Saldo_Disponivel('61', 'U')") && str_contains($texto, 'UPDATE D083 ') && str_contains($texto, 'INSERT INTO D083 ') && str_contains($texto, 'WHERE D009_Id IN (901)'), 'altera o item: ' . json_encode($resposta) . $texto);
 
-// Excluir o item: a Quotation recebe o saldo de volta antes, e a PO soma de novo depois.
+// Excluir o item: a Quotation recebe o saldo de volta, e a PO soma de novo.
 $excluir = static fn (array $antes = array()): array => $po('filha/produtos/50/comando/excluir', post: array('chave' => '61', 'confirmado' => 'S'), envio: true, banco: $base($antes + array(
     'SELECT * FROM T296 WHERE' => array(array('T296_Id' => '61', 'T296_T295_Id' => '50', 'T296_D009_Id' => '900', 'T296_T294_Id' => '40')), 'INFORMATION_SCHEMA' => array(),
 )));
 [, $resposta, $banco] = $excluir();
 $texto = $passos($banco);
-exigir(($resposta['ok'] ?? false) === true && strpos($texto, "CALL T296_Gravar_Saldo_Disponivel('61', 'D')") < strpos($texto, 'UPDATE T293 SET T293_Flag_Status') && strpos($texto, 'UPDATE T293 SET T293_Nome_Status') < strpos($texto, 'DELETE FROM T296 ')
+exigir(($resposta['ok'] ?? false) === true && (int) strpos($texto, 'DELETE FROM T296 ') < (int) strpos($texto, 'UPDATE T294 SET T294_Quantidade_Saldo') && (int) strpos($texto, 'UPDATE T294 SET T294_Quantidade_Saldo') < (int) strpos($texto, 'UPDATE T293 SET T293_Flag_Status')
     && strpos($texto, 'DELETE FROM T296 ') < strpos($texto, 'UPDATE T295 SET T295_Valor_Total') && str_contains($texto, 'WHERE T295_Id IN (50)') && str_contains($texto, 'WHERE D009_Id IN (900)'), 'exclui o item: ' . json_encode($resposta) . $texto);
 [, $resposta, $banco] = $excluir(array('SELECT * FROM T296 WHERE' => array(array('T296_Id' => '61', 'T296_T295_Id' => '50', 'T296_D009_Id' => '900', 'T296_T294_Id' => null))));
 exigir(($resposta['ok'] ?? false) === true && !str_contains($passos($banco), 'T293'), 'o item digitado não mexe em Quotation: ' . $passos($banco));
