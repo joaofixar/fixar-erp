@@ -18,6 +18,8 @@ use Fx\Framework\Contexto;
  * A nota recebida chama o mesmo método sem venda (EST004.php:4383 e form_func-ajax.php:464): depois
  * do saldo, atualizarCustoProduto (CAD002.php:1637 e 7207) grava o custo do cadastro.
  *
+ * O Recalculo (Compras de estoque) usa o mesmo razão e o mesmo custo e refaz o resto do cadastro.
+ *
  * Diferenças de propósito: a data da última venda e da última saída não é apagada quando as linhas
  * relidas não têm venda (o legado gravava vazio, que vira 0000-00-00); a correção de locação de outra
  * empresa (T066 de outro D009) fica de fora, porque a Fixar tem uma empresa só.
@@ -34,6 +36,18 @@ final class Historico
      * @return string|null null quando gravou; a mensagem quando não
      */
     public static function reprocessarVenda(Conexao $banco, string $produto, int $rapido = self::RAPIDO): ?string
+    {
+        $fim = self::razao($banco, $produto, $rapido);
+        return is_string($fim) ? $fim : null;
+    }
+
+    /**
+     * Refaz e grava o razão. Devolve o ST da última compra, o médio e o histórico dela ('compra': null quando a compra
+     * é anterior às linhas relidas), que só o Recalculo grava no cadastro.
+     *
+     * @return array{st: float, stMedio: float, compra: string|null}|string a mensagem quando não gravou
+     */
+    public static function razao(Conexao $banco, string $produto, int $rapido): array|string
     {
         $d009 = $banco->consultar(
             'SELECT D009_Id, IFNULL(D009A_Id, 0) AS D009A_Id FROM D009 LEFT JOIN D009A ON D009A_D009_Id = D009_Id WHERE D009_Id = ?',
@@ -60,6 +74,8 @@ final class Historico
         $saldo = 0.0;
         $custoMedio = 0.0;
         $custoStMedio = 0.0;
+        $custoSt = 0.0;
+        $compra = '0';
         $custoCompra = 0.0;
         $custoReais = 0.0;
         $mes = '0';
@@ -81,7 +97,8 @@ final class Historico
             $saldo = (float) $base['T001_Quantidade_Saldo'];
             $custoCompra = (float) $base['T001_Valor_Custo_Unitario'];
             $custoMedio = (float) $base['T001_Valor_Custo_Medio_Unitario'];
-            $custoStMedio = (float) $base['T001_Valor_ST_Unitario'];
+            $custoStMedio = $custoSt = (float) $base['T001_Valor_ST_Unitario'];
+            $compra = null;
             $mes = (string) $base['Mes'];
             $custoMesAnterior = (float) $base['T001_Valor_Custo_Mes_Anterior'];
             $custoMedioMesAnterior = (float) $base['T001_Valor_Custo_Medio_Mes_Anterior'];
@@ -130,6 +147,8 @@ final class Historico
                         ? (($saldo * $custoStMedio) + ($st * $quantidade)) / ($saldo + $quantidade)
                         : $st;
                     $custoCompra = (float) $t['T001_Valor_Custo_Unitario'];
+                    $custoSt = $st;
+                    $compra = (string) $t['T001_Id'];
                 }
                 if ($locacao !== '' && $locacao !== '0') {
                     $chave = (int) $locacao;
@@ -210,7 +229,7 @@ final class Historico
                 return 'Não foi possível gravar o estoque do produto.';
             }
         }
-        return null;
+        return array('st' => $custoSt, 'stMedio' => $custoStMedio, 'compra' => $compra);
     }
 
     /**
@@ -232,7 +251,7 @@ final class Historico
      *
      * @return string|null
      */
-    private static function atualizarCusto(Conexao $banco, Contexto $contexto, string $produto): ?string
+    public static function atualizarCusto(Conexao $banco, Contexto $contexto, string $produto): ?string
     {
         $d009 = $banco->consultar(
             'SELECT D009_Id, D009_Data_Atualizacao_Preco_Tabela, D009_Valor_Preco_Tabela, D009_Valor_Custo_Medio_Unitario,'

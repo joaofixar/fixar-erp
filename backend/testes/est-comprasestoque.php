@@ -136,12 +136,84 @@ exigir(($vazio['geral'] ?? '') === 'Marque ao menos uma linha.', 'calcular sem l
 [, $sem] = $comando('calcular', array('chaves' => array('x')));
 exigir(($sem['geral'] ?? '') === 'ERRO! Não foi encontrado produtos para processar! Informe suporte técnico', 'calcular sem produto: ' . json_encode($sem));
 
-[, $calc, $b] = $comando('calcular', array('chaves' => array('70', '71')));
-$passos = implode("\n", $b->passos);
-exigir(str_contains((string) ($calc['geral'] ?? ''), '2 produto(s) marcado(s)') && str_contains((string) $calc['geral'], 'O saldo ainda não mudou') && substr_count($passos, "INSERT INTO D009A") === 2 && str_contains($passos, 'COMMIT'), 'calcula marcando o estoque: ' . json_encode($calc) . ' ' . $passos);
+// Calcular (est009/grid_func-ajax.php:469): o saldo pelo histórico, o custo, a reserva, a OC, a OP, os similares e as
+// estatísticas, um produto por transação.
+$linha = static fn (array $sobre): array => $sobre + array(
+    'T001_Id' => '1', 'T001_Quantidade' => '0', 'T001_Flag_Operacao' => 'E', 'T001_Flag_Atualiza_Custo' => 'N', 'T001_Quantidade_Saldo' => '0',
+    'T001_Valor_Custo_Unitario' => '0', 'T001_Valor_Custo_Medio_Unitario' => '0', 'T001_T066_Id' => '5', 'T001_Flag_MMF' => 'N',
+    'T001_Data_Lancamento' => '2026-01-10', 'Preco' => '0', 'T001_Valor_ST_Unitario' => '0', 'Mes' => '20261', 'T001_Valor_Custo_Mes_Anterior' => '0',
+    'T001_Valor_Custo_Medio_Mes_Anterior' => '0', 'T001_Quantidade_Saldo_Mes_Anterior' => '0', 'T001_Quantidado_Saldo_Locacao' => '0',
+    'T001_Estoque_Locacao' => '', 'D004_Flag_Somar_Estoque_Fisico' => 'S',
+);
+$bancoCalcular = static fn (array $produtos = array('70')): BancoFalso => (new BancoFalso())
+    ->quando('fx_calcular_produtos', array_map(static fn (string $id): array => array('D009_Id' => $id, 'D001_Codigo_Produto' => 'P' . $id), $produtos))
+    ->quando('IFNULL(D009A_Id, 0)', array(array('D009_Id' => '70', 'D009A_Id' => '9')))
+    ->quando('ORDER BY T001_Data_Lancamento, T001_Id', array(
+        $linha(array('T001_Quantidade' => '10', 'T001_Flag_Atualiza_Custo' => 'S', 'T001_Valor_Custo_Unitario' => '2', 'Preco' => '2', 'T001_Valor_ST_Unitario' => '0.5')),
+        $linha(array('T001_Id' => '2', 'T001_Quantidade' => '4', 'T001_Flag_Operacao' => 'S', 'T001_Flag_MMF' => 'S', 'T001_Data_Lancamento' => '2026-01-12')),
+    ))
+    ->quando('D009_Data_Atualizacao_Preco_Tabela', array(array('D009_Id' => '70', 'D009_Quantidade_Estoque' => '6', 'D049_Flag_Tipo' => 'RV')))
+    ->quando('fx_recalculo_saldo', array(array('Saldo' => '6', 'D009_D049_Id' => '49', 'D049_D001_Id' => '11', 'OC' => '3', 'OP' => '0')))
+    ->quando('fx_recalculo_similares', array(array('D009_Id' => '70', 'D009_Quantidade_Estoque' => '6'), array('D009_Id' => '80', 'D009_Quantidade_Estoque' => '9')))
+    ->quando('fx_estatistica_produto', array(array(
+        'D009_Quantidade_Estoque' => '6', 'D009_Quantidade_Estoque_Liquido' => '5', 'D009_Meses_MMF' => '6', 'D009_Meses_Compra' => '2', 'D009_Meses_Reposicao' => '1',
+        'D049_Quantidade_Minima_Compra' => '0', 'D009_Quantidade_OC' => '3', 'D049_Quantidade_Embalagem_Compra' => '10', 'D009_Quantidade_Minima_Estoque' => '0',
+    )))
+    ->quando('fx_estatistica_consumo', array(array('Frequencia' => '3', 'Consumo' => '60', 'Clientes' => '2', 'Meses' => '2')))
+    ->quando('fx_estatistica_orcado', array(array('Quantidade' => '12')))
+    ->quando('fx_estatistica_compra', array(array('Data' => date('Y-m-d', strtotime('-2 months -3 days')))))
+    ->quando('fx_estatistica_periodo', array(array('Quantidade' => '18')));
+$opcoes = array('C031' => array('calculaEstoqueMinimoMaximoProduto' => 'S', 'estoqueSugestaoCompra' => 'F', 'tipoCusto' => 'E', 'custoPrincipal' => 'U'));
+[, $calc, $b] = $comando('calcular', array('chaves' => array('70')), $bancoCalcular(), array(94), $opcoes);
+$sql = implode("\n", $b->passos);
+exigir(($calc['ok'] ?? false) === true && ($calc['geral'] ?? '') === '1 produto recalculado.', 'diz quantos recalculou: ' . json_encode($calc, JSON_UNESCAPED_UNICODE) . $sql);
+exigir(str_contains($sql, "UPDATE D009 SET D009_Quantidade_Estoque = '6.000000'"), 'o saldo sai do historico: 10 - 4: ' . $sql);
+exigir(str_contains($sql, "D009_Valor_Custo_ST_Unitario = '0.500000'"), 'o ST da ultima compra: ' . $sql);
+// 60 em 6 meses = 10 por mês; mínimo 10 * (2 + 1) = 30; comprar 30 - 5 - 3 = 22, em caixas de 10: 30.
+exigir(str_contains($sql, "D009_Quantidade_Minima_Estoque = '30.000000'") && str_contains($sql, "D009_Quantidade_Comprar_Calculada = '30.000000'") && str_contains($sql, "D009_Quantidade_Consumo = '60.000000'"), 'as estatisticas (CAD002.php:7564): ' . $sql);
+// 6 em estoque / 10 por mês = 0,6; antes da compra 18 / 6 = 3; depois, 18 nos 2 meses que passaram = 9.
+exigir(str_contains($sql, "D009A_Quantidade_Meses_Estoque = '0.600000'") && str_contains($sql, "D009A_Media_Venda_Antes_Ultima_Compra = '3.000000'") && str_contains($sql, "D009A_Media_Venda_Apos_Ultima_Compra = '9.000000'"), 'as medias da compra: ' . $sql);
+exigir(str_contains($sql, "D009_Quantidade_Estoque_Similar = '9.000000' WHERE D009_Id = '70'") && str_contains($sql, "D009_Quantidade_Estoque_Similar = '6.000000' WHERE D009_Id = '80'"), 'os similares somam os outros: ' . $sql);
+exigir(end($b->passos) === 'COMMIT' && !str_contains(json_encode($calc), 'Hardness'), 'grava tudo junto');
+exigir(str_contains($b->ultima('fx_calcular_produtos'), "D009_C004_Id = '3'"), 'so produto da empresa: ' . $b->ultima('fx_calcular_produtos'));
 
-[, $calc, $b] = $comando('calcular', array('chaves' => array('70')), (new BancoFalso())->quando('fx_estoque_ext', array(array('D009A_Id' => '9'))));
-exigir(str_contains(implode("\n", $b->passos), "UPDATE D009A SET D009A_Flag_Atualizar_Estoque = 'S' WHERE D009A_Id = 9"), 'calcula o que ja tem extensao: ' . implode("\n", $b->passos));
+// Produto de outra empresa: nada roda para ele.
+[, $calc, $b] = $comando('calcular', array('chaves' => array('70', '99')), $bancoCalcular(), array(94), $opcoes);
+exigir(($calc['ok'] ?? false) === true && str_contains((string) $calc['geral'], '1 produto recalculado') && str_contains((string) $calc['geral'], '1 não encontrado') && !str_contains(implode("\n", $b->passos), "'99'"), 'o de fora fica de fora: ' . json_encode($calc, JSON_UNESCAPED_UNICODE));
+[, $calc, $b] = $comando('calcular', array('chaves' => array('99')), $bancoCalcular(array()));
+exigir(($calc['ok'] ?? true) === false && $b->passos === array(), 'so produto de fora: ' . json_encode($calc));
+
+// O item em aberto: a locação de mais estoque fora da LOJA, e a OC de 3 que o primeiro item consome.
+$abertos = array(
+    array('T006_Id' => '61', 'T006_T005_Id' => '9', 'T006_Quantidade' => '2', 'T006_Quantidade_Estoque' => '0', 'Gravado' => '0', 'T006_T066_Id' => '1', 'T004A_T066_Id' => null),
+    array('T006_Id' => '62', 'T006_T005_Id' => '10', 'T006_Quantidade' => '8', 'T006_Quantidade_Estoque' => '0', 'Gravado' => '1.00000', 'T006_T066_Id' => '6', 'T004A_T066_Id' => null),
+);
+$falso = $bancoCalcular()->quando('T006_T006_Id_Dividir = ', array())->quando('fx_recalculo_fila', $abertos)->quando('fx_recalculo_locacao', $abertos)
+    ->quando('fx_recalculo_pedidos', array(array('T005_Id' => '9'), array('T005_Id' => '10')))
+    ->quando('AS Liquido', array(array('T066_Id' => '5', 'D004_Local' => 'LOJA', 'Liquido' => '50'), array('T066_Id' => '6', 'D004_Local' => 'A1', 'Liquido' => '20'), array('T066_Id' => '7', 'D004_Local' => 'B2', 'Liquido' => '2')));
+[, $calc, $b] = $comando('calcular', array('chaves' => array('70')), $falso, array(94), $opcoes);
+$sql = implode("\n", $b->passos);
+exigir(($calc['ok'] ?? false) === true && str_contains($sql, "T006_T066_Id = '7' WHERE T006_Id = '61'") && !str_contains($sql, "WHERE T006_Id = '62'\nUPDATE T066"), 'a locacao com o liquido igual ao item, e a que ja estava certa fica: ' . $sql);
+exigir(str_contains($sql, "T006_Quantidade_OC = '3.000000' WHERE T006_Id = '61'") && !str_contains($sql, "T006_Quantidade_OC = '1.000000'") && str_contains($sql, "T006_Quantidade_OP = '0.000000' WHERE T006_Id = '62'"), 'a OC vai na ordem e so grava o que mudou: ' . $sql);
+exigir(str_contains($sql, "T005_Gravar_Totalizacao_4('9')") && !str_contains($sql, "T005_Gravar_Totalizacao_4('10')"), 'totaliza so o pedido que mudou: ' . $sql);
+exigir(str_contains($b->ultima('FROM T005 WHERE T005_Id IN'), "'9', '10') ORDER BY T005_Id FOR UPDATE"), 'trava os pedidos em aberto');
+
+// Uma falha em qualquer passo desfaz aquele produto inteiro e diz qual foi; o anterior fica.
+foreach (array('UPDATE T001', 'UPDATE T066', 'D009_Data_Reprocessa_Historico', 'D009_Quantidade_Estoque_Similar', 'D009_Quantidade_Comprar_Calculada', 'D009A_Quantidade_Orcada') as $passo) {
+    $falso = $bancoCalcular();
+    $falso->recusar = array($passo);
+    [, $calc, $b] = $comando('calcular', array('chaves' => array('70')), $falso, array(94), $opcoes);
+    exigir(($calc['ok'] ?? true) === false && str_contains((string) $calc['geral'], 'P70') && end($b->passos) === 'ROLLBACK' && !in_array('COMMIT', $b->passos, true), 'falha em ' . $passo . ': ' . json_encode($calc, JSON_UNESCAPED_UNICODE));
+}
+foreach (array('fx_recalculo_saldo', 'fx_recalculo_locacao', 'fx_recalculo_fila', 'fx_recalculo_similares', 'fx_estatistica_produto', 'fx_estatistica_consumo') as $marca) {
+    [, $calc, $b] = $comando('calcular', array('chaves' => array('70')), (new BancoFalso())->quando($marca, static fn (): false => false)
+        ->quando('fx_calcular_produtos', array(array('D009_Id' => '70', 'D001_Codigo_Produto' => 'P70')))
+        ->quando('IFNULL(D009A_Id, 0)', array(array('D009_Id' => '70', 'D009A_Id' => '9')))
+        ->quando('D009_Data_Atualizacao_Preco_Tabela', array(array('D009_Id' => '70')))
+        ->quando('fx_recalculo_saldo', array(array('Saldo' => '6', 'D009_D049_Id' => '49', 'D049_D001_Id' => '11', 'OC' => '3', 'OP' => '0')))
+        ->quando('fx_estatistica_produto', array(array('D009_Meses_MMF' => '6'))), array(94), $opcoes);
+    exigir(($calc['ok'] ?? true) === false && end($b->passos) === 'ROLLBACK', 'leitura que falha em ' . $marca . ': ' . json_encode($calc) . end($b->passos));
+}
 
 [, $marca, $b] = $comando('marcar', array('chaves' => array('70', '71'), 'campo' => 'cotar', 'valor' => 'S'));
 $sql = implode("\n", $b->passos);
@@ -192,9 +264,6 @@ foreach (array(array('fx_cotar_itens', false), array('fx_cotar_itens', array()),
 }
 [, $cot] = $comLeitura('fx_cotar_estoque', false);
 exigir(($cot['geral'] ?? '') === 'Não foi possível ler os produtos marcados.', 'a leitura que falha nao vira nenhum produto: ' . json_encode($cot));
-// O calcular tambem: sem saber se a extensao existe, nao inclui outra.
-[, $calc, $b] = $comando('calcular', array('chaves' => array('70')), (new BancoFalso())->quando('fx_estoque_ext', static fn (): false => false));
-exigir(($calc['ok'] ?? true) === false && $b->passos === array('ROLLBACK'), 'calcular com leitura que falha: ' . implode("\n", $b->passos));
 
 $marcadoOc = array(array('T006_Id' => '60', 'T219_Id' => '900', 'T218_Id' => '700', 'D024_Id' => '40', 'D024_Nome_Empresa' => 'ACO', 'T219_Quantidade' => '1', 'Falta' => '1'));
 [, $oc] = $comando('ordem');
