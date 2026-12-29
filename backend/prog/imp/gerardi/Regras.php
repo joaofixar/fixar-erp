@@ -6,6 +6,7 @@ use Fx\Framework\Contexto;
 use Fx\Framework\Formulario\Validacao;
 use Fx\Framework\Pedido;
 use Fx\Framework\Tela\Regras as Base;
+use Fx\Prog\Imp\Poprodutos\Regras as DosItens;
 
 final class Regras extends Base
 {
@@ -15,8 +16,7 @@ final class Regras extends Base
 
     public function pertence(Contexto $contexto, string $id): bool
     {
-        $linhas = ctype_digit($id) ? $contexto->banco?->consultar('SELECT T296_Id FROM T296 JOIN T295 ON T295_Id = T296_T295_Id WHERE T296_Id = ? AND T295_C004_Id = ?', array($id, $contexto->empresa)) : null;
-        return is_array($linhas) && $linhas !== array();
+        return (new DosItens())->pertence($contexto, $id);
     }
 
     public function recusa(Contexto $contexto, Pedido $pedido): ?string

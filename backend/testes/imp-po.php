@@ -88,7 +88,7 @@ foreach (array('' => 'INSERT INTO T295 ', 'acaoId=50' => 'UPDATE T295 SET T295_O
     }
     exigir(!str_contains($texto, "'9'") && !str_contains($texto, 'T295_Flag_Status'), 'nem a empresa nem o status do envio valem: ' . $texto);
     if ($query === '') {
-        exigir(str_contains($texto, 'SET T295_C004_Id = 3, T295_C007_Id = IF(IFNULL(T295_C007_Id, 0) > 0, T295_C007_Id, 7)') && str_contains($texto, 'SELECT C004_Observao_Purchase_Order FROM C004 WHERE C004_Id = 3'), 'a PO nova: ' . $texto);
+        exigir(str_contains($texto, 'SET T295_C004_Id = 3, T295_C007_Id = IF(IFNULL(T295_C007_Id, 0) > 0, T295_C007_Id, 7)') && str_contains($texto, 'SELECT C004_Observao_Purchase_Order FROM C004 WHERE C004_Id = 3') && str_contains($texto, "T295_Somar_PIS_Custo = 'S'"), 'a PO nova: ' . $texto);
     }
 }
 // A previsão de chegada decide se a PO conta como OC do produto.

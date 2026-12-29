@@ -92,6 +92,7 @@ final class Gerar
         $linhas = $contexto->banco?->consultar(
             "SELECT 'fx_gerar_di' AS fx_origem, T296_Id, T296_Codigo_Produto, T296_Quantidade_Saldo, T296_Quantidade_DI, IFNULL(T296_Flag_Finalizar_Compra, 'N') AS Encerrado,"
             . ' T295_Id, T295_Ordem_Compra, T295_Flag_Status, T295_Valor_Total, T295_Liberou_Alcada_Valor_Total, IFNULL(T295_D024_Id, 0) AS T295_D024_Id, IFNULL(T295_D044_Id, 0) AS T295_D044_Id,'
+            . ' (IFNULL(T295_Valor_Frete, 0) + IFNULL(T295_Valor_Seguro, 0) + IFNULL(T295_Valor_THC, 0) + IFNULL(T295_Valor_SISCOMEX, 0) + IFNULL(T295_Valor_Despesa, 0) + IFNULL(T295_Valor_AFRMM, 0)) AS Despesas,'
             . ' (SELECT D024_Nome_Empresa FROM D024 WHERE D024_Id = T295_D024_Id) AS Fornecedor,'
             . ' (SELECT D001_Descricao_Produto FROM D009 JOIN D049 ON D049_Id = D009_D049_Id JOIN D001 ON D001_Id = D049_D001_Id WHERE D009_Id = T296_D009_Id) AS Descricao'
             . ' FROM T296 JOIN T295 ON T295_Id = T296_T295_Id WHERE T296_Id IN (' . implode(', ', array_fill(0, count($itens), '?')) . ') AND T295_C004_Id = ? ORDER BY T295_Id, T296_Id' . $trava,
@@ -132,7 +133,9 @@ final class Gerar
         $inteiros = array_filter($linhas, static fn (array $l): bool => (float) $l['T296_Quantidade_DI'] <= 0);
         return 'Gerar a D.I. de ' . $linhas[0]['Fornecedor'] . ' com ' . self::contagem($linhas) . ' (' . implode(', ', $pos) . ')?'
             . ($inteiros === array() ? '' : ' Sem quantidade informada, vai o saldo inteiro de: ' . implode(', ', array_map(static fn (array $l): string => $l['T296_Codigo_Produto'] . ' (' . self::numero((float) $l['Quantidade']) . ')', $inteiros)) . '.')
-            . (count($pos) > 1 ? ' O cabeçalho da D.I. vem da ' . $pos[0] . '.' : '');
+            . (count($pos) > 1 ? ' O cabeçalho da D.I. vem da ' . $pos[0] . '.' : '')
+            // Como no Hardness. Em duas parciais, a mesma despesa contaria duas vezes no custo.
+            . ((float) ($linhas[0]['Despesas'] ?? 0) > 0 ? ' Frete, seguro, THC, SISCOMEX, AFRMM e despesas da ' . $pos[0] . ' vão inteiros: se a D.I. for parcial, acerte na ficha antes de calcular.' : '');
     }
 
     /**

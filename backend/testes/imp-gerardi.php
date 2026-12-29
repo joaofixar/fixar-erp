@@ -57,6 +57,9 @@ exigir(($resposta['ok'] ?? true) === false && !str_contains($passos($banco), 'UP
 [, $resposta, $banco] = $pede('comando/gerar', array('chaves' => array('61', '62')), $base(array($item(), $outro(array('T296_Quantidade_DI' => '0')))));
 exigir($resposta['confirmar'] === 'Gerar a D.I. de ACME com 2 itens (PO PO-1, PO PO-2)? Sem quantidade informada, vai o saldo inteiro de: XYZ (10,5). O cabeçalho da D.I. vem da PO PO-1.' && $banco->passos === array(), 'a pergunta: ' . json_encode($resposta, JSON_UNESCAPED_UNICODE));
 
+[, $resposta] = $pede('comando/gerar', array('chaves' => array('61')), $base(array($item(array('Despesas' => '900')))));
+exigir(str_contains($resposta['confirmar'] ?? '', 'da PO PO-1 vão inteiros'), 'avisa do frete da PO: ' . json_encode($resposta));
+
 // Gera: a D.I., os itens com a quantidade pedida, o saldo, o status da PO e a OC, numa transação.
 [, $resposta, $banco] = $gerar($base(array($item(), $outro(array('T296_Quantidade_DI' => '0')))), array('61', '62'));
 $texto = $passos($banco);
