@@ -11,7 +11,7 @@ use Fx\Prog\Imp\Po\Regras as DaPo;
 
 /**
  * O item da PO: a carga do produto (atualizarCamposProdutos, form_func-ajax.php:16-66), a trava do repetido
- * (form.php, no insert) e os gatilhos da configuracoes/T296.php. O item que já virou D.I. não se exclui
+ * (form.php:776-792) e os gatilhos da configuracoes/T296.php. O item que já virou D.I. não se exclui
  * (Servico\Exclusao, pela T055_T296_Id).
  *
  * Do T296_Gravar_Totalizacao, gravar faz só os totais de custo e peso; impostos e custo final são do ticket 14.
@@ -19,6 +19,7 @@ use Fx\Prog\Imp\Po\Regras as DaPo;
 final class Regras extends Base
 {
     public const REPETIDO = 'Já existe um item com este código nesta PO. Selecione outro.';
+    public const OUTRA_PO = 'O item é de outra Purchase Order.';
     public const FALHA = 'Não foi possível ler os itens da PO.';
 
     /** O produto do item antes da alteração, lido em erros(). */
@@ -33,14 +34,19 @@ final class Regras extends Base
         return is_array($linhas) && $linhas !== array();
     }
 
-    /** Pela rota própria do item, a PO vem do navegador; na alteração pode não vir, e vazia tiraria o item da PO. */
+    /** Pela rota própria do item, a PO vem do navegador. O item não troca de PO: a antiga ficaria com o total velho. */
     public function recusa(Contexto $contexto, Pedido $pedido): ?string
     {
         $po = $pedido->campos['T296_T295_Id'] ?? null;
         if ($po === null && (string) $pedido->acaoId !== '') {
             return null;
         }
-        return (new DaPo())->pertence($contexto, (string) $po) ? null : DaPo::SEM_PO;
+        if (!(new DaPo())->pertence($contexto, (string) $po)) {
+            return DaPo::SEM_PO;
+        }
+        $dela = (string) $pedido->acaoId === '' ? true
+            : $contexto->banco?->consultar('SELECT T296_Id FROM T296 WHERE T296_Id = ? AND T296_T295_Id = ?', array($pedido->acaoId, $po));
+        return $dela === true || (is_array($dela) && $dela !== array()) ? null : self::OUTRA_PO;
     }
 
     public function erros(Contexto $contexto, Pedido $pedido): array
@@ -82,7 +88,7 @@ final class Regras extends Base
             array($po, $contexto->empresa, (string) $p['D001_Id'])
         );
         return array('valores' => $codigo + array(
-            // form_func-js.php: na PO, a descrição é a em inglês. As colunas são menores que as do cadastro.
+            // form_func-js.php:16: na PO, a descrição é a em inglês. As colunas são menores que as do cadastro.
             'T296_Descricao_Produto' => mb_substr((string) $p['D001_Descricao_Ingles'], 0, 120),
             'T296_Codigo_Produto_Fornecedor' => mb_substr((string) (is_array($linhas) ? ($linhas[0]['D083_Codigo_Produto_Fornecedor'] ?? '') : ''), 0, 20),
         ) + ProdutoDaImportacao::campos($contexto, $p, 'T296', 'T295', $po));
@@ -93,7 +99,7 @@ final class Regras extends Base
         return self::refazer($id);
     }
 
-    /** O gatilho do banco refaz a OC só do produto novo (T296_trigger_apos_alteracao.sql). */
+    /** O gatilho do banco refaz a OC só do produto novo (T296_trigger_apos_alteracao.sql:3). */
     public function depoisDeAlterar(Contexto $contexto, string $id): array
     {
         return array_merge(
@@ -129,7 +135,7 @@ final class Regras extends Base
     {
         return array_merge(
             array(
-                // T296_Gravar_Totalizacao.sql: T296_Valor_Total_Custo e T296_Peso_Kg_Liquido_Total.
+                // T296_Gravar_Totalizacao.sql:55 e 73.
                 'UPDATE T296 JOIN T295 ON T295_Id = T296_T295_Id SET T296_C004_Id = T295_C004_Id, T296_Valor_Total_Custo = T296_Valor_Custo_Unitario * T296_Quantidade,'
                 . ' T296_Peso_Kg_Liquido_Total = T296_Peso_Kg_Liquido_Unitario * T296_Quantidade WHERE T296_Id = ' . $id,
                 "CALL T296_Gravar_Saldo_Disponivel('" . $id . "', 'U')",
@@ -141,6 +147,8 @@ final class Regras extends Base
     /**
      * O total da PO (T295_Gravar_Totalizacao.sql), que a aprovação confere, e o status da que já foi aprovada: com o saldo
      * todo recebido ou encerrado, finaliza (alteraStatusPO, IMP005.php:3176-3208; no Hardness, só na próxima D.I.).
+     * Desfazer o encerramento devolve o status de antes, se o total ainda é o aprovado: a finalizada não reabre com
+     * valor que ninguém aprovou. O status decide se a PO conta como OC, por isso ela é refeita no fim.
      *
      * @return list<string>
      */
@@ -150,10 +158,12 @@ final class Regras extends Base
         return array(
             'UPDATE T295 SET T295_Valor_Total = (SELECT IFNULL(SUM(T296_Valor_Total_Custo), 0) FROM T296 WHERE T296_T295_Id = T295_Id),'
             . ' T295_Valor_VMLE = (SELECT IFNULL(SUM(T296_Valor_Total_Custo), 0) FROM T296 WHERE T296_T295_Id = T295_Id)' . $dela,
-            "UPDATE T295 SET T295_Flag_Status = IF((SELECT SUM(T296_Quantidade_Saldo) FROM T296 WHERE T296_T295_Id = T295_Id AND T296_Flag_Finalizar_Compra != 'S') > 0, IF(T295_Flag_Status = 3, 3, 4), 5)"
+            "UPDATE T295 SET T295_Flag_Status = IF((SELECT SUM(T296_Quantidade_Saldo) FROM T296 WHERE T296_T295_Id = T295_Id AND T296_Flag_Finalizar_Compra != 'S') > 0,"
+            . ' IF(T295_Flag_Status = 5 AND T295_Valor_Total = T295_Liberou_Alcada_Valor_Total, IF(EXISTS (SELECT 1 FROM T055 JOIN T296 ON T296_Id = T055_T296_Id WHERE T296_T295_Id = T295_Id), 4, 3), T295_Flag_Status), 5)'
             . $dela . ' AND T295_Flag_Status IN (3, 4, 5) AND EXISTS (SELECT 1 FROM T296 WHERE T296_T295_Id = T295_Id)',
             // Em outro UPDATE: no mesmo, o MariaDB calcula o nome com o status antigo.
             'UPDATE T295 SET T295_Nome_Status = T295_Status_Pedido(T295_Flag_Status, T295_Id)' . $dela . ' AND T295_Flag_Status IN (3, 4, 5)',
+            DaDi::refazerOc('SELECT T296_D009_Id FROM T296 WHERE T296_T295_Id = ' . $po),
         );
     }
 

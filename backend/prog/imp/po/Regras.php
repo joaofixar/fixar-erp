@@ -7,7 +7,7 @@ use Fx\Framework\Pedido;
 use Fx\Framework\Tela\Regras as Base;
 use Fx\Prog\Imp\Di\Regras as DaDi;
 
-/** O cabeçalho da PO (imp005FormDi, form.php:13-283). A PO não se exclui: cancela-se (cancelarPO, IMP005.php:28). */
+/** O cabeçalho da PO (imp005FormDi, form.php:13-283). A exclusão da lista do Hardness (grid.php:22) ficou de fora: a spec só pede cancelar. */
 final class Regras extends Base
 {
     public const SEM_PO = 'Purchase Order não encontrada.';
@@ -29,7 +29,7 @@ final class Regras extends Base
     }
 
     /**
-     * A empresa, o comprador e as observações padrão da empresa (form.php, no insert). Diferença: o Hardness troca pelo
+     * A empresa, o comprador e as observações padrão da empresa (form.php:233-235). Diferença: o Hardness troca pelo
      * padrão até o que a pessoa escreveu.
      */
     public function depoisDeIncluir(Contexto $contexto, string $id): array
@@ -41,7 +41,7 @@ final class Regras extends Base
         );
     }
 
-    /** A previsão de chegada decide se a PO conta como OC do produto (D009_Quantidade_OC_3.sql, xQuantidade_Pendente_PO). */
+    /** A previsão de chegada decide se a PO conta como OC do produto (D009_Quantidade_OC_3.sql:42-53). */
     public function depoisDeAlterar(Contexto $contexto, string $id): array
     {
         return array(DaDi::refazerOc('SELECT T296_D009_Id FROM T296 WHERE T296_T295_Id = ' . $id));

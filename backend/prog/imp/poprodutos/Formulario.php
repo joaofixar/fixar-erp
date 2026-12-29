@@ -9,7 +9,7 @@ use Fx\Framework\Tela\Parte;
 use Fx\Prog\Imp\Diprodutos\Regras as DoItemDaDi;
 
 /**
- * O item da PO (imp005FormProdutoIncluir, src/hardness3/prog/imp/imp005/form.php:603-860), mais o que o Hardness só
+ * O item da PO (imp005FormProdutoIncluir, src/hardness3/prog/imp/imp005/form.php:603-832), mais o que o Hardness só
  * edita na grade (grid.php:439-520): encerrar o saldo e a observação da divergência. Escolher o produto preenche o
  * resto (Regras::calcular).
  */
@@ -52,7 +52,7 @@ final class Formulario implements Parte
             // Do produto; a PO é a da rota.
             ->campo('T296_Codigo_Produto', 'hidden', 'Código')
             ->campo('T296_T295_Id', 'hidden', 'PO')
-            // configuracoes/T296.php, restricaoIncluirUpdate.
+            // configuracoes/T296.php:99.
             ->obrigatorio('T296_D009_Id')
             ->existe('T296_D009_Id', 'D009_Id')
             ->validar('T296_Quantidade', 'maiorQueZero')

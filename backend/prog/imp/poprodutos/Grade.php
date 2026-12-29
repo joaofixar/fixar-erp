@@ -49,7 +49,7 @@ final class Grade implements Parte
             ->coluna('T296_Aliquota_PIS', '%PIS', DasCotacoes::valor())
             ->coluna('T296_Aliquota_COFINS', '%COFINS', DasCotacoes::valor())
             ->coluna('T296_Aliquota_ICMS', '%ICMS', DasCotacoes::valor())
-            ->coluna('T296_Aliquota_ICMS_Presumido', '%ICMS recolher', DasCotacoes::valor())
+            ->coluna('T296_Aliquota_ICMS_Presumido', '%ICMS presumido', DasCotacoes::valor())
             ->coluna('T296_Flag_Produto_Divergencia', 'Divergência', array('estreita' => true))
             ->coluna('T296_Observacao_Divergencia', 'Obs. divergência')
             ->definicao();

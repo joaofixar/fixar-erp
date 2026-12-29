@@ -10,7 +10,7 @@ use Fx\Prog\Est\Cotacoes\Grade as DasCotacoes;
 use Fx\Prog\Imp\Di\Formulario as DaDi;
 
 /**
- * As POs da empresa (imp005GridDi, src/hardness3/prog/imp/imp005/grid.php:17-288) e os produtos de todas elas
+ * As POs da empresa (imp005GridDi, src/hardness3/prog/imp/imp005/grid.php:17-284) e os produtos de todas elas
  * (imp005GridProdutoDI, grid.php:290-437).
  * Os totais dos itens saem de subconsulta: a PO com item em duas D.I. somava em dobro. As cores da linha viram as
  * colunas Status e Divergência.
@@ -104,7 +104,7 @@ final class Grade implements Parte
             ->coluna('T295_Ordem_Compra', 'Purchase Order', array('estreita' => true))
             ->coluna('T295_Nome_Status', 'Status', array('estreita' => true))
             ->coluna('T295_D024_Id', 'Cód.', array('tipo' => 'numero', 'estreita' => true))
-            ->coluna('D024_Nome_Empresa', 'Exportador')
+            ->coluna('D024_Nome_Empresa', 'Fornecedor')
             ->coluna('T296_Codigo_Produto', 'Código', array('estreita' => true))
             ->coluna('D001_Descricao_Produto', 'Descrição', array('titulo' => true))
             ->coluna('T296_Descricao_Produto', 'Descrição inglês')
@@ -117,7 +117,7 @@ final class Grade implements Parte
             ->coluna('T296_Valor_Preco_Unitario_Nota_Fiscal', 'NFe unit R$', DasCotacoes::valor())
             ->coluna('T296_Valor_Custo_Final_Unitario', 'Custo unit R$', DasCotacoes::valor())
             ->coluna('T296_Peso_Kg_Liquido_Total', 'Peso Kg total', DasCotacoes::total(6))
-            ->filtro('D024_Nome_Empresa', 'Exportador')
+            ->filtro('D024_Nome_Empresa', 'Fornecedor')
             ->filtro('T295_Ordem_Compra', 'Purchase Order')
             ->filtro('D118_Nome', 'Porto')
             ->filtro('T295_Data_Emissao', 'Emissão', 'data')

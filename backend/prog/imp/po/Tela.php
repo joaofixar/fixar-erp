@@ -39,7 +39,7 @@ final class Tela extends Base
         return 'ficha';
     }
 
-    /** A aba Produtos da ficha (imp005TabDiIncluir, tab.php). */
+    /** A aba Produtos da ficha (imp005TabDiIncluir, imp005/tab.php:31). */
     public function filhas(): array
     {
         return array('produtos' => array('rotulo' => 'Produtos', 'tela' => 'imp/poprodutos', 'coluna' => 'T296_T295_Id', 'edicao' => 'aoLado'));
