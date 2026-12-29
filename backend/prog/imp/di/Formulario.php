@@ -17,6 +17,15 @@ final class Formulario implements Parte
     private const MODELOS = array('1' => '1 - Valores do cabeçalho', '2' => '2 - Despesas lançadas');
     private const SIM_NAO = array('S' => 'Sim', 'N' => 'Não');
 
+    // Os mesmos na PO (imp/po).
+    public const TRANSPORTES = array(
+        '1' => 'Marítima', '2' => 'Fluvial', '3' => 'Lacustre', '4' => 'Aérea', '5' => 'Postal', '6' => 'Ferroviária', '7' => 'Rodoviária',
+        '8' => 'Conduto / Rede Transmissão', '9' => 'Meios Próprios', '10' => 'Entrada / Saída ficta', '11' => 'Courier', '12' => 'Handcarry',
+    );
+    public const INTERMEDIOS = array('' => '...', '1' => 'Importação por conta própria', '2' => 'Importação por conta e ordem', '3' => 'Importação por encomenda');
+    public const CONDICOES = array('' => '...', 'NOVO' => 'Novo', 'USADO' => 'Usado');
+    public const ENQUADRAMENTOS = array('' => '...', 'ADMISSÃO TEMPORÁRIA' => 'Admissão temporária', 'NACIONALIZAÇÃO' => 'Nacionalização');
+
     public function definicao(Contexto $contexto): Definicao
     {
         $ufs = 'ORDER BY D018_UF, D018_Estado';
@@ -57,13 +66,8 @@ final class Formulario implements Parte
             ->texto('T075_Orgao_Desembaraco', 'Órgão desembaraço', array('maximo' => 100, 'largura' => 3))
             ->texto('T075_Codigo_Exportador', 'Código exportador', array('maximo' => 60))
             ->texto('T075_Codigo_Fabricante', 'Código do fabricante estrangeiro', array('maximo' => 60))
-            ->escolha('T075_Flag_Transporte_DI', 'Forma de transporte', array(
-                '' => '...', '1' => 'Marítima', '2' => 'Fluvial', '3' => 'Lacustre', '4' => 'Aérea', '5' => 'Postal', '6' => 'Ferroviária', '7' => 'Rodoviária',
-                '8' => 'Conduto / Rede Transmissão', '9' => 'Meios Próprios', '10' => 'Entrada / Saída ficta', '11' => 'Courier', '12' => 'Handcarry',
-            ))
-            ->escolha('T075_Flag_Tipo_Intermedio_DI', 'Forma de importação', array(
-                '' => '...', '1' => 'Importação por conta própria', '2' => 'Importação por conta e ordem', '3' => 'Importação por encomenda',
-            ))
+            ->escolha('T075_Flag_Transporte_DI', 'Forma de transporte', array('' => '...') + self::TRANSPORTES)
+            ->escolha('T075_Flag_Tipo_Intermedio_DI', 'Forma de importação', self::INTERMEDIOS)
             ->cnpj('T075_CNPJ_Importador', 'CNPJ importador')
             ->escolhaDaBase('T075_UF_Importador', 'UF importador', 'D018', 'D018_UF', 'D018_UF', $ufs, true, array('largura' => 2))
             ->texto('T075_Numero_Drawback_Importacao', 'Drawback', array('maximo' => 50))
@@ -71,8 +75,8 @@ final class Formulario implements Parte
             ->texto('T075_Codigo_URF_Despacho', 'URF despacho', array('maximo' => 7, 'largura' => 2))
             ->texto('T075_Codigo_Moeda', 'Código ME', array('maximo' => 3, 'largura' => 2))
             ->texto('T075_Codigo_Incoterms', 'Incoterms', array('maximo' => 4, 'largura' => 2))
-            ->escolha('T075_Condicao_Mercadoria', 'Condição da mercadoria', array('' => '...', 'NOVO' => 'Novo', 'USADO' => 'Usado'))
-            ->escolha('T075_Enquadramento_Material_Usado', 'Enquadramento material', array('' => '...', 'ADMISSÃO TEMPORÁRIA' => 'Admissão temporária', 'NACIONALIZAÇÃO' => 'Nacionalização'))
+            ->escolha('T075_Condicao_Mercadoria', 'Condição da mercadoria', self::CONDICOES)
+            ->escolha('T075_Enquadramento_Material_Usado', 'Enquadramento material', self::ENQUADRAMENTOS)
             ->texto('T075_Operacao_Enquadramento_Material_Usado', 'Operação enquadramento', array('maximo' => 30))
             ->areaDeTexto('T075_Siscoserv_RAS', 'Siscoserv RAS')
             ->areaDeTexto('T075_Siscoserv_RP', 'Siscoserv RP')

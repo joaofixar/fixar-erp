@@ -42,13 +42,14 @@ $fora = array_change_key_case(array_flip(array(
     'T008_Quantidade_Falta_Lancar', 'T014_Quantidade_Falta_Lancar', 'T006_Quantidade_Pedidos',
     'D009_IPI_compra', 'D009_D005_Id', 'D009_IPI', 'D009_Classificacao_Fiscal', 'D009_Preco_Unitario', 'D009_Origem_Preco', 'D009_IPV_ICMS',
     'D145_Quantidade_Regras', 'D009_Ids', 'D006_Id_Info', 'D005_Id_Info', 'D004_Destino',
+    'T293_Status_Pedido', 'T295_Gravar_Totalizacao', 'T296_Gravar_Totalizacao', 'T296_Gravar_Saldo_Disponivel', 'T296_trigger_apos_alteracao',
     'T224_Prazo', 'T224_Forma_Pagamento', 'T224_Valor_ST', 'T225_Valor_ST',
     'T189_T225_Id', 'T224_C007_Id', 'T218_C007_Id', 'T224_Prazos_Entregas',
     // O Hardness lê; a fotografia não tem. Confirmar na produção (ticket 31).
     'T148_T230_Id', 'T149_T230_Id', 'T146_T223_Id', 'T152_T223_Id',
 )), CASE_LOWER);
 
-$pastas = array('ven/crm', 'ven/pdv', 'ven/analiseorcamento', 'ven/analisepedido', 'fin/analisecredito', 'ven/condicoes', 'est/expedicao', 'cad/d024', 'cad/clientes', 'imp/di', 'imp/diprodutos', 'imp/didespesas', 'imp/produtosdadi', 'imp/fornecedoresdadi');
+$pastas = array('ven/crm', 'ven/pdv', 'ven/analiseorcamento', 'ven/analisepedido', 'fin/analisecredito', 'ven/condicoes', 'est/expedicao', 'cad/d024', 'cad/clientes', 'imp/di', 'imp/diprodutos', 'imp/didespesas', 'imp/produtosdadi', 'imp/fornecedoresdadi', 'imp/po', 'imp/poprodutos');
 foreach (glob($raiz . '/backend/prog/est/*', GLOB_ONLYDIR) ?: array() as $pasta) {
     $pastas[] = 'est/' . basename($pasta);
 }
