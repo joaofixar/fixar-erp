@@ -103,7 +103,7 @@ final class Cancelamento
             'Existem títulos a receber baixados.' => "SELECT T002_Id FROM T002 WHERE T002_T007_Id = ? AND T002_Data_Recebimento != '0000-00-00'"
                 . ' AND (T002_Valor_Duplicata > 0 OR T002_Valor_Total > 0) LIMIT 1',
             'Existem títulos que já foram enviados para o banco.' => 'SELECT T002_Id FROM T002 WHERE T002_T007_Id = ? AND T002_T035_Id > 0 LIMIT 1',
-            'Existem títulos a pagar baixados.' => "SELECT T015_Id FROM T015 WHERE T015_T007_Id = ? AND T015_Data_Pagamento != '0000-00-00' LIMIT 1",
+            'Existem títulos a pagar baixados.' => "SELECT T015_Id FROM T015 WHERE T015_T007_Id = ? AND (T015_Data_Pagamento != '0000-00-00' OR T015_Valor_Pago > 0) LIMIT 1",
             'Existem pedidos relacionados a esta nota.' => 'SELECT T006_Id FROM T006 JOIN T008 ON T008_Id = T006_T008_Id LEFT JOIN T005 ON T005_Id = T006_T005_Id'
                 . " WHERE T008_T007_Id = ? AND T005_Flag_Status NOT IN ('8', '5', '4') LIMIT 1",
         );

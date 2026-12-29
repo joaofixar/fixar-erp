@@ -39,7 +39,7 @@ function limparNota(\mysqli $cru): void
     foreach ($notas ? $notas->fetch_all(MYSQLI_ASSOC) : array() as $n) {
         $id = (int) $n['T007_Id'];
         foreach (array('T008A WHERE T008A_T008_Id IN (SELECT T008_Id FROM T008 WHERE T008_T007_Id = %d)', 'T290 WHERE T290_T008_Id IN (SELECT T008_Id FROM T008 WHERE T008_T007_Id = %d)',
-            'T020 WHERE T020_T002_Id IN (SELECT T002_Id FROM T002 WHERE T002_T007_Id = %d)', 'T002 WHERE T002_T007_Id = %d', 'T001 WHERE T001_T007_Id = %d',
+            'T020 WHERE T020_T002_Id IN (SELECT T002_Id FROM T002 WHERE T002_T007_Id = %d)', 'T002 WHERE T002_T007_Id = %d', 'T015 WHERE T015_T007_Id = %d', 'T001 WHERE T001_T007_Id = %d',
             'T008 WHERE T008_T007_Id = %d', 'T118 WHERE T118_T007_Id = %d', 'T007A WHERE T007A_T007_Id = %d', 'T007 WHERE T007_Id = %d') as $alvo) {
             $cru->query('DELETE FROM ' . sprintf($alvo, $id));
         }
@@ -87,12 +87,15 @@ $fixtures = array(
     "INSERT INTO T238 (T238_T005_Id, T238_T006_Id, T238_D004_Id, T238_T066_Id, T238_Quantidade_Separacao) VALUES (990002, 990002, 990002, 990002, 3)",
     "INSERT INTO T090 (T090_T005_Id, T090_Numero_Parcela, T090_Prazos_Dias, T090_Valor_Parcela, T090_D027_Id) VALUES (990002, 1, 30, 157.5, 990002)",
 );
-foreach ($fixtures as $sql) {
-    if ($cru->query($sql) === false) {
-        limparNota($cru);
-        exigir(false, 'fixture: ' . $cru->error . ' | ' . $sql);
+$montar = static function () use ($cru, $fixtures): void {
+    foreach ($fixtures as $sql) {
+        if ($cru->query($sql) === false) {
+            limparNota($cru);
+            exigir(false, 'fixture: ' . $cru->error . ' | ' . $sql);
+        }
     }
-}
+};
+$montar();
 
 $c031 = array('exibirObservacaoPedidonaNF' => 'S', 'exibirObservacaoClienteNF' => 'N', 'precopadraoVendaProduto' => 'liquido',
     'gerarVencTituloReceberFinalSemana' => 'S', 'gerarStContasPagar' => 'N', 'statusInicialPedido' => '1', 'desabilitarSeparacao' => 'N',
@@ -100,6 +103,24 @@ $c031 = array('exibirObservacaoPedidonaNF' => 'S', 'exibirObservacaoClienteNF' =
 $cru->query("SET SESSION sql_mode = 'STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION'");
 $banco = new Mysqli($cru);
 try {
+    // Com ST no pedido e a opção ligada, a nota leva o título a pagar da guia (VEN012.php:3037) além do a receber.
+    $cru->query("UPDATE D006 SET D006_Flag_Substituicao_Tributaria = 'S' WHERE D006_Id = 990002");
+    $cru->query("UPDATE D149 SET D149_Flag_ST = 'S', D149_Valor_VA = 40 WHERE D149_Id = 990002");
+    exigir(ImpostosDosItens::recalcular($banco, 'pedido', '990002', array('precopadraoVendaProduto' => 'liquido')) === null, 'impostos do pedido com ST');
+    $cru->query('UPDATE T090 JOIN T005 ON T005_Id = T090_T005_Id SET T090_Valor_Parcela = T005_Valor_Total WHERE T090_T005_Id = 990002');
+    $comSt = array('gerarStContasPagar' => 'S', 'contaSTContasPagar' => '21', 'grupoSTContasPagar' => '22', 'portadorSTContasPagar' => '', 'centroCustoSTContasPagar' => '23', 'prazoDiasVencimentoGnreST' => '5') + $c031;
+    $r = GeracaoDaNota::gerar($banco, '990002', 990002, 990002, array('contaSTContasPagar' => '') + $comSt);
+    exigir($r['ok'] === false && str_contains($r['motivo'], 'GNRE-ST') && $banco->consultar('SELECT T007_Id FROM T007 WHERE T007_C004_Id = 990002') === array(), 'ST sem a conta nas opções: ' . json_encode($r));
+    $r = GeracaoDaNota::gerar($banco, '990002', 990002, 990002, $comSt);
+    exigir($r['ok'] === true, 'gerou com ST: ' . json_encode($r));
+    $guia = $banco->consultar('SELECT T015_Valor_Saldo AS saldo, T007_Valor_ICMS_Substituicao_Retencao AS st, T015_Numero_Duplicata AS numero, T015_D014_Id AS conta, T015_D073_Id AS centro, T015_D024_Id AS cliente,'
+        . ' DATEDIFF(T015_Data_Vencimento, CURDATE()) AS prazo, (SELECT COUNT(*) FROM T002 WHERE T002_T007_Id = T007_Id) AS receber FROM T015 JOIN T007 ON T007_Id = T015_T007_Id WHERE T015_T007_Id = ?', array($r['nota']));
+    exigir(count($guia) === 1 && (float) $guia[0]['st'] > 0 && array_map('strval', array_values($guia[0])) === array((string) $guia[0]['st'], (string) $guia[0]['st'], $r['numero'], '21', '23', '990002', '5', '1'), 'o título da guia: ' . json_encode($guia));
+    $cru->query("SET SESSION sql_mode = ''");
+    limparNota($cru);
+    $montar();
+    $cru->query("SET SESSION sql_mode = 'STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION'");
+
     // O pedido chega à nota já com os impostos e os totais (fatia 1).
     exigir(ImpostosDosItens::recalcular($banco, 'pedido', '990002', array('precopadraoVendaProduto' => 'liquido')) === null, 'impostos do pedido');
 

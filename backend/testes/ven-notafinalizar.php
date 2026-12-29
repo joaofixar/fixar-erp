@@ -109,7 +109,9 @@ $recusa('gera contas diferente', $banco(antes: $cfops(array('D006_Flag_Gera_Cont
 $recusa('dentro e fora do estado', $banco(antes: $cfops(array('D006_Flag_Estado' => 'F'))), 'dentro e fora do estado');
 $recusa('CFOP inativo', $banco(cfop: array('D006_Flag_Inativo' => 'S')), 'desativad');
 $recusa('CFOP sem conta', $banco(cfop: array('D006_D014_Id' => '0')), 'conta definida');
-$recusa('CFOP que gera contas a pagar', $banco(cfop: array('D006_Flag_Gera_Contas' => 'P')), 'sistema antigo');
+$aPagar = array('D006_Flag_Gera_Contas' => 'P', 'D006_D073_Id' => '9');
+$recusa('CFOP a pagar sem conta', $banco(cfop: array('D006_D014_Id' => '0') + $aPagar), 'conta definida');
+$recusa('CFOP a pagar sem centro de custo', $banco(cfop: array('D006_D073_Id' => null) + $aPagar), 'centro de custo');
 
 // O que o item e a nota precisam ter.
 $recusa('sem itens', $banco(antes: array('AS PrimeiroItem' => array())), 'não possui itens');
@@ -123,7 +125,6 @@ $recusa('complementar sem referencia', $banco(array('T007_Flag_Finalidade_NFe' =
 $aceita('complementar com referencia', $banco(array('T007_Flag_Finalidade_NFe' => '2', 'Referencias' => '1')));
 $recusa('devolucao sem referencia', $banco(array('T007_Flag_Finalidade_NFe' => '4')), 'referenciada');
 $recusa('total zero', $banco(array('T007_Valor_Total' => '0', 'TotalComercial' => '0')), 'maior que zero');
-$recusa('ST em contas a pagar', $banco(array('T007_Valor_ICMS_Substituicao_Retencao' => '3')), 'sistema antigo', array('gerarStContasPagar' => 'S'));
 
 // As parcelas fecham com o total gravado; sem contas a receber, não há título.
 $parcela = static fn (array $muda): array => array('AS ParcelaDaNota' => $muda === array() ? array() : array($muda + array('ParcelaDaNota' => '71', 'T118_Valor_Parcela' => '35.00',
@@ -135,9 +136,33 @@ $recusa('portador de conta inativa', $banco(antes: $parcela(array('D027_D007_Id'
 $sql = $aceita('sem contas', $banco(cfop: array('D006_Flag_Gera_Contas' => 'N'), antes: $parcela(array())));
 exigir(!str_contains($sql, 'INSERT INTO T002'), 'sem contas nao gera titulo: ' . $sql);
 
+// O CFOP a pagar gera a T015 no lugar da T002, e a soma das parcelas também fecha. O SQL roda no dominio-nota-pagar-banco.php.
+$daT015 = array('AS NumeroAPagar' => array(array('NumeroAPagar' => '1', 'T118_Data_Vencimento' => '2027-01-25', 'T118_Valor_Parcela' => '35.00')));
+$sql = $aceita('CFOP a pagar', $banco(cfop: $aPagar, antes: $daT015));
+exigir(substr_count($sql, 'INSERT INTO T015') === 1 && str_contains($sql, "'42A'") && str_contains($sql, "'2027-01-25'") && !str_contains($sql, 'INSERT INTO T002'), 'o titulo a pagar: ' . $sql);
+$recusa('a pagar com parcelas que nao fecham', $banco(array('T007_Flag_Finalidade_NFe' => '2', 'Referencias' => '1'), $aPagar, antes: $parcela(array('T118_Valor_Parcela' => '34.99'))), '34,99');
+$recusa('a pagar sem parcela', $banco(cfop: $aPagar, antes: $parcela(array())), 'contas a pagar e está sem parcela');
+$sql = $aceita('complementar a pagar sem parcela', $banco(array('T007_Flag_Finalidade_NFe' => '2', 'Referencias' => '1'), $aPagar, antes: $parcela(array()) + array('AS NumeroAPagar' => array())));
+exigir(!str_contains($sql, 'INSERT INTO T015'), 'a complementar sem parcela nao gera titulo: ' . $sql);
+
+// O ST a pagar sai com qualquer CFOP, se a empresa o quer; sem conta ou centro de custo nas opções, recusa.
+$comSt = array('T007_Valor_ICMS_Substituicao_Retencao' => '3');
+$opcoes = array('gerarStContasPagar' => 'S', 'contaSTContasPagar' => '21', 'grupoSTContasPagar' => '22', 'portadorSTContasPagar' => '', 'centroCustoSTContasPagar' => '23', 'prazoDiasVencimentoGnreST' => '');
+$sql = $aceita('ST a pagar', $banco($comSt), $opcoes);
+exigir(substr_count($sql, 'INSERT INTO T015') === 1 && str_contains($sql, "'3.00'") && str_contains($sql, 'INSERT INTO T002'), 'o ST soma ao titulo a receber: ' . $sql);
+exigir(!str_contains($aceita('ST com a opcao desligada', $banco($comSt), array('gerarStContasPagar' => 'N') + $opcoes), 'INSERT INTO T015'), 'desligada nao gera');
+exigir(!str_contains($aceita('sem ST', $banco(), $opcoes), 'INSERT INTO T015'), 'sem ST nao gera');
+$recusa('ST sem a conta', $banco($comSt), 'GNRE-ST', array('contaSTContasPagar' => '') + $opcoes);
+$recusa('ST sem o centro de custo', $banco($comSt), 'GNRE-ST', array('centroCustoSTContasPagar' => '0') + $opcoes);
+foreach (array('CFOP' => array($banco(cfop: $aPagar, antes: $daT015), array()), 'ST' => array($banco($comSt), $opcoes)) as $caso => [$quebra, $c031]) {
+    $quebra->recusar = array('INSERT INTO T015');
+    $recusa('a falha no titulo a pagar do ' . $caso, $quebra, 'Não foi possível', $c031);
+}
+
 // A nota refeita apaga o que a finalização anterior gravou; título em remessa segura a nota.
 $sql = $aceita('refeita', $banco(antes: array('AS Desde' => array(array('T001_D009_Id' => '901', 'Desde' => '2026-12-01', 'Entrada' => '0')), 'SELECT D009_Id, IFNULL(D009A_Id' => array(array('D009_Id' => '901', 'D009A_Id' => '1')))));
 exigir(str_contains($sql, "DELETE FROM T001 WHERE T001_T007_Id = '900'") && str_contains($sql, "DELETE FROM T002 WHERE T002_T007_Id = '900'") && str_contains($sql, "WHERE D009_Id = '901'"), 'refaz do zero: ' . $sql);
+$recusa('titulo a pagar ja pago', $banco(antes: array('T015_Valor_Pago > 0' => array(array('T015_Id' => '1')))), 'já pago');
 $recusa('titulo em remessa', $banco(antes: array('T002_T035_Id > 0' => array(array('T002_Id' => '1')))), 'remessa');
 
 // A entrada soma no estoque e atualiza o custo do cadastro.

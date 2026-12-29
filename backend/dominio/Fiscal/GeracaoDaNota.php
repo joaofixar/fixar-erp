@@ -3,6 +3,7 @@
 namespace Fx\Dominio\Fiscal;
 
 use Fx\Dominio\Estoque\Historico;
+use Fx\Dominio\Financeiro\TitulosAPagarDaNota;
 use Fx\Dominio\Financeiro\TitulosDaNota;
 use Fx\Dominio\Vendas\CodigoDoCliente;
 use Fx\Framework\Banco\Conexao;
@@ -19,11 +20,11 @@ use Fx\Framework\Banco\Conexao;
  * recalculados (ImpostosDosItens), o histórico de estoque (T001) por locação separada, o ST de
  * compra consumido (T290); totaliza item e nota pelas rotinas do banco, o frete calculado, as
  * informações adicionais com [CAMPO]/[FORMULA], refaz o saldo do produto (Historico), gera os
- * títulos (TitulosDaNota), grava o último número na C004, o histórico do pedido (T178) e a tarefa
- * do cliente (D085), e trava a nota para edição.
+ * títulos (TitulosDaNota) e o do ST a pagar (TitulosAPagarDaNota), grava o último número na C004, o
+ * histórico do pedido (T178) e a tarefa do cliente (D085), e trava a nota para edição.
  *
  * Fica de fora, recusado com aviso: documento que não é NF, NF-e, NFC-e ou ACP; CFOP de entrada ou
- * que gera contas a pagar; ST em contas a pagar (C031 gerarStContasPagar); estoque da matriz.
+ * que gera contas a pagar; estoque da matriz.
  * Comissão é zero, como no legado (VEN001::calcularComissao e calcularComissaoTotal devolvem zero).
  */
 final class GeracaoDaNota
@@ -38,8 +39,9 @@ final class GeracaoDaNota
     {
         return array('exibirObservacaoClienteNF', 'exibirObservacaoPedidonaNF', 'exibirObservacaoVendedornaNF', 'exibirObservacaoOCnaNF',
             'exibirObservacaoAreaClientenaNF', 'exibirObservacaoContatonaNF', 'exibirTipoFreteNaNF', 'exibirNoDanfeValorTribTransp',
-            'precopadraoVendaProduto', 'ratearFreteVendaNoCusto', 'gerarVencTituloReceberFinalSemana', 'gerarStContasPagar',
-            'permiteTransportarDiferentesUF', 'statusInicialPedido', 'desabilitarSeparacao', 'venderEstoqueMatriz');
+            'precopadraoVendaProduto', 'ratearFreteVendaNoCusto', 'gerarVencTituloReceberFinalSemana',
+            'permiteTransportarDiferentesUF', 'statusInicialPedido', 'desabilitarSeparacao', 'venderEstoqueMatriz',
+            ...TitulosAPagarDaNota::CHAVES_DO_ST);
     }
 
     /**
@@ -71,9 +73,6 @@ final class GeracaoDaNota
         }
         if ((string) $p['D006_Flag_Gera_Contas'] === 'P' || (string) $p['D006_Flag_Estoque'] === 'C') {
             return self::nao('A CFOP deste pedido é de entrada ou gera contas a pagar. Gere a nota pelo sistema antigo.');
-        }
-        if (($c031['gerarStContasPagar'] ?? '') === 'S' && (float) $p['T005_Valor_ICMS_Substituicao_Retencao'] > 0) {
-            return self::nao('A configuração gera o ST em contas a pagar, o que o sistema novo ainda não faz. Gere a nota pelo sistema antigo.');
         }
         if (($c031['statusInicialPedido'] ?? '') === '3' || ($c031['desabilitarSeparacao'] ?? '') === 'S') {
             return self::nao('A configuração sem separação ainda não é atendida pelo sistema novo. Gere a nota pelo sistema antigo.');
@@ -299,12 +298,12 @@ final class GeracaoDaNota
             }
         }
 
+        $totais = $banco->consultar('SELECT T007_Valor_Total, T007_Valor_Total_Produtos + T007_Valor_Mao_Obra AS Base, T007_Valor_ICMS_Substituicao_Retencao AS ST FROM T007 WHERE T007_Id = ?', array($nota));
+        if ($totais === false || !isset($totais[0])) {
+            return self::FALHA;
+        }
+        $contas = (int) $p['T005_D024_Id_Contas'] > 0 ? (string) $p['T005_D024_Id_Contas'] : (string) $p['T005_D024_Id'];
         if ((string) $p['D006_Flag_Gera_Contas'] === 'R') {
-            $totais = $banco->consultar('SELECT T007_Valor_Total, T007_Valor_Total_Produtos + T007_Valor_Mao_Obra AS Base FROM T007 WHERE T007_Id = ?', array($nota));
-            if ($totais === false || !isset($totais[0])) {
-                return self::FALHA;
-            }
-            $contas = (int) $p['T005_D024_Id_Contas'] > 0 ? (string) $p['T005_D024_Id_Contas'] : (string) $p['T005_D024_Id'];
             $erro = TitulosDaNota::gerar($banco, $pedido, array(
                 'T007_Id' => $nota, 'Numero' => $numeracao['numero'], 'C004_Id' => (string) $empresa, 'D024_Id' => $contas,
                 'D021_Id' => $p['T005_D021_Id'], 'D014_Id' => $p['D006_D014_Id'], 'D032_Id' => $p['D014_D032_Id'], 'D062_Id' => $p['D024_D062_Id'],
@@ -317,6 +316,13 @@ final class GeracaoDaNota
             if ($erro !== null) {
                 return $erro;
             }
+        }
+        $erro = TitulosAPagarDaNota::doSt($banco, $c031, array(
+            'T007_Id' => $nota, 'Numero' => $numeracao['numero'], 'C004_Id' => (string) $empresa, 'D024_Id' => $contas,
+            'Nome_Cliente' => (string) $p['D024_Nome_Empresa'], 'Data_Emissao' => (string) $p['T005_Data_Emissao'], 'ST' => (float) $totais[0]['ST'],
+        ));
+        if ($erro !== null) {
+            return $erro;
         }
 
         $tipo = (int) $p['T005_Flag_ACP'] === 3 ? 'ACP' : ((int) $p['T005_Flag_ACP'] === 6 ? 'NF-e' : ((int) $p['T005_Flag_ACP'] === 8 ? 'NFC-e' : 'nota fiscal'));

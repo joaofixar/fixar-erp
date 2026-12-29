@@ -23,6 +23,8 @@ final class EstornoDaFinalizacao
             // O Hardness apagaria o recebimento junto; o cancelamento da nota já o recusa.
             'A nota tem título já recebido.' => "SELECT T002_Id AS Recebido FROM T002 LEFT JOIN D027 ON D027_Id = T002_D027_Id WHERE T002_T007_Id = ? AND T002_Data_Recebimento != '0000-00-00'"
                 . " AND IFNULL(D027_Flag_Baixa_Automatica, 'N') <> 'S' LIMIT 1",
+            // O reparcelado também tem data de pagamento. A trava segura a baixa que chegar no meio.
+            'A nota tem título a pagar já pago ou reparcelado.' => "SELECT T015_Id FROM T015 WHERE T015_T007_Id = ? AND (T015_Data_Pagamento != '0000-00-00' OR T015_Valor_Pago > 0) LIMIT 1 FOR UPDATE",
         ) as $motivo => $sql) {
             $achou = $banco->consultar($sql, array($nota));
             if ($achou !== array()) {

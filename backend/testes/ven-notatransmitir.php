@@ -140,6 +140,7 @@ foreach (array(
 [, $r, $falso] = $comando('habilitar', $banco(array('T007_TX_Timestamp_Envio_Sefaz' => '2026-01-01 08:00:00') + $agora));
 exigir(str_contains($gravado('habilitar a parada na fila', $r, $falso), 'DELETE FROM `global`.`Q001`'), 'a nota reaberta sai da fila');
 $recusa('habilitar', 'titulo recebido', $banco(antes: array('AS Recebido' => array(array('Recebido' => '1')))), 'recebido');
+$recusa('habilitar', 'titulo a pagar pago', $banco(antes: array('T015_Valor_Pago > 0' => array(array('T015_Id' => '1')))), 'já pago');
 $recusa('habilitar', 'com devolucao', $banco(antes: array('AS Ligada' => array(array('T007_Numero_Nota_Fiscal' => '43')))), '43');
 
 // O ST da devolução volta ao que era quando foi esta nota que o moveu; senão, recusa.
