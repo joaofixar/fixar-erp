@@ -24,6 +24,7 @@ $base = static function (array $antes = array()): BancoFalso {
         ->quando("SELECT T295_Id FROM T295 WHERE T295_Id = '51'", array())
         ->quando("WHERE T296_Id = '62' AND T295_C004_Id", array())
         ->quando('FROM C007', array(array('fx_valor' => '7', 'fx_texto' => 'ANA', 'C007_Id' => '7', 'C007_Primeiro_Nome' => 'ANA')))
+        ->quando("'fx_po_situacao'", array(array('T295_Flag_Status' => '4', 'T295_Valor_Total' => '1250.50', 'T295_Liberou_Alcada_Valor_Total' => '1250.50', 'DIs' => '1')))
         ->quando("'fx_po_cabecalho'", array(array('T295_Ordem_Compra' => 'PO-1', 'T295_Flag_Status' => '4', 'T295_Nome_Status' => 'Saldo 40.00%', 'T295_Valor_Total' => '1250.5', 'T295_Liberou_Alcada_Observacao_Nao_Liberado' => 'ANTIGO',
             'D024_Nome_Empresa' => 'ACME', 'D030_Nome_Pais' => 'CHINA', 'D044_Simbolo' => 'US$', 'Itens' => '2', 'Peso' => '10', 'Saldo' => '40', 'Divergencia' => 'S')))
         ->quando("'fx_di_produto'", array(array('D001_Id' => '100', 'D001_Codigo_Produto' => 'P10', 'D001_Descricao_Produto' => 'PARAFUSO', 'D001_Descricao_Ingles' => 'BOLT', 'D001_Peso_Unitario_Kg' => '0.01234', 'D001_D037_Id' => '1',

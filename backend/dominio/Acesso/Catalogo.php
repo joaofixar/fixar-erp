@@ -33,10 +33,14 @@ final class Catalogo
     public const PROPRIAS = array(
         Visibilidade::SEM_LIMITE => array('Aprovar orçamento e pedido de qualquer alçada', 'Vendas'),
         self::COMPRAS_SEM_LIMITE => array('Aprovar ordem de compra de qualquer valor', 'Compras'),
+        self::PO_SEM_LIMITE => array('Aprovar Purchase Order de qualquer valor', 'Comex'),
     );
 
     /** Aprova OC acima dos limites da pessoa (est/ordemanalise/Alcada.php). */
     public const COMPRAS_SEM_LIMITE = 'compras.oc.sem_limite';
+
+    /** Aprova PO acima dos limites da pessoa (imp/poanalise/Alcada.php). */
+    public const PO_SEM_LIMITE = 'comex.po.sem_limite';
 
     /**
      * A chave de uma C029: a nomeada que aponta para ela, senão "legado.N".

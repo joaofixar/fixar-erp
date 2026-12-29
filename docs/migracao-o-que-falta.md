@@ -1,6 +1,6 @@
 # O que falta para sair do Hardness
 
-Levantado em 17/12/2026 e atualizado em 23/12/2026, sobre a `master` (`ffb92131`). A conta é o menu vivo, `backend/menu/entradas.php`. Ela conta entradas, não esforço: PDV e Importação pesam mais que um cadastro.
+Levantado em 17/12/2026 e atualizado em 29/12/2026, sobre a `master` (`ffb92131`). A conta é o menu vivo, `backend/menu/entradas.php`. Ela conta entradas, não esforço: PDV e Importação pesam mais que um cadastro.
 
 | Grupo | Framework | Hardness | Só do usuário 63 (Hardness) |
 |---|---|---|---|
@@ -9,14 +9,14 @@ Levantado em 17/12/2026 e atualizado em 23/12/2026, sobre a `master` (`ffb92131`
 | Estoque | 8 | 1 | 0 |
 | Financeiro | 9 | 0 | 0 |
 | Fiscal | 12 | 6 | 0 |
-| Comex | 0 | 2 | 0 |
+| Comex | 1 | 1 | 0 |
 | Contábil | 0 | 1 | 0 |
 | Gerencial | 1 | 2 | 2 |
 | Outros | 1 | 5 | 10 |
 | Configuração | 11 | 3 | 4 |
-| **Total (101)** | **60** | **25** | **16** |
+| **Total (101)** | **61** | **24** | **16** |
 
-São 60 de 101 entradas (59%). Sem as 16 do usuário 63 e as 9 fora do uso da Fixar, são 60 de 76 (79%), e faltam 16. Notas Fiscais conta dos dois lados, porque a nova e a antiga estão no menu.
+São 61 de 101 entradas (60%). Sem as 16 do usuário 63 e as 9 fora do uso da Fixar, são 61 de 76 (80%), e faltam 15. Notas Fiscais conta dos dois lados, porque a nova e a antiga estão no menu.
 
 O mapa `docs/mapa-telas-front.md` é de 09/12/2026 e está atrás deste arquivo. Os tickets em `.scratch/` ficam fora do git: este relatório é o que viaja para outra máquina.
 
@@ -33,7 +33,7 @@ No merge, o menu de Estoque ficou o desta branch (Estoque, Expedição, Notas Re
 
 ## Para a substituição acabar
 
-Nas telas, duas coisas ainda prendem o Hardness, além das 41 entradas do menu:
+Nas telas, duas coisas ainda prendem o Hardness, além das 40 entradas do menu:
 
 1. A página logada ainda é a dele. `frontend/src/shell/legado.ts` é a ponte: empresa, usuário e cada tela antiga abrem por ali. O arquivo sai quando a última tela migrar (ADR 0034).
 2. O acesso próprio já existe, mas login, menu e permissão continuam lendo o legado até `acessos.php virar` (ADR 0061).
@@ -42,18 +42,19 @@ Fora das telas, rotinas agendadas, REST API, webhooks, MCP, integrações e cole
 
 Dentro de telas que já migraram, um buraco combinado: a Conferência Cega não abre o faturamento do pedido.
 
-## Menu que já é framework (60)
+## Menu que já é framework (61)
 
 - **Cadastros:** Clientes, Fornecedores, Transportadoras, Representantes, Agenda, Produtos, Bancos/Caixas, Centro de Custos, Funcionários, Plano de Contas, Grupos, Certificados.
 - **Vendas:** Orçamentos, Pedidos, Notas Fiscais (nova; a antiga continua ao lado), Análise de Orçamento, Análise de Pedido, Nota de Devolução (em 23/12: `ven/devolucaoemitidas`, com a origem recebidas na segunda aba; as mesmas duas telas do RMA).
 - **Estoque:** S.R.M., Estoque, Expedição (nova), Notas Fiscais Recebidas, Conhecimentos, RMA, Análise de Ordem de compra, Conferência Cega.
 - **Financeiro:** Contas a Receber (nova), Contas a Pagar (nova), Boletos (nova), Caixa e Bancos (nova), Análise de Crédito, Limite de Crédito (nova), Créditos Troca, Projeção Orçamentária, Serasa - Relato (remessa normal e conciliação).
 - **Fiscal:** CFOP, NCM (regras da empresa e cadastro), ICMS, NCM por Grupo, Simples Nacional, Simulador fiscal, Países, Outros, as quatro exportações de XML (XNF, XNE, XCR, XCE).
+- **Comex:** Análise PO (em 29/12: `imp/poanalise`, com a aprovação pelo limite de PO de cada pessoa).
 - **Gerencial:** Relatórios (em 22/12: `rel/relatorios`, com o catálogo na lista própria e uma aba por relatório, 11 telas no lugar dos 21 do Hardness).
 - **Outros:** Auditoria.
 - **Configuração:** Usuários/Perfis, Empresas (em 21/12: lista, inativas, ficha, certificado digital, inclusão pela conta 63, rodapé, logos, a seção MDF-e e os avisos), Produtos, Condições de pagamento, Financeiro, Nota Fiscal, Periféricos, Comercial (em 21/12: `cad/comercialconfig`, com os Canais Prospecção Cliente na lista própria e uma aba por cadastro: Motivos Cancelamento, Tipos de Transporte, Moedas, Variáveis IPV, Tipo agenda, Status RMA e Tipo RMA; Pedidos Periódicos, Usuários B2B e Status Ordem Compra ficaram fora), MDF-e (em 21/12: `fis/mdfeconfig`, com os Veículos na lista própria e as abas Lacres e Seguradoras; a ficha da seguradora leva as apólices, e a da apólice as averbações), Comex (em 21/12: `cad/comexconfig`, com os Portos na lista própria e as abas Despachantes, Checklist de processos, Pacotes de despesas, com os valores na ficha, e Despesas), P.C.P. (em 22/12: `cad/pcpconfig`, com as Máquinas na lista própria e a aba Funções).
 
-## Menu que ainda é Hardness (41)
+## Menu que ainda é Hardness (40)
 
 Com back-end adiantado (6):
 
@@ -63,11 +64,11 @@ Com back-end adiantado (6):
 - **Cidades (CID):** o back-end está em `fis/cidades` (cidades e bairros). A troca do menu está na branch `feat/cidades-no-menu` (só local em 22/12, sem push), fora da `master`, e deixa de fora a aba CEP (`global.W004`), que fica em outro banco.
 - **Opções (OPC):** o back-end está em `cad/opcoes`, com todas as seções menos Integração, que fica fora: a Fixar não usa nenhuma, e as chaves continuam na C031, sem tela. Falta o desenho livre `frontend/src/desktop/livres/cad/opcoes.tsx`.
 
-Sem substituta pronta (10):
+Sem substituta pronta (9):
 
 - **Vendas:** C.R.M. antigo (CRM), Emails (EML), PDV. O PDV depende da NFC-e (modelo 65), que o framework ainda não emite.
 - **Fiscal:** Exportação EBS (EBS).
-- **Comex:** Importação (IMP), Análise PO (APO). Prontos o cálculo do custo da D.I. (`Fx\Dominio\Comex\CustoDaImportacao`, ADR 0073), a tela da D.I., com lista, ficha, itens, despesas e Calcular (`imp/di`), e a da PO, com lista, ficha e itens (`imp/po`); faltam a análise, as despesas, o cálculo e o PDF da PO, gerar a D.I., nota, estoque, arquivos, Quotation e Compras internacionais, e o menu segue no Hardness.
+- **Comex:** Importação (IMP). Prontos o cálculo do custo da D.I. (`Fx\Dominio\Comex\CustoDaImportacao`, ADR 0073), a tela da D.I., com lista, ficha, itens, despesas e Calcular (`imp/di`), e a da PO, com lista, ficha, itens, envio para análise e cancelamento (`imp/po`); faltam as despesas, o cálculo e o PDF da PO, gerar a D.I., nota, estoque, arquivos, Quotation e Compras internacionais, e o menu segue no Hardness.
 - **Gerencial:** BI Dashboards (BID), API. As duas esperam o levantamento de uso na produção.
 - **Configuração:** BI (CBI), Suporte Técnico (SUP).
 
@@ -100,6 +101,6 @@ O que as telas ainda mandam fazer no Hardness:
 ## Por onde continuar
 
 1. Fechar o que está adiantado: Cidades, Opções, os dois SPED, NFL e o que falta em Notas Fiscais.
-2. Importação e Análise PO, e o PDV com a NFC-e.
+2. Importação, e o PDV com a NFC-e.
 3. Fechar as quatro escritas do S.R.M. que ainda voltam ao Hardness.
 4. Com a última tela fora, remover `legado.ts` e fazer a virada do acesso.

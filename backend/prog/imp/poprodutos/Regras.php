@@ -8,6 +8,7 @@ use Fx\Framework\Pedido;
 use Fx\Framework\Tela\Regras as Base;
 use Fx\Prog\Imp\Di\Regras as DaDi;
 use Fx\Prog\Imp\Po\Regras as DaPo;
+use Fx\Prog\Imp\Po\Status;
 
 /**
  * O item da PO: a carga do produto (atualizarCamposProdutos, form_func-ajax.php:16-66), a trava do repetido
@@ -145,25 +146,16 @@ final class Regras extends Base
     }
 
     /**
-     * O total da PO (T295_Gravar_Totalizacao.sql), que a aprovação confere, e o status da que já foi aprovada: com o saldo
-     * todo recebido ou encerrado, finaliza (alteraStatusPO, IMP005.php:3176-3208; no Hardness, só na próxima D.I.).
-     * Desfazer o encerramento devolve o status de antes, se o total ainda é o aprovado: a finalizada não reabre com
-     * valor que ninguém aprovou. O status decide se a PO conta como OC, por isso ela é refeita no fim.
+     * O total da PO (T295_Gravar_Totalizacao.sql), que a aprovação confere, e o status da que já foi aprovada.
      *
      * @return list<string>
      */
     private static function daPo(string $po): array
     {
-        $dela = ' WHERE T295_Id = ' . $po;
         return array(
             'UPDATE T295 SET T295_Valor_Total = (SELECT IFNULL(SUM(T296_Valor_Total_Custo), 0) FROM T296 WHERE T296_T295_Id = T295_Id),'
-            . ' T295_Valor_VMLE = (SELECT IFNULL(SUM(T296_Valor_Total_Custo), 0) FROM T296 WHERE T296_T295_Id = T295_Id)' . $dela,
-            "UPDATE T295 SET T295_Flag_Status = IF((SELECT SUM(T296_Quantidade_Saldo) FROM T296 WHERE T296_T295_Id = T295_Id AND T296_Flag_Finalizar_Compra != 'S') > 0,"
-            . ' IF(T295_Flag_Status = 5 AND T295_Valor_Total = T295_Liberou_Alcada_Valor_Total, IF(EXISTS (SELECT 1 FROM T055 JOIN T296 ON T296_Id = T055_T296_Id WHERE T296_T295_Id = T295_Id), 4, 3), T295_Flag_Status), 5)'
-            . $dela . ' AND T295_Flag_Status IN (3, 4, 5) AND EXISTS (SELECT 1 FROM T296 WHERE T296_T295_Id = T295_Id)',
-            // Em outro UPDATE: no mesmo, o MariaDB calcula o nome com o status antigo.
-            'UPDATE T295 SET T295_Nome_Status = T295_Status_Pedido(T295_Flag_Status, T295_Id)' . $dela . ' AND T295_Flag_Status IN (3, 4, 5)',
-            DaDi::refazerOc('SELECT T296_D009_Id FROM T296 WHERE T296_T295_Id = ' . $po),
+            . ' T295_Valor_VMLE = (SELECT IFNULL(SUM(T296_Valor_Total_Custo), 0) FROM T296 WHERE T296_T295_Id = T295_Id) WHERE T295_Id = ' . $po,
+            ...Status::refazer($po),
         );
     }
 

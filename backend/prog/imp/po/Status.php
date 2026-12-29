@@ -1,0 +1,136 @@
+<?php
+
+namespace Fx\Prog\Imp\Po;
+
+use Closure;
+use Fx\Framework\Contexto;
+use Fx\Prog\Imp\Di\Regras as DaDi;
+use Fx\Prog\Imp\Poanalise\Alcada;
+
+/**
+ * O status da PO (T295_Status_Pedido.sql): 0 pendente, 1 análise, 2 negada, 3 aprovada, 4 saldo parcial, 5 finalizada e
+ * 6 cancelada. Aprovar e negar são da imp/poanalise.
+ */
+final class Status
+{
+    public const FORA_DO_ENVIO = 'Só a PO pendente ou negada, ou a aprovada que mudou de valor, vai para análise.';
+    public const FORA_DO_CANCELAMENTO = 'A Purchase Order só pode ser cancelada se estiver com status Pendente ou Negado!';
+    public const COM_DI = 'A Purchase Order já tem Declaração de Importação e não se cancela.';
+    public const FALHA = 'Não foi possível gravar a PO. Tente de novo.';
+
+    /** @return list<array<string, mixed>> os comandos que o status aceita */
+    public static function daFicha(Contexto $contexto, string $po): array
+    {
+        $atual = self::ler($contexto, $po);
+        $comandos = array();
+        if ($atual !== null && self::aceitaEnvio($atual)) {
+            $comandos[] = array('nome' => 'enviar', 'rotulo' => 'Enviar para análise');
+        }
+        if ($atual !== null && self::recusaCancelar($atual) === null) {
+            $comandos[] = array('nome' => 'cancelar', 'rotulo' => 'Cancelar PO', 'perigo' => true);
+        }
+        return $comandos;
+    }
+
+    /** imp005enviarParaAnalise (IMP005.php:2725), já com a alçada, que o Hardness calcula ao abrir a janela da análise (outro.php:440). */
+    public static function enviar(Contexto $contexto, string $po): array
+    {
+        return self::naTransacao($contexto, $po, static function (array $atual) use ($contexto, $po): string|array|false {
+            if (!self::aceitaEnvio($atual)) {
+                return self::FORA_DO_ENVIO;
+            }
+            $calculo = Alcada::calcular($contexto, $po);
+            return $calculo !== null && Alcada::gravar($contexto, $po, $calculo)
+                ? array(self::mudar($po, 1, ", T295_Flag_Status_Liberacao = '1'"), self::oc($po)) : false;
+        });
+    }
+
+    /** cancelarPO (IMP005.php:28-56). Aqui, a negada que já tinha D.I. não se cancela: é compra em andamento. */
+    public static function cancelar(Contexto $contexto, string $po): array
+    {
+        return self::naTransacao($contexto, $po, static fn (array $atual): string|array => self::recusaCancelar($atual) ?? array(self::mudar($po, 6, ", T295_Flag_Cancelado = 'S'")));
+    }
+
+    /**
+     * O status da PO aprovada depois de mudar item, saldo ou total. Com outro valor, volta para análise e perde a
+     * aprovação (no Hardness, só na ação seguinte: imp005VerificaAlcada, IMP005.php:2744). Com o mesmo valor, o saldo todo
+     * recebido ou encerrado finaliza (alteraStatusPO, IMP005.php:3176-3208), e o que sobrou é saldo parcial se já houve D.I.
+     *
+     * @param string $po o id ou um SELECT dele, entre parênteses
+     * @return list<string>
+     */
+    public static function refazer(string $po): array
+    {
+        $dela = ' WHERE T295_Id = ' . $po;
+        return array(
+            'UPDATE T295 SET T295_Flag_Status = IF(NOT (T295_Valor_Total <=> T295_Liberou_Alcada_Valor_Total), 1,'
+            . ' IF(EXISTS (SELECT 1 FROM T296 WHERE T296_T295_Id = T295_Id) AND IFNULL(' . Grade::SALDO . ', 0) <= 0, 5,'
+            . ' IF(EXISTS (SELECT 1 FROM T055 JOIN T296 ON T296_Id = T055_T296_Id WHERE T296_T295_Id = T295_Id), 4, 3)))' . $dela . ' AND T295_Flag_Status IN (3, 4, 5)',
+            "UPDATE T295 SET T295_Flag_Status_Liberacao = '1', T295_Flag_Alcada = ''" . $dela . " AND T295_Flag_Status = 1 AND NOT (T295_Flag_Status_Liberacao <=> '1')",
+            // Em outro UPDATE: no mesmo, o MariaDB calcula o nome com o status antigo.
+            'UPDATE T295 SET T295_Nome_Status = T295_Status_Pedido(T295_Flag_Status, T295_Id)' . $dela,
+            self::oc($po),
+        );
+    }
+
+    /** $colunas: o que mais muda, já com a vírgula na frente. */
+    public static function mudar(string $po, int $status, string $colunas = ''): string
+    {
+        return 'UPDATE T295 SET T295_Flag_Status = ' . $status . ', T295_Nome_Status = T295_Status_Pedido(' . $status . ', T295_Id)' . $colunas . ' WHERE T295_Id = ' . (int) $po;
+    }
+
+    /**
+     * Trava a PO, pergunta a $decide e grava. $decide recebe a PO e devolve o SQL, o texto da recusa ou false (falhou).
+     *
+     * @param Closure(array<string, mixed>): (string|list<string>|false) $decide
+     */
+    public static function naTransacao(Contexto $contexto, string $po, Closure $decide): array
+    {
+        $banco = $contexto->banco;
+        if ($banco === null || !$banco->iniciar()) {
+            return array('ok' => false, 'geral' => self::FALHA);
+        }
+        $atual = self::ler($contexto, $po, ' FOR UPDATE');
+        $sql = $atual === null ? false : $decide($atual);
+        $gravou = is_array($sql);
+        foreach ($gravou ? $sql : array() as $passo) {
+            $gravou = $gravou && $banco->executar($passo) !== false;
+        }
+        if (!$gravou || !$banco->confirmar()) {
+            $banco->desfazer();
+            return array('ok' => false, 'geral' => is_string($sql) ? $sql : self::FALHA);
+        }
+        return array('ok' => true, 'chave' => $po);
+    }
+
+    /** Só a PO em 3 ou 4 conta como OC do produto (D009_Quantidade_OC_3.sql:49). */
+    private static function oc(string $po): string
+    {
+        return DaDi::refazerOc('SELECT T296_D009_Id FROM T296 WHERE T296_T295_Id = ' . $po);
+    }
+
+    /** @return array<string, mixed>|null */
+    private static function ler(Contexto $contexto, string $po, string $trava = ''): ?array
+    {
+        $linhas = $contexto->banco?->consultar("SELECT 'fx_po_situacao' AS fx_origem, IFNULL(T295_Flag_Status, 0) AS T295_Flag_Status, T295_Valor_Total, T295_Liberou_Alcada_Valor_Total,"
+            . ' (SELECT COUNT(*) FROM T055 JOIN T296 ON T296_Id = T055_T296_Id WHERE T296_T295_Id = T295_Id) AS DIs FROM T295 WHERE T295_Id = ? AND T295_C004_Id = ?' . $trava, array($po, $contexto->empresa));
+        return is_array($linhas) ? ($linhas[0] ?? null) : null;
+    }
+
+    /** @param array<string, mixed> $atual */
+    private static function aceitaEnvio(array $atual): bool
+    {
+        $status = (int) $atual['T295_Flag_Status'];
+        return $status === 0 || $status === 2
+            || (($status === 3 || $status === 4) && (string) $atual['T295_Valor_Total'] !== (string) $atual['T295_Liberou_Alcada_Valor_Total']);
+    }
+
+    /** @param array<string, mixed> $atual */
+    private static function recusaCancelar(array $atual): ?string
+    {
+        if (!in_array((int) $atual['T295_Flag_Status'], array(0, 2), true)) {
+            return self::FORA_DO_CANCELAMENTO;
+        }
+        return (int) $atual['DIs'] > 0 ? self::COM_DI : null;
+    }
+}

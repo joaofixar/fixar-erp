@@ -117,14 +117,14 @@ final class Regras extends Base
 
     /**
      * O que os itens tomaram volta ao saldo da PO, antes de apagá-los (T055_Gravar_Saldo_Disponivel.sql:12-17), e a PO
-     * com saldo volta ao status 4 (alteraStatusPO, IMP005.php:3176-3208).
+     * com saldo volta ao status 4 (alteraStatusPO, IMP005.php:3176-3208). A que voltou para análise continua nela.
      *
      * @return list<string>
      */
     public static function devolverAPo(string $coluna, string $id): array
     {
         $itens = $coluna . ' = ' . (int) $id;
-        $daPo = ' WHERE T295_Id IN (SELECT T296_T295_Id FROM T296 JOIN T055 ON T055_T296_Id = T296_Id WHERE ' . $itens . ')';
+        $daPo = ' WHERE T295_Id IN (SELECT T296_T295_Id FROM T296 JOIN T055 ON T055_T296_Id = T296_Id WHERE ' . $itens . ') AND T295_Flag_Status IN (3, 4, 5)';
         return array(
             'UPDATE T296 SET T296_Quantidade_Saldo = GREATEST(T296_Quantidade - (SELECT IFNULL(SUM(T055_Quantidade), 0) FROM T055 WHERE T055_T296_Id = T296_Id AND NOT (' . $itens . ')), 0)'
             . ' WHERE T296_Id IN (SELECT T055_T296_Id FROM T055 WHERE ' . $itens . ')',

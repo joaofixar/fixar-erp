@@ -8,8 +8,8 @@ use Fx\Framework\Tela\Base;
 
 /**
  * Purchase Order (imp005 do Hardness, src/hardness3/prog/imp/imp005): a lista, os produtos de todas as POs e a ficha
- * com os itens. Enviar para análise, aprovar e cancelar são do ticket 03 do Comex; gerar a D.I., do 06; despesas,
- * cálculo do custo e PDF, do 14. O menu passa para cá no 13.
+ * com os itens, que se envia para análise e se cancela (Status). Aprovar é da imp/poanalise. Gerar a D.I. é do ticket 06
+ * do Comex; despesas, cálculo do custo e PDF, do 14. O menu passa para cá no 13.
  */
 final class Tela extends Base
 {
@@ -53,6 +53,23 @@ final class Tela extends Base
     public function gradeDaAba(string $nome, Contexto $contexto): ?Definicao
     {
         return $nome === 'produtos' ? Grade::produtos($contexto) : null;
+    }
+
+    public function comandos(Contexto $contexto, ?string $acaoId): array
+    {
+        return $acaoId === null ? array() : Status::daFicha($contexto, $acaoId);
+    }
+
+    public function comando(string $nome, Contexto $contexto, array $dados): ?array
+    {
+        $id = (string) ($dados['chave'] ?? '');
+        if (!in_array($nome, array('enviar', 'cancelar'), true)) {
+            return null;
+        }
+        if (!$this->regras()->pertence($contexto, $id)) {
+            return array('ok' => false, 'geral' => Regras::SEM_PO);
+        }
+        return $nome === 'enviar' ? Status::enviar($contexto, $id) : Status::cancelar($contexto, $id);
     }
 
     /** O fornecedor, o total, o saldo e o status, com o motivo da PO negada. */
