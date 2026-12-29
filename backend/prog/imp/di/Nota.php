@@ -55,7 +55,8 @@ final class Nota
         if (!$confirmado) {
             $lido = self::conferir($contexto, $banco, $di);
             return is_string($lido) ? array('ok' => false, 'geral' => $lido)
-                : array('ok' => false, 'confirmar' => 'Gerar a nota de entrada da D.I. ' . $lido['di']['T075_Numero_DI'] . ' com ' . count($lido['itens']) . (count($lido['itens']) === 1 ? ' item?' : ' itens?'));
+                : array('ok' => false, 'confirmar' => 'Gerar a nota de entrada da D.I. ' . $lido['di']['T075_Numero_DI'] . ' com ' . count($lido['itens']) . (count($lido['itens']) === 1 ? ' item?' : ' itens?')
+                    . (!Locacao::semData($lido['di']['T075_Data_Estoque']) && (string) $lido['cadastros']['D006_Flag_Estoque'] === 'C' ? ' Atenção: a D.I. já deu entrada no estoque e a CFOP também credita. Ao finalizar a nota, a quantidade entra de novo.' : ''));
         }
         if (!$banco->iniciar()) {
             return array('ok' => false, 'geral' => self::FALHA);
@@ -105,7 +106,7 @@ final class Nota
             array($di)
         );
         $itens = $banco->consultar(
-            "SELECT 'fx_di_nota_itens' AS fx_origem, T055.*, T055A_Data_Validade, D009_C004_Id, D001A_Flag_Validade, D037_Unidade, D005.*, T066_D004_Id, T066_Quantidade_Estoque, T066A_Data_Validade"
+            "SELECT 'fx_di_nota_itens' AS fx_origem, T055.*, T055A_Data_Validade, D009_C004_Id, D001A_Flag_Validade, D037_Unidade, D005.*, T066_D004_Id, T066_D009_Id, T066_Quantidade_Estoque, T066A_Data_Validade"
             . ' FROM T055 LEFT JOIN T055A ON T055A_T055_Id = T055_Id LEFT JOIN D009 ON D009_Id = T055_D009_Id LEFT JOIN D049 ON D049_Id = D009_D049_Id'
             . ' LEFT JOIN D001A ON D001A_D001_Id = D049_D001_Id LEFT JOIN D037 ON D037_Id = T055_D037_Id LEFT JOIN D005 ON D005_Id = T055_D005_Id'
             . ' LEFT JOIN T066 ON T066_Id = T055_T066_Id LEFT JOIN T066A ON T066A_T066_Id = T066_Id WHERE T055_T075_Id = ? GROUP BY T055_Id ORDER BY T055_Id',
@@ -122,18 +123,7 @@ final class Nota
         }
         $credita = (string) $cadastros[0]['D006_Flag_Estoque'] === 'C';
         $falta = array_merge(self::faltaNaDi($linhas[0], $cadastros[0]), ...array_map(static fn (array $item): array => self::faltaNoItem($item, $contexto->empresa, $credita), $itens));
-        // A locação guarda uma validade só.
-        $validades = array();
-        foreach ($credita ? $itens : array() as $item) {
-            if ((int) $item['T055_T066_Id'] > 0 && !self::semData($item['T055A_Data_Validade'])) {
-                $validades[$item['T055_T066_Id']][(string) $item['T055A_Data_Validade']] = $item['T055_Codigo_Produto'];
-            }
-        }
-        foreach ($validades as $porData) {
-            if (count($porData) > 1) {
-                $falta[] = 'Itens ' . implode(' e ', $porData) . ': a mesma locação com validades diferentes.';
-            }
-        }
+        array_push($falta, ...($credita ? Locacao::repetidas($itens) : array()));
         if (!Calculo::emDia($contexto, $di)) {
             $falta[] = 'O cálculo está pendente: use Calcular.';
         }
@@ -147,7 +137,7 @@ final class Nota
         $cfop = (int) $di['T075_D006_Id'] > 0;
         $campos = array_keys(array_filter(array(
             'número da D.I.' => trim((string) $di['T075_Numero_DI']) === '',
-            'data de emissão' => self::semData($di['T075_Data_Emissao_DI']),
+            'data de emissão' => Locacao::semData($di['T075_Data_Emissao_DI']),
             'fornecedor' => (int) $di['T075_D024_Id'] <= 0,
             'forma de transporte' => trim((string) $di['T075_Flag_Transporte_DI']) === '',
             'forma de importação' => trim((string) $di['T075_Flag_Tipo_Intermedio_DI']) === '',
@@ -162,23 +152,13 @@ final class Nota
         return array(...($campos === array() ? array() : array('Preencha: ' . implode(', ', $campos) . '.')), ...($sentido === null ? array() : array($sentido)));
     }
 
-    /** O item sem produto, e a locação e a validade de quem credita o estoque (IMP003.php:606-660). @return list<string> */
+    /** @return list<string> */
     private static function faltaNoItem(array $item, int $empresa, bool $credita): array
     {
-        $qual = 'Item ' . (trim((string) $item['T055_Codigo_Produto']) ?: $item['T055_Descricao_Produto']) . ': ';
-        $semProduto = (int) $item['T055_D009_Id'] <= 0 || (int) $item['D009_C004_Id'] <= 0;
-        $semValidade = self::semData($item['T055A_Data_Validade']);
-        $falta = array_keys(array_filter(array(
-            'sem produto associado.' => $semProduto,
+        return array_merge(Locacao::falta($item, $empresa, $credita), Locacao::doItem($item, array(
             'sem NCM.' => (int) $item['T055_D005_Id'] <= 0,
             'sem unidade.' => (int) $item['T055_D037_Id'] <= 0,
-            'o produto é de outra empresa.' => !$semProduto && (int) $item['D009_C004_Id'] !== $empresa,
-            'sem locação, e a CFOP credita o estoque.' => $credita && ((int) $item['T055_T066_Id'] <= 0 || (int) $item['T066_D004_Id'] <= 0),
-            'sem a data de validade, que o produto controla.' => $semValidade && (string) $item['D001A_Flag_Validade'] === 'S',
-            'a locação tem estoque com outra validade. Escolha ou cadastre outra.' => $credita && !$semValidade && (int) $item['T055_T066_Id'] > 0 && (float) $item['T066_Quantidade_Estoque'] > 0
-                && (string) $item['T066A_Data_Validade'] !== (string) $item['T055A_Data_Validade'],
         )));
-        return array_map(static fn (string $texto): string => $qual . $texto, $falta);
     }
 
     /** @return array{id: string, numero: string}|string a nota, ou o motivo (quem chama desfaz) */
@@ -214,10 +194,8 @@ final class Nota
             if ($linha === false || ($automatica && self::inserir($banco, 'T008A', array('T008A_T008_Id' => $linha) + self::reforma($cadastros, $item, $hoje)) === false)) {
                 return self::FALHA;
             }
-            if ((string) $cadastros['D006_Flag_Estoque'] === 'C' && !self::semData($item['T055A_Data_Validade']) && !self::rodar($banco, array(
-                array('INSERT INTO T066A (T066A_T066_Id) SELECT T066_Id FROM T066 WHERE T066_Id = ? AND NOT EXISTS (SELECT 1 FROM T066A WHERE T066A_T066_Id = T066_Id)', array($item['T055_T066_Id'])),
-                array('UPDATE T066A SET T066A_Data_Validade = ? WHERE T066A_T066_Id = ?', array($item['T055A_Data_Validade'], $item['T055_T066_Id'])),
-            ))) {
+            if ((string) $cadastros['D006_Flag_Estoque'] === 'C' && !Locacao::semData($item['T055A_Data_Validade'])
+                && !self::rodar($banco, Locacao::gravarValidade((string) $item['T055_T066_Id'], (string) $item['T055A_Data_Validade']))) {
                 return self::FALHA;
             }
         }
@@ -293,7 +271,7 @@ final class Nota
     }
 
     /** @param list<string|array{0: string, 1: list<mixed>}> $passos */
-    private static function rodar(Conexao $banco, array $passos): bool
+    public static function rodar(Conexao $banco, array $passos): bool
     {
         foreach ($passos as $passo) {
             [$sql, $valores] = is_string($passo) ? array($passo, array()) : $passo;
@@ -302,10 +280,5 @@ final class Nota
             }
         }
         return true;
-    }
-
-    private static function semData(mixed $data): bool
-    {
-        return in_array(substr((string) $data, 0, 10), array('', '0000-00-00'), true);
     }
 }

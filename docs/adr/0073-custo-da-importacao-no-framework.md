@@ -28,6 +28,7 @@ Decisão:
 - No modelo 1, a despesa da T168 entra pelo valor lançado, sem cotação (linha 184).
 - No modelo 1, sem nenhum item marcado para frete, o frete do cabeçalho não entra no custo.
 - O total da nota da D.I. é o da rotina da nota, nos dois modelos. No Hardness, o modelo 2 gravava o da função `T055_Valor_Total_Nota_Fiscal`, que devolve sempre 0.
+- A entrada no estoque da D.I. já grava o custo final do item no histórico, quando a CFOP atualiza custo. No Hardness, a entrada ia sem custo, e ele só chegava pelo botão Atualizar Custo, na linha da nota.
 
 ## Diferenças da Quotation e da PO, que passam a usar esta conta
 

@@ -8,8 +8,8 @@ use Fx\Framework\Tela\Base;
 
 /**
  * Declaração de Importação (imp003 do Hardness, src/hardness3/prog/imp/imp003): a lista, os produtos de todas as
- * D.I. e a ficha com os itens, as despesas, o Calcular, nos dois modelos de cálculo, e a nota de entrada. Estoque, XML e CSV,
- * documentos e DUIMP são dos tickets 08 a 11 do Comex; o menu passa para cá no 13.
+ * D.I. e a ficha com os itens, as despesas, o Calcular, nos dois modelos de cálculo, a nota de entrada e a entrada no
+ * estoque. XML e CSV, documentos e DUIMP são dos tickets 09 a 11 do Comex; o menu passa para cá no 13.
  */
 final class Tela extends Base
 {
@@ -54,14 +54,14 @@ final class Tela extends Base
         );
     }
 
-    /** Os botões Gerar NFe e Calcular (content.php:81-82). */
+    /** Os botões Calcular, Gerar NFe, Entrada estoque e Atualizar Custo (content.php:81-88). */
     public function comandos(Contexto $contexto, ?string $acaoId): array
     {
         if ($acaoId === null || $contexto->banco === null) {
             return array();
         }
         $motivo = Nota::jaTem($contexto->banco, $acaoId);
-        return array(array('nome' => 'calcular', 'rotulo' => 'Calcular'), array('nome' => 'nota', 'rotulo' => 'Gerar NF-e') + ($motivo === null ? array() : array('motivo' => $motivo)));
+        return array(array('nome' => 'calcular', 'rotulo' => 'Calcular'), array('nome' => 'nota', 'rotulo' => 'Gerar NF-e') + ($motivo === null ? array() : array('motivo' => $motivo)), ...Estoque::comandos($contexto, $acaoId));
     }
 
     public function comando(string $nome, Contexto $contexto, array $dados): ?array
@@ -71,6 +71,8 @@ final class Tela extends Base
         return match ($nome) {
             'calcular' => Calculo::gravar($contexto, $di, $confirmado),
             'nota' => Nota::gerar($contexto, $di, $confirmado),
+            'estoque' => Estoque::entrar($contexto, $di, $confirmado),
+            'custo' => Estoque::atualizarCusto($contexto, $di, $confirmado),
             default => null,
         };
     }

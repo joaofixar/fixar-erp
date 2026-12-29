@@ -20,12 +20,12 @@ $porId = array_column($caso['itens'], null, 'T055_Id');
 $itens = array();
 foreach ($calculado['itens'] as $id => $colunas) {
     $itens[] = array_map(strval(...), $colunas) + array('T055_D009_Id' => '900', 'T055_Codigo_Produto' => 'P' . $id, 'T055_Descricao_Produto' => "PARAFUSO D'AGUA", 'T055_Valor_Adicao' => '2',
-        'T055_D005_Id' => '20', 'T055_D037_Id' => '1', 'T055_T066_Id' => '44', 'D009_C004_Id' => '3', 'D037_Unidade' => 'PC', 'D005_Classificacao_Fiscal' => '7318.15.00', 'T066_D004_Id' => '12',
+        'T055_D005_Id' => '20', 'T055_D037_Id' => '1', 'T055_T066_Id' => '44', 'D009_C004_Id' => '3', 'D037_Unidade' => 'PC', 'D005_Classificacao_Fiscal' => '7318.15.00', 'T066_D004_Id' => '12', 'T066_D009_Id' => '900',
         'T066_Quantidade_Estoque' => '0', 'D001A_Flag_Validade' => 'N', 'T055A_Data_Validade' => '0000-00-00', 'T066A_Data_Validade' => null, 'T055_Percentual_Reducao_ICMS' => '0.00')
         + array_map(strval(...), $porId[$id]);
 }
 $di = array('T075_Id' => '90', 'T075_Numero_DI' => '2600012345', 'T075_Data_Emissao_DI' => '2026-12-01', 'T075_D024_Id' => '55', 'T075_D006_Id' => '8', 'T075_D118_Id' => '6', 'T075_Flag_Transporte_DI' => '1',
-    'T075_Flag_Tipo_Intermedio_DI' => '1', 'T075_UF_Importador' => 'SP', 'T075_CNPJ_Importador' => '', 'T075_Numero_Drawback_Importacao' => '', 'T075_Peso_Bruto' => '12.0000', 'T075_Peso_Liquido' => '10.0000', 'T075_Percentual_Reducao_ICMS' => '0.00') + $caso['di'];
+    'T075_Flag_Tipo_Intermedio_DI' => '1', 'T075_UF_Importador' => 'SP', 'T075_CNPJ_Importador' => '', 'T075_Numero_Drawback_Importacao' => '', 'T075_Peso_Bruto' => '12.0000', 'T075_Peso_Liquido' => '10.0000', 'T075_Percentual_Reducao_ICMS' => '0.00', 'T075_Data_Estoque' => null) + $caso['di'];
 $cadastros = array('D118_Nome' => 'SANTOS', 'D118_Flag_Tipo' => 'N', 'D018_UF' => 'SP', 'C004_Flag_Tipo_Preenchimento_Reforma_Tributaria' => '2', 'C004_Regime_Apuracao_IBS_CBS' => 'R',
     'D006_Codigo_CFOP' => '3.102', 'D006_D059_Id' => '1', 'D006_Flag_Estoque' => 'C', 'D006_Flag_Venda_Compra_Outros' => 'C', 'D006_Flag_Isento_ICMS' => 'N', 'D006_Flag_Isento_PIS' => 'N', 'D006_Flag_Isento_COFINS' => 'N',
     'D006_Situacao_Tributaria_PIS' => '50', 'D006_Situacao_Tributaria_COFINS' => '50', 'D006_Observacao' => 'DI [NUMERO_DI] PORTO [NOME] IPI [ALIQUOTA_IPI]', 'D006_Observacao_Produto' => '');
@@ -38,6 +38,7 @@ $base = static function (array $troca = array()) use ($caso, $di, $cadastros, $i
         ->quando("T075_Id = '91'", array())
         ->quando("'fx_di_nota_di'", array($da))
         ->quando("'fx_di_nota_cadastros'", array(($troca['cadastros'] ?? array()) + $cadastros))
+        ->quando("'fx_di_estoque", array())
         ->quando("'fx_di_nota_existente'", $troca['notas'] ?? array())
         ->quando("'fx_di_nota_itens'", $linhas)
         ->quando('SELECT * FROM T075', array($da))
