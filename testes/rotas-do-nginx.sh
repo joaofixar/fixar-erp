@@ -73,6 +73,9 @@ if [ "$existe" != "$nao_existe" ] || [ "${existe#*\"ok\":true}" = "$existe" ]; t
   echo "FALHOU: /fx/recuperar.php respondeu '$existe' e '$nao_existe'" >&2
   falhou=1
 fi
+# O link do e-mail do Hardness: o token bem formado chega à consulta do usuário (assinatura falsa, nada é gravado).
+token="$(printf '1.9999999999.%064d' 0 | base64 | tr '+/' '-_' | tr -d '=\n')"
+conferir GET  "/login/redefinir_senha.php?token=$token" 200
 conferir GET  /fx/cad/clientes/      302 /login
 conferir GET  "/hardness3/prog/ven/ven002/ven002/?ajax=true" 200
 
