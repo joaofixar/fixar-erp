@@ -278,11 +278,11 @@ final class GeracaoDaNota
             return self::FALHA;
         }
         foreach ($linhas as $l) {
-            if ($rodar('CALL T008_Gravar_Totalizacao_4(?)', array((string) $l['T008_Id'])) === false) {
+            if ($rodar(ItensDaNota::ROTINA . 'T008_Gravar_Totalizacao_4(?)', array((string) $l['T008_Id'])) === false) {
                 return self::FALHA;
             }
         }
-        if ($rodar('CALL T007_Gravar_Totalizacao_4(?)', array($nota)) === false) {
+        if ($rodar(ItensDaNota::ROTINA . 'T007_Gravar_Totalizacao_4(?)', array($nota)) === false) {
             return self::FALHA;
         }
         $erro = self::depoisDeTotalizar($banco, $nota);

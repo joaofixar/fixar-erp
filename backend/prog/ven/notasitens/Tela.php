@@ -7,7 +7,7 @@ use Fx\Prog\Ven\Notas\Tela as Notas;
 
 /**
  * Os produtos da nota (o ven003GridProdutos do Hardness, src/hardness3/prog/ven/ven003/grid.php:893).
- * Só existe como lista filha de ven/notas, só para consulta (ticket 07 de .scratch/vendas-notas).
+ * Só existe como lista filha de ven/notas, com o formulário ao lado; na nota travada é consulta.
  */
 final class Tela extends Base
 {
@@ -26,8 +26,13 @@ final class Tela extends Base
         return 'Produtos da nota';
     }
 
-    public function inclui(): bool
+    public function travaCampos(): bool
     {
-        return false;
+        return true;
+    }
+
+    public function exclui(): bool
+    {
+        return true;
     }
 }

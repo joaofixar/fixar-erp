@@ -15,6 +15,7 @@ final class Grade implements Parte
         return Construtor::de('T199')
             ->juntar('left join C007 on C007_Id=T199_C007_Id')
             ->juntar('left join T200 on T200_Id = (SELECT MAX(T200_Id) FROM T200 WHERE T200_T199_Id = T199_Id)')
+            ->onde('EXISTS (SELECT 1 FROM T007 WHERE T007_Id = T199_T007_Id AND T007_C004_Id = ' . (int) $contexto->empresa . ')')
             ->ordenar('T199_Sequencial_Evento')
             ->coluna('T199_Id', 'Id', array('chavePrimaria' => true, 'colunaExibir' => false))
             ->coluna('T199_Sequencial_Evento', 'Evento', array('tipo' => 'numero', 'estreita' => true))

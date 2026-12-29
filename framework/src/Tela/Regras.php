@@ -93,21 +93,22 @@ class Regras
 
     /**
      * SQL que roda na mesma transação, depois do UPDATE (o updateAfter da configuracoes/<T>.php).
+     * false desfaz a alteração, como em depoisDeIncluir.
      *
-     * @return list<string>
+     * @return list<string>|false
      */
-    public function depoisDeAlterar(Contexto $contexto, string $id): array
+    public function depoisDeAlterar(Contexto $contexto, string $id): array|false
     {
         return array();
     }
 
     /**
      * SQL que roda na mesma transação, depois do DELETE. $registro é a linha apagada: por ela o
-     * item sabe de que pedido era, para refazer o total.
+     * item sabe de que pedido era, para refazer o total. false não exclui: faltou ler o que refazer.
      *
-     * @return list<string>
+     * @return list<string>|false
      */
-    public function depoisDeExcluir(Contexto $contexto, string $id, array $registro): array
+    public function depoisDeExcluir(Contexto $contexto, string $id, array $registro): array|false
     {
         return array();
     }

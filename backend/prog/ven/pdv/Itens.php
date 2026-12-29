@@ -3,6 +3,7 @@
 namespace Fx\Prog\Ven\Pdv;
 
 use Fx\Dominio\Fiscal\ImpostosDosItens;
+use Fx\Dominio\Fiscal\ItensDaNota;
 use Fx\Framework\Contexto;
 use Fx\Framework\Literal;
 use Fx\Prog\Ven\Crm\Cfop;
@@ -287,7 +288,7 @@ final class Itens
         if ($banco === null) {
             return self::FALHA;
         }
-        if ($item !== null && $banco->executar('CALL T008_Gravar_Totalizacao_4(?)', array($item)) === false) {
+        if ($item !== null && $banco->executar(ItensDaNota::ROTINA . 'T008_Gravar_Totalizacao_4(?)', array($item)) === false) {
             return self::FALHA;
         }
         $itens = $banco->consultar('SELECT T008_Id FROM T008 WHERE T008_T007_Id = ?', array($nota));
@@ -296,11 +297,11 @@ final class Itens
         }
         foreach ($itens as $linha) {
             $id = (string) ($linha['T008_Id'] ?? '');
-            if ($id !== '' && $id !== $item && $banco->executar('CALL T008_Gravar_Totalizacao_4(?)', array($id)) === false) {
+            if ($id !== '' && $id !== $item && $banco->executar(ItensDaNota::ROTINA . 'T008_Gravar_Totalizacao_4(?)', array($id)) === false) {
                 return self::FALHA;
             }
         }
-        return $banco->executar('CALL T007_Gravar_Totalizacao_4(?)', array($nota)) === false ? self::FALHA : null;
+        return $banco->executar(ItensDaNota::ROTINA . 'T007_Gravar_Totalizacao_4(?)', array($nota)) === false ? self::FALHA : null;
     }
 
     /** A locação LOJA do PDV; se o produto tem uma só, essa (VEN003.php:11407-11424). Sem ela, 0. */

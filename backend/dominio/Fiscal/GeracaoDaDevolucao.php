@@ -258,7 +258,7 @@ final class GeracaoDaDevolucao
                 array(...$locacoes[(string) $i['Produto']], ...array($linha))) === false) {
                 return self::FALHA;
             }
-            if ($banco->executar('CALL T008_Gravar_Totalizacao_4(?)', array($linha)) === false) {
+            if ($banco->executar(ItensDaNota::ROTINA . 'T008_Gravar_Totalizacao_4(?)', array($linha)) === false) {
                 return self::FALHA;
             }
             $desconto += (float) $i['Desconto'] * (float) $i['Devolver'] / (float) $i['Quantidade'];
@@ -268,7 +268,7 @@ final class GeracaoDaDevolucao
         $marcas = implode(', ', array_fill(0, count($itens), '?'));
         $passos = array(
             array('UPDATE T007 SET T007_Valor_Desconto = ? WHERE T007_Id = ?', array(number_format($desconto, 2, '.', ''), $nota)),
-            array('CALL T007_Gravar_Totalizacao_4(?)', array($nota)),
+            array(ItensDaNota::ROTINA . 'T007_Gravar_Totalizacao_4(?)', array($nota)),
             array('UPDATE T008 SET T008_T006_Id = NULL WHERE T008_T007_Id = ?', array($nota)),
             array('UPDATE T007 SET T007_T005_Id = NULL WHERE T007_Id = ?', array($nota)),
             array("UPDATE T007A SET T007A_Flag_Escritura_Sped_Contribuicoes = IF(EXISTS(SELECT 1 FROM T008 LEFT JOIN D006 ON D006_Id = T008_D006_Id"

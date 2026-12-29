@@ -95,7 +95,11 @@ final class Exclusao
             $passos[] = 'DELETE FROM ' . $tabela . 'A WHERE ' . $tabela . 'A_' . $tabela . '_Id = ' . $id;
         }
         $passos[] = 'DELETE FROM ' . $tabela . ' WHERE ' . $definicao->chave . ' = ' . $id;
-        array_push($passos, ...$regras->depoisDeExcluir($contexto, $id, $registro));
+        $depois = $regras->depoisDeExcluir($contexto, $id, $registro);
+        if ($depois === false) {
+            return self::recusa(self::FALHA_BANCO);
+        }
+        array_push($passos, ...$depois);
         if (!$banco->iniciar()) {
             return self::recusa(self::FALHA_BANCO);
         }

@@ -222,12 +222,12 @@ final class RegrasDaFilha extends Regras
         return $this->regras->depoisDeIncluir($contexto, $id);
     }
 
-    public function depoisDeAlterar(Contexto $contexto, string $id): array
+    public function depoisDeAlterar(Contexto $contexto, string $id): array|false
     {
         return $this->regras->depoisDeAlterar($contexto, $id);
     }
 
-    public function depoisDeExcluir(Contexto $contexto, string $id, array $registro): array
+    public function depoisDeExcluir(Contexto $contexto, string $id, array $registro): array|false
     {
         return $this->regras->depoisDeExcluir($contexto, $id, $registro);
     }

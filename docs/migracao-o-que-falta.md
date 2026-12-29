@@ -57,7 +57,7 @@ Dentro de telas que já migraram, dois buracos combinados: a nota de devolução
 
 Com back-end adiantado (6):
 
-- **Notas Fiscais (NFS):** a tela nova (`ven/notas`) tem lista, ficha só de leitura, DANFE, XML, e-mail, cancelamento, inutilização e carta de correção. O Incluir grava o cabeçalho da NF-e sem pedido. Faltam os itens, a finalização, a transmissão e a edição dessa nota (até lá, ela se completa na antiga), e finalizar a nota de devolução, que nasce aberta. Depois disso a NFS passa a abrir a nova.
+- **Notas Fiscais (NFS):** a tela nova (`ven/notas`) tem lista, ficha, DANFE, XML, e-mail, cancelamento, inutilização e carta de correção. O Incluir grava a NF-e sem pedido: cabeçalho, itens com o imposto calculado, transporte, parcelas e nota referenciada por chave. Faltam a finalização, a transmissão, excluir a nota e editar a que veio de pedido (até lá, ela se finaliza na antiga), e finalizar a nota de devolução, que nasce aberta. Depois disso a NFS passa a abrir a nova.
 - **Emitir Notas Fiscais da Loja (NFL):** sai do menu, e o código abre a Expedição na aba Emitir NF. Antes, conferir na produção se algum perfil tem a C029 17 sem a 20.
 - **SPED Fiscal (SPF) e SPED Contribuições (SPC):** os blocos estão em `backend/dominio/Fiscal/SpedFiscal` e `SpedContribuicoes`. Falta o desenho da tela, a paridade de um mês com o Hardness e o validador da Receita.
 - **Cidades (CID):** o back-end está em `fis/cidades` (cidades e bairros). A troca do menu está na branch `feat/cidades-no-menu` (só local em 22/12, sem push), fora da `master`, e deixa de fora a aba CEP (`global.W004`), que fica em outro banco.

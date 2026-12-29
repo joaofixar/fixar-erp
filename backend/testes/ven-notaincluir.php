@@ -129,16 +129,18 @@ $quebra->recusar = array('INSERT INTO T007A');
 [, $r, $falso] = $incluir($nota, $quebra);
 exigir(($r['ok'] ?? null) === false && $gravado($falso) === '' && in_array('ROLLBACK', $falso->passos, true), 'a falha desfaz: ' . json_encode($r));
 
-// A nota que já existe continua só para consulta; a de outra empresa nem abre.
+// A nota transmitida é só consulta; a de outra empresa nem abre.
 $existente = (new BancoFalso())
+    ->quando('AS NoPortal', array(array('T007_Flag_ACP' => '6', 'T007_Flag_Cancelada' => 'N', 'T007_Flag_Inutilizado' => 'N', 'T007_Numero_Protocolo_Nfe' => '142260000000001',
+        'T007_Numero_Recibo_Nfe' => '', 'T007_Chave_Acesso_Nfe' => '', 'T007_Flag_Travar_Nota' => 'S', 'T007_Flag_Analise_Credito' => '0', 'NoPortal' => '0')))
     ->quando('AS Cartas', array(array('T007_Numero_Nota_Fiscal' => '4521', 'T007_Valor_Total' => '1500', 'T007_Flag_ACP' => '6', 'T007_Numero_Protocolo_Nfe' => '',
         'D024_Nome_Empresa' => 'ACO FORTE', 'D024_Cnpj' => '11.222.333/0001-44', 'D024_Cpf' => '', 'Cartas' => '0')))
     ->quando("T007_C004_Id = '3'", array(array('T007_Id' => '1')))
     ->quando('FROM T007', array(array('T007_Id' => '1', 'T007_Flag_ACP' => '6', 'T007_D024_Id' => '55')));
 [, $ficha] = pedirJson('ven', 'notas', 'form', 'acaoId=1', permissoes: array(16), banco: $existente);
-exigir(array_filter($ficha['campos'], static fn (array $c): bool => ($c['somenteLeitura'] ?? false) !== true) === array(), 'a ficha da nota gravada fica travada');
+exigir(array_filter($ficha['campos'], static fn (array $c): bool => ($c['somenteLeitura'] ?? false) !== true) === array(), 'a ficha da nota transmitida fica travada');
 [, $r, $falso] = $incluir($nota, $existente, query: 'acaoId=1');
-exigir(($r['ok'] ?? null) !== true && $falso->passos === array(), 'a nota gravada nao se altera por aqui: ' . json_encode($r));
+exigir(($r['ok'] ?? null) !== true && $falso->passos === array(), 'a nota transmitida nao se altera: ' . json_encode($r));
 $outra = (new BancoFalso())->quando("T007_C004_Id = '3'", array());
 [$status] = pedirJson('ven', 'notas', 'form', 'acaoId=2', permissoes: array(16), banco: $outra);
 exigir($status === 404, 'a nota de outra empresa nao abre: ' . $status);

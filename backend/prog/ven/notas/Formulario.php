@@ -9,7 +9,7 @@ use Fx\Framework\Definicao;
 use Fx\Framework\Tela\Parte;
 
 /**
- * O cabeçalho da nota: na inclusão sem pedido se preenche; na nota que já existe, é consulta. As abas
+ * O cabeçalho da nota: se preenche na inclusão sem pedido e na nota aberta; na travada, é consulta. As abas
  * Cabeçalho, Mais e Adicionais do ven003FormPrincipal (ven003/form.php:92-260), os totais do
  * ven003FormTotais (form.php:582) e o técnico (form.php:679). O modelo, o número e a série são do servidor.
  */
@@ -38,7 +38,7 @@ final class Formulario implements Parte
     {
         return Construtor::de('T007', 'T007_Id')
             ->secao('Nota')
-            ->busca('T007_D024_Id', 'Cliente', 'cad/clientes', array('largura' => 8))
+            ->busca('T007_D024_Id', 'Cliente', 'cad/clientes', array('largura' => 8, 'calcula' => true))
             ->texto('T007_Numero_Nota_Fiscal', 'Número', array('largura' => 2))
             ->texto('T007_Serie', 'Série', array('largura' => 2))
             ->escolha('T007_Flag_ACP', 'Modelo', self::MODELOS, array('largura' => 3, 'value' => '6'))
@@ -69,11 +69,13 @@ final class Formulario implements Parte
             ->texto('T007_Numero_Caixas', 'Número caixas', array('maximo' => 20, 'largura' => 3))
             ->valor('T007_Peso_Liquido', 'Peso líquido', 3)
             ->valor('T007_Peso_Bruto', 'Peso bruto', 3)
+            // Sim: o peso sai dos itens a cada totalização, por cima do digitado (T007_Gravar_Totalizacao_4).
+            ->escolha('T007_Flag_Totalizar_Peso', 'Totalizar peso', array('N' => 'Não', 'S' => 'Sim'), array('largura' => 2, 'value' => $contexto->configuracao('totalizarPesoVenda') === 'S' ? 'S' : 'N'))
             ->valor('T007_Valor_Frete', 'Valor frete')
             ->valor('T007_Valor_Seguro', 'Seguro')
             ->valor('T007_Valor_Despesas_Acessorias', 'Desp. acessórias')
             ->secao('Totais', true)
-            ->valor('T007_Valor_Total_Produtos_Sem_Desconto', 'Produtos')
+            ->valor('T007_Valor_Total_Produtos', 'Produtos')
             ->valor('T007_Valor_Desconto', 'Desconto')
             ->valor('T007_Valor_Total_IPI', 'IPI')
             ->valor('T007_Valor_ICMS_Substituicao_Retencao', 'ICMS ST')

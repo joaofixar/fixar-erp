@@ -372,6 +372,48 @@ final class ImpostosDosItens
     private static function gravacao(Tabelas $t, string $id, array $r, string $origem, array $produto, array $config): array
     {
         $i = $t->item;
+        $colunas = self::colunasDoItem($r, $origem, $produto);
+        if ($t->pedido) {
+            $colunas['Percentual_Reducao_ICMS_Oculto'] = self::num($r['Percentual_Reducao_ICMS_Oculto']);
+        }
+        $sets = array();
+        $valores = array();
+        foreach ($colunas as $coluna => $valor) {
+            $sets[] = $i . '_' . $coluna . ' = ?';
+            $valores[] = $valor;
+        }
+        // O percentual de desconto sai do preço original (VEN001.php:3795; VEN002.php:2186).
+        $base = $t->pedido ? 'T006_Valor_Preco_Sem_Desconto_Unitario' : 'T004_Valor_Preco_Unitario';
+        $sets[] = $i . '_Percentual_Desconto = IF(IFNULL(' . $i . '_Valor_Preco_Original, 0) > 0, ((' . $i . '_Valor_Preco_Original - '
+            . $base . ') / ' . $i . '_Valor_Preco_Original) * 100, ' . $i . '_Percentual_Desconto)';
+        if (($config['atualizarAliquotaUnidadeProduto'] ?? '') === 'S' && (int) ($produto['D001_D037_Id'] ?? 0) > 0) {
+            $sets[] = $i . '_D037_Id = ?';
+            $valores[] = (int) $produto['D001_D037_Id'];
+        }
+        $valores[] = $id;
+        $passos = array(array('UPDATE ' . $i . ' SET ' . implode(', ', $sets) . ' WHERE ' . $i . '_Id = ?', $valores));
+
+        $e = $t->extra;
+        $sets = array();
+        $valores = array();
+        foreach (self::colunasDaExtra($r) as $coluna => $valor) {
+            $sets[] = $e . '_' . $coluna . ' = ?';
+            $valores[] = $valor;
+        }
+        $valores[] = $id;
+        $passos[] = array('UPDATE ' . $e . ' SET ' . implode(', ', $sets) . ' WHERE ' . $e . '_' . $i . '_Id = ?', $valores);
+        return $passos;
+    }
+
+    /**
+     * Os impostos como colunas do item, sem o prefixo da tabela: as que a T004, a T006 e a T008 têm.
+     *
+     * @param array<string, mixed> $r
+     * @param array<string, mixed> $produto
+     * @return array<string, int|string|null>
+     */
+    public static function colunasDoItem(array $r, string $origem, array $produto): array
+    {
         // Produto sem NCM achada não apaga a que o item já tem.
         $colunas = ctype_digit((string) $r['D005_Id']) && (int) $r['D005_Id'] > 0
             ? array('D005_Id' => (int) $r['D005_Id'], 'Classificacao_Fiscal' => self::texto($r['Classificacao_Fiscal'], 12))
@@ -424,27 +466,17 @@ final class ImpostosDosItens
                 $colunas[$modalidade] = (int) $r[$modalidade];
             }
         }
-        if ($t->pedido) {
-            $colunas['Percentual_Reducao_ICMS_Oculto'] = self::num($r['Percentual_Reducao_ICMS_Oculto']);
-        }
-        $sets = array();
-        $valores = array();
-        foreach ($colunas as $coluna => $valor) {
-            $sets[] = $i . '_' . $coluna . ' = ?';
-            $valores[] = $valor;
-        }
-        // O percentual de desconto sai do preço original (VEN001.php:3795; VEN002.php:2186).
-        $base = $t->pedido ? 'T006_Valor_Preco_Sem_Desconto_Unitario' : 'T004_Valor_Preco_Unitario';
-        $sets[] = $i . '_Percentual_Desconto = IF(IFNULL(' . $i . '_Valor_Preco_Original, 0) > 0, ((' . $i . '_Valor_Preco_Original - '
-            . $base . ') / ' . $i . '_Valor_Preco_Original) * 100, ' . $i . '_Percentual_Desconto)';
-        if (($config['atualizarAliquotaUnidadeProduto'] ?? '') === 'S' && (int) ($produto['D001_D037_Id'] ?? 0) > 0) {
-            $sets[] = $i . '_D037_Id = ?';
-            $valores[] = (int) $produto['D001_D037_Id'];
-        }
-        $valores[] = $id;
-        $passos = array(array('UPDATE ' . $i . ' SET ' . implode(', ', $sets) . ' WHERE ' . $i . '_Id = ?', $valores));
+        return $colunas;
+    }
 
-        $e = $t->extra;
+    /**
+     * O que vai à linha estendida do item, sem o prefixo: as reduções e a reforma tributária.
+     *
+     * @param array<string, mixed> $r
+     * @return array<string, string|null>
+     */
+    public static function colunasDaExtra(array $r): array
+    {
         $extras = array(
             'Percentual_Reducao_PIS' => self::num($r['Percentual_Reducao_PIS']),
             'Percentual_Reducao_COFINS' => self::num($r['Percentual_Reducao_COFINS']),
@@ -465,15 +497,7 @@ final class ImpostosDosItens
         $extras['Codigo_Atividade_SN'] = $r['Codigo_Atividade_SN'] === null ? null : self::texto($r['Codigo_Atividade_SN'], 2);
         $extras['Aliquota_IBS_SN'] = $r['Aliquota_IBS_SN'] === null ? null : self::num($r['Aliquota_IBS_SN'], 4);
         $extras['Aliquota_CBS_SN'] = $r['Aliquota_CBS_SN'] === null ? null : self::num($r['Aliquota_CBS_SN'], 4);
-        $sets = array();
-        $valores = array();
-        foreach ($extras as $coluna => $valor) {
-            $sets[] = $e . '_' . $coluna . ' = ?';
-            $valores[] = $valor;
-        }
-        $valores[] = $id;
-        $passos[] = array('UPDATE ' . $e . ' SET ' . implode(', ', $sets) . ' WHERE ' . $e . '_' . $i . '_Id = ?', $valores);
-        return $passos;
+        return $extras;
     }
 
     /**
