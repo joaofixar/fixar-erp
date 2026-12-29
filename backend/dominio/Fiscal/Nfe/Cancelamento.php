@@ -200,7 +200,7 @@ final class Cancelamento
             'T007_Valor_Total_Base_IPI', 'T007_Aliquota_IPI', 'T007_Valor_Total_IPI', 'T007_Valor_Total_PIS', 'T007_Valor_Total_COFINS',
         );
         $comandos = array(
-            array("UPDATE T007 SET T007_T005_Id = '', T007_Flag_Cancelada = 'S', T007_Flag_Classificacao = 0, T007_Observacao_Cancelamento = ?, "
+            array("UPDATE T007 SET T007_T005_Id = 0, T007_Flag_Cancelada = 'S', T007_Flag_Classificacao = 0, T007_Observacao_Cancelamento = ?, "
                 . implode(' = 0, ', $zerar) . ' = 0 WHERE T007_Id = ?', array($motivo, $nota)),
             array('UPDATE T008 SET T008_Flag_Classificacao = 0 WHERE T008_T007_Id = ?', array($nota)),
             array("UPDATE T117 JOIN T002 ON T002_T117_Id = T117_Id SET T117_Flag_Cancelado = 'S' WHERE T002_T007_Id = ?", array($nota)),
