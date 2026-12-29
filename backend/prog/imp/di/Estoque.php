@@ -7,15 +7,18 @@ use Fx\Dominio\Estoque\Recalculo;
 use Fx\Framework\Banco\Conexao;
 use Fx\Framework\Contexto;
 use Fx\Framework\Formulario\Auditoria;
+use Fx\Framework\Literal;
 
 /**
  * A entrada da D.I. no estoque (imp007Finalizar, IMP003.php:1145-1398) e o Atualizar custo (imp003AtualizarCusto,
  * IMP003.php:1405-1460).
  *
- * Diferenças: a entrada já leva o custo final do item, quando a CFOP atualiza custo (no Hardness ele só chegava pelo
- * Atualizar custo, na linha da nota); recusa também o item sem produto, a locação de outro produto, duas validades na
+ * Diferenças: a opção desligada deixa o botão à vista, com o motivo; a entrada já leva o custo final do item, quando a CFOP atualiza custo (no Hardness ele só chegava pelo
+ * Atualizar custo, na linha da nota); recusa também o item sem produto ou com produto de
+ * outra empresa, a locação de outro produto, duas validades na
  * mesma locação e o cálculo pendente; a data entra antes do recálculo, para a OC deixar de contar a D.I.; o
- * Atualizar custo casa a linha pelo item, e não pelo produto, que pode se repetir; e as medidas do item não voltam ao
+ * Atualizar custo casa a linha pelo item, e não pelo produto, que pode se repetir, refaz só saldo e custo e recusa
+ * quando nenhuma linha atualiza custo; e as medidas do item não voltam ao
  * cadastro do produto: a ficha não as edita, e a cópia velha desfaria a correção feita lá.
  */
 final class Estoque
@@ -24,14 +27,18 @@ final class Estoque
     public const FALHA_CUSTO = 'Não foi possível atualizar o custo. Nada foi gravado.';
 
     private const PENDENTE = 'O cálculo está pendente: use Calcular.';
+    /** O item que já está no histórico não entra de novo, nem repete locação e série (IMP003.php:1250). */
+    private const LANCADO = "SELECT 1 FROM T001 AS ja WHERE ja.T001_T055_Id = T055_Id AND IFNULL(ja.T001_Flag_Operacao, '') != 'C' AND ja.T001_Descricao_Operacao LIKE 'IMP-%'";
+    /** O item sem CFOP leva a da D.I. */
+    private const CFOP = 'LEFT JOIN D006 ON D006_Id = IF(T055_D006_Id > 0, T055_D006_Id, T075_D006_Id)';
     private const DESLIGADA = 'A opção "Habilitar botão entrada estoque" está desligada nas Opções.';
 
     /** Os botões da ficha (content.php:84-88). @return list<array{nome: string, rotulo: string, motivo?: string}> */
     public static function comandos(Contexto $contexto, string $di): array
     {
-        $estoque = array('nome' => 'estoque', 'rotulo' => 'Entrada no estoque', 'motivo' => self::jaEntrou(self::di($contexto, $di)));
+        $estoque = array('nome' => 'estoque', 'rotulo' => 'Entrada no estoque', 'motivo' => self::usa($contexto) ? self::jaEntrou(self::di($contexto, $di)) : self::DESLIGADA);
         $custo = array('nome' => 'custo', 'rotulo' => 'Atualizar custo', 'motivo' => self::semHistorico($contexto->banco, $di));
-        return array_map(static fn (array $c): array => array_filter($c, static fn (?string $v): bool => $v !== null), self::usa($contexto) ? array($estoque, $custo) : array($custo));
+        return array_map(static fn (array $c): array => array_filter($c, static fn (?string $v): bool => $v !== null), array($estoque, $custo));
     }
 
     /** @return array{ok: bool, geral?: string, confirmar?: string, chave?: string, mensagem?: string} */
@@ -46,7 +53,7 @@ final class Estoque
         }
         if (!$confirmado) {
             $lido = self::conferir($contexto, $banco, $di);
-            return is_string($lido) ? array('ok' => false, 'geral' => $lido) : array('ok' => false, 'confirmar' => self::pergunta($lido['di'], count($lido['itens'])));
+            return is_string($lido) ? array('ok' => false, 'geral' => $lido) : array('ok' => false, 'confirmar' => self::pergunta($lido['di'], $lido['itens']));
         }
         // Antes da transação, senão o recálculo leria o que havia antes da espera (Recalculo::travar).
         $pedidos = self::pedidos($banco, $di);
@@ -84,7 +91,7 @@ final class Estoque
             return array('ok' => false, 'confirmar' => 'Atualizar o custo dos produtos com o custo final dos itens da D.I.?');
         }
         if ($erro === null && !Nota::rodar($banco, array(
-            array("UPDATE T001 JOIN T055 ON T055_Id = T001_T055_Id SET T001_Valor_Custo_Unitario = T055_Valor_Custo_Final_Unitario WHERE T055_T075_Id = ? AND IFNULL(T001_Flag_Operacao, '') != 'C'", array($di)),
+            array("UPDATE T001 JOIN T055 ON T055_Id = T001_T055_Id SET T001_Valor_Custo_Unitario = T055_Valor_Custo_Final_Unitario WHERE T055_T075_Id = ? AND T001_Flag_Atualiza_Custo = 'S' AND IFNULL(T001_Flag_Operacao, '') != 'C'", array($di)),
             array('UPDATE T075 SET T075_Data_Atualizacao_Custo = NOW() WHERE T075_Id = ?', array($di)),
         ))) {
             $erro = self::FALHA_CUSTO;
@@ -99,7 +106,7 @@ final class Estoque
             }
             return array('ok' => false, 'geral' => $erro ?? self::FALHA_CUSTO);
         }
-        return array('ok' => true, 'chave' => $di, 'mensagem' => 'Custo atualizado: ' . count($produtos) . (count($produtos) === 1 ? ' produto.' : ' produtos.'));
+        return array('ok' => true, 'chave' => $di, 'mensagem' => 'Custo dos produtos da D.I. atualizado.');
     }
 
     private static function usa(Contexto $contexto): bool
@@ -111,7 +118,7 @@ final class Estoque
     private static function di(Contexto $contexto, string $di): ?array
     {
         $linhas = $contexto->banco?->consultar(
-            "SELECT 'fx_di_estoque_di' AS fx_origem, T075_Id, T075_Numero_DI, " . Regras::ESTOQUE . ' AS Estoque, D006_Codigo_CFOP, D006_Flag_Estoque, D006_Flag_Atualiza_Custo'
+            "SELECT 'fx_di_estoque_di' AS fx_origem, T075_Id, T075_Numero_DI, " . Regras::ESTOQUE . ' AS Estoque, D006_Codigo_CFOP, D006_Flag_Estoque'
             . ' FROM T075 LEFT JOIN D006 ON D006_Id = T075_D006_Id WHERE T075_Id = ?',
             array($di)
         );
@@ -130,12 +137,14 @@ final class Estoque
     private static function semHistorico(Conexao $banco, string $di): ?string
     {
         $linhas = $banco->consultar(
-            "SELECT 'fx_di_estoque_historico' AS fx_origem, COUNT(*) AS Linhas FROM T001 JOIN T055 ON T055_Id = T001_T055_Id WHERE T055_T075_Id = ? AND IFNULL(T001_Flag_Operacao, '') != 'C'",
+            "SELECT 'fx_di_estoque_historico' AS fx_origem, COUNT(*) AS Linhas, SUM(T001_Flag_Atualiza_Custo = 'S') AS Atualizam FROM T001 JOIN T055 ON T055_Id = T001_T055_Id WHERE T055_T075_Id = ? AND IFNULL(T001_Flag_Operacao, '') != 'C'",
             array($di)
         );
         return match (true) {
             !is_array($linhas) => Regras::FALHA,
             (int) ($linhas[0]['Linhas'] ?? 0) === 0 => 'A D.I. ainda não está no histórico dos produtos.',
+            // O recálculo só lê o custo das linhas marcadas; a entrada feita no Hardness vai sem a marca.
+            (int) $linhas[0]['Atualizam'] === 0 => 'A entrada da D.I. no histórico não atualiza custo.',
             default => null,
         };
     }
@@ -160,8 +169,9 @@ final class Estoque
         }
         $itens = $banco->consultar(
             "SELECT 'fx_di_estoque_itens' AS fx_origem, T055_Id, T055_D009_Id, T055_Codigo_Produto, T055_Descricao_Produto, T055_Quantidade, T055_T066_Id, T055A_Data_Validade, D001A_Flag_Validade,"
-            . ' D001_Flag_Produto_Serie, D009_C004_Id, D009_D049_Id, T066_D004_Id, T066_D009_Id, T066_Quantidade_Estoque, T066A_Data_Validade'
-            . ' FROM T055 LEFT JOIN T055A ON T055A_T055_Id = T055_Id LEFT JOIN D009 ON D009_Id = T055_D009_Id LEFT JOIN D049 ON D049_Id = D009_D049_Id LEFT JOIN D001 ON D001_Id = D049_D001_Id'
+            . ' D001_Flag_Produto_Serie, D009_C004_Id, D009_D049_Id, T066_D004_Id, T066_D009_Id, T066_Quantidade_Estoque, T066A_Data_Validade, D006_Codigo_CFOP, D006_Flag_Atualiza_Custo,'
+            . ' EXISTS (' . self::LANCADO . ') AS Lancado'
+            . ' FROM T055 JOIN T075 ON T075_Id = T055_T075_Id ' . self::CFOP . ' LEFT JOIN T055A ON T055A_T055_Id = T055_Id LEFT JOIN D009 ON D009_Id = T055_D009_Id LEFT JOIN D049 ON D049_Id = D009_D049_Id LEFT JOIN D001 ON D001_Id = D049_D001_Id'
             . ' LEFT JOIN D001A ON D001A_D001_Id = D001_Id LEFT JOIN T066 ON T066_Id = T055_T066_Id LEFT JOIN T066A ON T066A_T066_Id = T066_Id WHERE T055_T075_Id = ? GROUP BY T055_Id ORDER BY T055_Id',
             array($di)
         );
@@ -178,14 +188,18 @@ final class Estoque
         return $falta === array() ? array('di' => $cabecalho, 'itens' => $itens) : "A D.I. não pode dar entrada no estoque:\n- " . implode("\n- ", $falta);
     }
 
-    /** @param array<string, mixed> $di */
-    private static function pergunta(array $di, int $itens): string
+    /**
+     * @param array<string, mixed> $di
+     * @param non-empty-list<array<string, mixed>> $itens
+     */
+    private static function pergunta(array $di, array $itens): string
     {
-        $cfop = trim((string) $di['D006_Codigo_CFOP']);
-        return 'Dar entrada no estoque da D.I. ' . ($di['T075_Numero_DI'] ?: $di['T075_Id']) . ' com ' . $itens . ($itens === 1 ? ' item' : ' itens') . '? Isso só acontece uma vez.'
-            // VEN003.php:8792-8796: a nota da D.I. também credita, e o Hardness não confere a entrada já feita.
-            . ((string) $di['D006_Flag_Estoque'] === 'C' ? ' Atenção: a CFOP ' . $cfop . ' também credita o estoque. Ao finalizar a nota da D.I., a quantidade entra de novo.' : '')
-            . ((string) $di['D006_Flag_Atualiza_Custo'] === 'S' ? '' : ' A CFOP ' . ($cfop === '' ? 'da D.I. não foi informada e' : $cfop) . ' não atualiza custo: o custo dos produtos fica como está.');
+        $semCusto = array_filter($itens, static fn (array $item): bool => (string) $item['D006_Flag_Atualiza_Custo'] !== 'S');
+        $cfops = implode(', ', array_unique(array_map(static fn (array $item): string => trim((string) $item['D006_Codigo_CFOP']) ?: 'não informada', $semCusto)));
+        return 'Dar entrada no estoque da D.I. ' . ($di['T075_Numero_DI'] ?: $di['T075_Id']) . ' com ' . count($itens) . (count($itens) === 1 ? ' item' : ' itens') . '? Isso só acontece uma vez.'
+            // VEN003.php:8792-8796: a nota, que leva a CFOP da D.I., também credita, e o Hardness não confere a entrada já feita.
+            . ((string) $di['D006_Flag_Estoque'] === 'C' ? ' Atenção: a CFOP ' . trim((string) $di['D006_Codigo_CFOP']) . ' também credita o estoque. Ao finalizar a nota da D.I., a quantidade entra de novo.' : '')
+            . ($semCusto === array() ? '' : ' O custo de ' . count($semCusto) . (count($semCusto) === 1 ? ' item' : ' itens') . ' não vai ao cadastro: a CFOP (' . $cfops . ') não atualiza custo.');
     }
 
     /** Os pedidos em aberto dos produtos e os que esperam esta D.I. @return list<string>|false */
@@ -239,11 +253,10 @@ final class Estoque
      */
     private static function gravar(Contexto $contexto, Conexao $banco, string $di, array $itens, array $produtos): ?string
     {
-        $itens = self::locar($banco, $itens);
+        $itens = self::locar($banco, array_values(array_filter($itens, static fn (array $item): bool => (int) $item['Lancado'] === 0)));
         if ($itens === null) {
             return self::FALHA;
         }
-        $lancado = "SELECT 1 FROM T001 AS ja WHERE ja.T001_T055_Id = T055_Id AND IFNULL(ja.T001_Flag_Operacao, '') != 'C' AND ja.T001_Descricao_Operacao LIKE 'IMP-%'";
         $passos = array(
             array("INSERT INTO T001 (T001_Descricao_Operacao, T001_Flag_Operacao, T001_Quantidade, T001_Data_Lancamento, T001_T055_Id, T001_D009_Id, T001_C004_Id, T001_D006_Id, T001_D024_Id,"
                 . ' T001_D004_Id, T001_T066_Id, T001_Codigo_Produto, T001_Numero_Controle, T001_Valor_Custo_Unitario, T001_Flag_Atualiza_Custo)'
@@ -252,7 +265,7 @@ final class Estoque
                 // O item que não credita o estoque não pesa no custo médio.
                 . " IF(D006_Flag_Atualiza_Custo = 'S' AND T055_Valor_Custo_Final_Unitario > 0 AND IFNULL(T055A_Flag_Credita_Estoque, '') != 'N', 'S', 'N')"
                 . ' FROM T055 JOIN T075 ON T075_Id = T055_T075_Id JOIN T066 ON T066_Id = T055_T066_Id LEFT JOIN T055A ON T055A_T055_Id = T055_Id'
-                . ' LEFT JOIN D006 ON D006_Id = IF(T055_D006_Id > 0, T055_D006_Id, T075_D006_Id) WHERE T055_T075_Id = ? AND NOT EXISTS (' . $lancado . ') ORDER BY T055_Id', array($di)),
+                . ' ' . self::CFOP . ' WHERE T055_T075_Id = ? AND NOT EXISTS (' . self::LANCADO . ') ORDER BY T055_Id', array($di)),
             // O pedido que esperava a D.I. passa a disputar o estoque, na reserva do recálculo.
             array('UPDATE T006 SET T006_T075_Id = 0 WHERE T006_T075_Id = ? AND T006_D009_Id IN (SELECT T055_D009_Id FROM T055 WHERE T055_T075_Id = ?)', array($di, $di)),
             array('UPDATE T075 SET T075_Data_Estoque = CURDATE(), T075_C007_Id_Finalizou_Estoque = ? WHERE T075_Id = ?', array((string) $contexto->usuario, $di)),
@@ -262,7 +275,7 @@ final class Estoque
                 array_push($passos, ...Locacao::gravarValidade((string) $item['T055_T066_Id'], (string) $item['T055A_Data_Validade']));
             }
             if ((string) $item['D001_Flag_Produto_Serie'] === 'S' && (int) $item['T055_Quantidade'] > 0) {
-                $serie = sprintf('(%d, %d)', $item['D009_D049_Id'], $item['T055_Id']);
+                $serie = '(' . Literal::texto((string) $item['D009_D049_Id']) . ', ' . Literal::texto((string) $item['T055_Id']) . ')';
                 $passos[] = array('INSERT INTO D144 (D144_D049_Id, D144_T055_Id) VALUES ' . implode(', ', array_fill(0, (int) $item['T055_Quantidade'], $serie)), array());
             }
         }

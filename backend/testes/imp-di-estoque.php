@@ -24,18 +24,19 @@ foreach ($calculado['itens'] as $id => $colunas) {
 $ids = array_column($gravados, 'T055_Id');
 $itens = array_map(static fn (array $i): array => array('T055_Id' => (string) $i['T055_Id'], 'T055_D009_Id' => '900', 'T055_Codigo_Produto' => 'P' . $i['T055_Id'], 'T055_Descricao_Produto' => 'PARAFUSO',
     'T055_Quantidade' => '3.00000', 'T055_T066_Id' => '44', 'T055A_Data_Validade' => '0000-00-00', 'D001A_Flag_Validade' => 'N', 'D001_Flag_Produto_Serie' => 'N', 'D009_C004_Id' => '3', 'D009_D049_Id' => '70',
-    'T066_D004_Id' => '12', 'T066_D009_Id' => '900', 'T066_Quantidade_Estoque' => '0', 'T066A_Data_Validade' => null), $gravados);
+    'T066_D004_Id' => '12', 'T066_D009_Id' => '900', 'T066_Quantidade_Estoque' => '0', 'T066A_Data_Validade' => null, 'D006_Codigo_CFOP' => '3.102',
+    'D006_Flag_Atualiza_Custo' => 'S', 'Lancado' => '0'), $gravados);
 $com = static fn (array $troca, int $qual = 0): array => array_replace($itens, array($qual => $troca + $itens[$qual]));
 
 /** @param array{di?: array, itens?: list<array>, notas?: list<array>, velho?: bool, lancados?: string} $troca */
 $base = static function (array $troca = array()) use ($caso, $gravados, $itens): BancoFalso {
-    $di = ($troca['di'] ?? array()) + array('T075_Id' => '90', 'T075_Numero_DI' => '2600012345', 'Estoque' => null, 'D006_Codigo_CFOP' => '3.102', 'D006_Flag_Estoque' => 'N', 'D006_Flag_Atualiza_Custo' => 'S');
+    $di = ($troca['di'] ?? array()) + array('T075_Id' => '90', 'T075_Numero_DI' => '2600012345', 'Estoque' => null, 'D006_Codigo_CFOP' => '3.102', 'D006_Flag_Estoque' => 'N');
     return (new BancoFalso(array(array('existe' => '1')), '700'))
         ->quando("T075_Id = '91'", array())
         ->quando("'fx_di_estoque_di'", array($di))
         ->quando("'fx_di_estoque_itens'", $troca['itens'] ?? $itens)
         ->quando("'fx_di_estoque_travas'", array_map(static fn (array $i): array => array('T055_Id' => $i['T055_Id'], 'T055_D009_Id' => $i['T055_D009_Id']), $troca['itens'] ?? $itens))
-        ->quando("'fx_di_estoque_historico'", array(array('Linhas' => $troca['lancados'] ?? '2')))
+        ->quando("'fx_di_estoque_historico'", array(array('Linhas' => $troca['lancados'] ?? '2', 'Atualizam' => $troca['atualizam'] ?? '2')))
         ->quando("'fx_di_estoque_produtos'", array(array('T055_D009_Id' => '900')))
         ->quando("'fx_di_estoque_pedidos'", array(array('T005_Id' => '610')))
         ->quando("'fx_di_nota_existente'", $troca['notas'] ?? array())
@@ -74,7 +75,7 @@ $gravou = static fn (BancoFalso $banco, string $trecho): string => implode("\n",
 
 // O botão segue a opção "Habilitar botão entrada estoque" (content.php:84), e com a entrada feita diz por que não.
 exigir(array_key_exists('estoque', $ficha($base())) && !isset($ficha($base())['estoque']['permitido']['motivo']), 'a ficha tem Entrada no estoque');
-exigir(!isset($ficha($base(), array())['estoque']), 'sem a opção, o botão não aparece');
+exigir(str_contains($ficha($base(), array())['estoque']['permitido']['motivo'] ?? '', 'desligada'), 'sem a opção, o botão diz por que não');
 $jaEntrou = $base(array('di' => array('Estoque' => '05/12/2026')));
 exigir(str_contains($ficha($jaEntrou)['estoque']['permitido']['motivo'] ?? '', '05/12/2026'), 'com a entrada feita, o botão diz quando');
 exigir(!isset($ficha($jaEntrou)['custo']['permitido']['motivo']) && isset($ficha($base(array('lancados' => '0')))['custo']['permitido']['motivo']), 'Atualizar custo só com a D.I. no histórico');
@@ -83,8 +84,8 @@ exigir(!isset($ficha($jaEntrou)['custo']['permitido']['motivo']) && isset($ficha
 [, $resposta, $banco] = $pede('estoque', confirmado: '');
 exigir(str_contains($resposta['confirmar'] ?? '', 'só acontece uma vez') && $banco->passos === array(), 'pergunta antes: ' . json_encode($resposta));
 exigir(!str_contains($resposta['confirmar'], 'de novo') && !str_contains($resposta['confirmar'], 'não atualiza custo'), 'sem aviso à toa: ' . $resposta['confirmar']);
-[, $resposta] = $pede('estoque', $base(array('di' => array('D006_Flag_Estoque' => 'C', 'D006_Flag_Atualiza_Custo' => 'N'))), '');
-exigir(str_contains($resposta['confirmar'], 'entra de novo') && str_contains($resposta['confirmar'], 'não atualiza custo'), 'avisa a CFOP que credita e a que não atualiza custo: ' . $resposta['confirmar']);
+[, $resposta] = $pede('estoque', $base(array('di' => array('D006_Flag_Estoque' => 'C'), 'itens' => $com(array('D006_Codigo_CFOP' => '3.949', 'D006_Flag_Atualiza_Custo' => 'N')))), '');
+exigir(str_contains($resposta['confirmar'], 'entra de novo') && str_contains($resposta['confirmar'], 'O custo de 1 item não vai') && str_contains($resposta['confirmar'], '3.949'), 'avisa a CFOP que credita e a que não atualiza custo: ' . $resposta['confirmar']);
 
 // A entrada: histórico, custo, saldo, a data e quem deu, numa transação.
 [$status, $resposta, $banco] = $pede('estoque');
@@ -107,7 +108,11 @@ exigir(str_contains($lidas, "FROM T075 WHERE T075_Id = '90' FOR UPDATE"), 'dois 
 
 // O produto com número de série ganha um registro por peça (IMP003.php:1319).
 [, , $banco] = $pede('estoque', $base(array('itens' => $com(array('D001_Flag_Produto_Serie' => 'S')))));
-exigir(substr_count($gravou($banco, 'INSERT INTO D144'), '(70, ' . $ids[0] . ')') === 3, 'uma série por peça: ' . $gravou($banco, 'INSERT INTO D144'));
+exigir(substr_count($gravou($banco, 'INSERT INTO D144'), "('70', '" . $ids[0] . "')") === 3, 'uma série por peça: ' . $gravou($banco, 'INSERT INTO D144'));
+
+// O item que já está no histórico não repete série, validade nem locação.
+[, $resposta, $banco] = $pede('estoque', $base(array('itens' => $com(array('Lancado' => '1', 'D001_Flag_Produto_Serie' => 'S', 'T055A_Data_Validade' => '2027-05-01', 'T066_Quantidade_Estoque' => '3')))), c031: array('incluirLocacaoAutomaticaItemDiComValidade' => 'S'));
+exigir(($resposta['ok'] ?? false) === true && preg_grep('/INSERT INTO (D144|T066A?) /', $banco->passos) === array(), 'o item já lançado fica como está: ' . $passos($banco));
 
 // Falha em qualquer ponto desfaz tudo.
 foreach (array('INSERT INTO T001 ', 'UPDATE T066A', 'UPDATE T006', 'T075_Data_Estoque = CURDATE()', 'UPDATE D009 SET D009_Valor_Custo_Medio_Unitario', 'D009_Data_Reprocessa_Historico') as $falha) {
@@ -167,7 +172,7 @@ $sql = $passos($banco);
 exigir(($resposta['ok'] ?? false) === true && str_contains($sql, 'SET T001_Valor_Custo_Unitario = T055_Valor_Custo_Final_Unitario') && str_contains($sql, 'T075_Data_Atualizacao_Custo = NOW()')
     && str_contains($sql, 'UPDATE D009 SET D009_Valor_Custo_Medio_Unitario') && substr_count($sql, 'COMMIT') === 1, 'atualiza o custo: ' . json_encode($resposta) . $sql);
 exigir(!str_contains($sql, 'INSERT INTO T001 ') && !str_contains($sql, 'T075_Data_Estoque'), 'o custo não dá outra entrada');
-foreach (array('fora do histórico' => array(array('lancados' => '0'), 'histórico'), 'cálculo velho' => array(array('velho' => true), 'use Calcular')) as $qual => [$troca, $diz]) {
+foreach (array('sem linha de custo' => array(array('atualizam' => '0'), 'não atualiza custo'), 'fora do histórico' => array(array('lancados' => '0'), 'histórico'), 'cálculo velho' => array(array('velho' => true), 'use Calcular')) as $qual => [$troca, $diz]) {
     [, $resposta, $banco] = $pede('custo', $base($troca));
     exigir(str_contains($resposta['geral'] ?? '', $diz) && preg_grep('/UPDATE|COMMIT/', $banco->passos) === array(), 'custo recusa ' . $qual . ': ' . json_encode($resposta));
 }
