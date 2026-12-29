@@ -2,6 +2,7 @@
 
 namespace Fx\Dominio\Fiscal\Nfe;
 
+use Fx\Dominio\Comex\EstoqueDaDi;
 use Fx\Dominio\Estoque\Historico;
 use Fx\Framework\Banco\Conexao;
 use NFePHP\NFe\Complements;
@@ -211,6 +212,7 @@ final class Cancelamento
                 . ' WHERE T002_T007_Id = ?', array($nota)),
             array("UPDATE T015 SET T015_Flag_Cancelada = 'S', T015_Data_Pagamento = CURRENT_DATE(), T015_Observacao_2 = '*** NF CANCELADA ***',"
                 . ' T015_Valor_Duplicata = 0, T015_Valor_Total = 0 WHERE T015_T007_Id = ?', array($nota)),
+            EstoqueDaDi::limpar($nota),
             array("UPDATE T001 SET T001_Flag_Operacao = 'C' WHERE T001_T007_Id = ?", array($nota)),
             array("UPDATE T072 SET T072_Flag_Atualizado = 'S' WHERE T072_T007_Id = ?", array($nota)),
         );

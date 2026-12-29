@@ -2,6 +2,7 @@
 
 namespace Fx\Dominio\Fiscal;
 
+use Fx\Dominio\Comex\EstoqueDaDi;
 use Fx\Dominio\Estoque\Historico;
 use Fx\Framework\Banco\Conexao;
 use Fx\Framework\Contexto;
@@ -44,6 +45,7 @@ final class EstornoDaFinalizacao
             array('DELETE T117 FROM T117 JOIN T002 ON T002_T117_Id = T117_Id WHERE T002_T007_Id = ?', array($nota)),
             array('DELETE T019 FROM T019 JOIN T002 ON T002_Id = T019_T002_Id WHERE T002_T007_Id = ?', array($nota)),
             array('DELETE FROM T019 WHERE T019_T007_Id = ?', array($nota)),
+            EstoqueDaDi::limpar($nota),
             array('DELETE FROM T001 WHERE T001_T007_Id = ?', array($nota)),
             array('DELETE FROM T002 WHERE T002_T007_Id = ?', array($nota)),
             array('DELETE FROM T015 WHERE T015_T007_Id = ?', array($nota)),
@@ -82,11 +84,15 @@ final class EstornoDaFinalizacao
         )));
     }
 
-    /** @return list<array<string, mixed>>|false os produtos que o histórico da nota move, e desde quando */
+    /**
+     * O item da D.I. que não soma a quantidade ainda pode levar o custo.
+     *
+     * @return list<array<string, mixed>>|false os produtos que o histórico da nota move, e desde quando
+     */
     public static function movidos(Conexao $banco, string $nota): array|false
     {
-        return $banco->consultar("SELECT T001_D009_Id, MIN(T001_Data_Lancamento) AS Desde, MAX(T001_Flag_Operacao = 'E') AS Entrada FROM T001"
-            . " WHERE T001_T007_Id = ? AND T001_D009_Id > 0 AND T001_Flag_Operacao <> 'N' GROUP BY T001_D009_Id", array($nota));
+        return $banco->consultar("SELECT T001_D009_Id, MIN(T001_Data_Lancamento) AS Desde, MAX(T001_Flag_Operacao IN ('E', 'N')) AS Entrada FROM T001"
+            . " WHERE T001_T007_Id = ? AND T001_D009_Id > 0 AND (T001_Flag_Operacao <> 'N' OR (T001_T055_Id > 0 AND T001_Flag_Atualiza_Custo = 'S')) GROUP BY T001_D009_Id", array($nota));
     }
 
     /**

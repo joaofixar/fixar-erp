@@ -83,9 +83,9 @@ exigir(!isset($ficha($jaEntrou)['custo']['permitido']['motivo']) && isset($ficha
 // Pergunta antes, sem gravar.
 [, $resposta, $banco] = $pede('estoque', confirmado: '');
 exigir(str_contains($resposta['confirmar'] ?? '', 'só acontece uma vez') && $banco->passos === array(), 'pergunta antes: ' . json_encode($resposta));
-exigir(!str_contains($resposta['confirmar'], 'de novo') && !str_contains($resposta['confirmar'], 'não atualiza custo'), 'sem aviso à toa: ' . $resposta['confirmar']);
+exigir(!str_contains($resposta['confirmar'], 'outra vez') && !str_contains($resposta['confirmar'], 'não atualiza custo'), 'sem aviso à toa: ' . $resposta['confirmar']);
 [, $resposta] = $pede('estoque', $base(array('di' => array('D006_Flag_Estoque' => 'C'), 'itens' => $com(array('D006_Codigo_CFOP' => '3.949', 'D006_Flag_Atualiza_Custo' => 'N')))), '');
-exigir(str_contains($resposta['confirmar'], 'entra de novo') && str_contains($resposta['confirmar'], 'O custo de 1 item não vai') && str_contains($resposta['confirmar'], '3.949'), 'avisa a CFOP que credita e a que não atualiza custo: ' . $resposta['confirmar']);
+exigir(str_contains($resposta['confirmar'], 'entra outra vez') && str_contains($resposta['confirmar'], 'O custo de 1 item não vai') && str_contains($resposta['confirmar'], '3.949'), 'avisa a CFOP que credita e a que não atualiza custo: ' . $resposta['confirmar']);
 
 // A entrada: histórico, custo, saldo, a data e quem deu, numa transação.
 [$status, $resposta, $banco] = $pede('estoque');

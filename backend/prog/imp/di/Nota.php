@@ -56,7 +56,7 @@ final class Nota
             $lido = self::conferir($contexto, $banco, $di);
             return is_string($lido) ? array('ok' => false, 'geral' => $lido)
                 : array('ok' => false, 'confirmar' => 'Gerar a nota de entrada da D.I. ' . $lido['di']['T075_Numero_DI'] . ' com ' . count($lido['itens']) . (count($lido['itens']) === 1 ? ' item?' : ' itens?')
-                    . (!Locacao::semData($lido['di']['T075_Data_Estoque']) && (string) $lido['cadastros']['D006_Flag_Estoque'] === 'C' ? ' Atenção: a D.I. já deu entrada no estoque e a CFOP também credita. Ao finalizar a nota, a quantidade entra de novo.' : ''));
+                    . (!Locacao::semData($lido['di']['T075_Data_Estoque']) && (string) $lido['cadastros']['D006_Flag_Estoque'] === 'C' ? ' Atenção: a D.I. já deu entrada no estoque e a CFOP também credita. Finalize a nota por aqui, que não soma de novo; no sistema antigo, a quantidade entra outra vez.' : ''));
         }
         if (!$banco->iniciar()) {
             return array('ok' => false, 'geral' => self::FALHA);
@@ -74,7 +74,7 @@ final class Nota
         if ($auditoria !== '') {
             $banco->executar($auditoria);
         }
-        return array('ok' => true, 'chave' => $di, 'mensagem' => 'Nota ' . $nota['numero'] . ' gerada. Falta finalizar, ainda no sistema antigo.')
+        return array('ok' => true, 'chave' => $di, 'mensagem' => 'Nota ' . $nota['numero'] . ' gerada. Falta finalizar.')
             + ($contexto->pode(Notas::PERMISSAO) ? array('abrir' => array('chave' => $nota['id'], 'titulo' => 'Nota Fiscal', 'rota' => '/fx/ven/notas/')) : array());
     }
 

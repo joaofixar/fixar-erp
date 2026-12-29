@@ -197,8 +197,8 @@ final class Estoque
         $semCusto = array_filter($itens, static fn (array $item): bool => (string) $item['D006_Flag_Atualiza_Custo'] !== 'S');
         $cfops = implode(', ', array_unique(array_map(static fn (array $item): string => trim((string) $item['D006_Codigo_CFOP']) ?: 'não informada', $semCusto)));
         return 'Dar entrada no estoque da D.I. ' . ($di['T075_Numero_DI'] ?: $di['T075_Id']) . ' com ' . count($itens) . (count($itens) === 1 ? ' item' : ' itens') . '? Isso só acontece uma vez.'
-            // VEN003.php:8792-8796: a nota, que leva a CFOP da D.I., também credita, e o Hardness não confere a entrada já feita.
-            . ((string) $di['D006_Flag_Estoque'] === 'C' ? ' Atenção: a CFOP ' . trim((string) $di['D006_Codigo_CFOP']) . ' também credita o estoque. Ao finalizar a nota da D.I., a quantidade entra de novo.' : '')
+            // VEN003.php:8792-8796: a nota, que leva a CFOP da D.I., também credita, e o Hardness não confere a entrada já feita; a Finalização daqui confere (EstoqueDaDi).
+            . ((string) $di['D006_Flag_Estoque'] === 'C' ? ' Atenção: a CFOP ' . trim((string) $di['D006_Codigo_CFOP']) . ' também credita o estoque. Finalize a nota da D.I. por aqui, que não soma de novo; no sistema antigo, a quantidade entra outra vez.' : '')
             . ($semCusto === array() ? '' : ' O custo de ' . count($semCusto) . (count($semCusto) === 1 ? ' item' : ' itens') . ' não vai ao cadastro: a CFOP (' . $cfops . ') não atualiza custo.');
     }
 

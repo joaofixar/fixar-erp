@@ -123,7 +123,6 @@ $recusa('complementar sem referencia', $banco(array('T007_Flag_Finalidade_NFe' =
 $aceita('complementar com referencia', $banco(array('T007_Flag_Finalidade_NFe' => '2', 'Referencias' => '1')));
 $recusa('devolucao sem referencia', $banco(array('T007_Flag_Finalidade_NFe' => '4')), 'referenciada');
 $recusa('total zero', $banco(array('T007_Valor_Total' => '0', 'TotalComercial' => '0')), 'maior que zero');
-$recusa('de importacao', $banco(array('T007_T075_Id' => '9')), 'sistema antigo');
 $recusa('ST em contas a pagar', $banco(array('T007_Valor_ICMS_Substituicao_Retencao' => '3')), 'sistema antigo', array('gerarStContasPagar' => 'S'));
 
 // As parcelas fecham com o total gravado; sem contas a receber, não há título.
@@ -145,6 +144,19 @@ $recusa('titulo em remessa', $banco(antes: array('T002_T035_Id > 0' => array(arr
 $falso = $banco(array('T007_Flag_Entrada_Saida' => 'E'), array('D006_Codigo_CFOP' => '1.949', 'D006_Flag_Gera_Contas' => 'N'), array('D006_Codigo_CFOP' => '1.949', 'D006_Flag_Estoque' => 'C', 'D006_Flag_Venda_Compra_Outros' => 'O'));
 $sql = $aceita('entrada', $falso);
 exigir($falso->ultima('D009_Data_Atualizacao_Preco_Tabela') !== '' && !str_contains($sql, 'INSERT INTO T290'), 'a entrada refaz o custo: ' . $sql);
+
+// A nota da D.I.: a parcela "sem pagamento" vale zero, e a D.I. fica com a data de estoque depois do histórico. O SQL roda no dominio-nota-di-banco.php.
+$daDi = array('T007_T075_Id' => '9', 'T007_Flag_Entrada_Saida' => 'E', 'Devolvidos' => '1');
+$importa = array('D006_Codigo_CFOP' => '3.102', 'D006_Flag_Gera_Contas' => 'N', 'D006_Flag_Estado' => 'I');
+$doItemDaDi = array('D006_Codigo_CFOP' => '3.102', 'D006_Flag_Estoque' => 'C', 'D006_Flag_Venda_Compra_Outros' => 'C');
+$semPagamento = $parcela(array('T118_Valor_Parcela' => '0', 'D027_Portador' => 'SEM PAGAMENTO', 'D027_Tipo_Forma_Pagamento_NFCE' => '90'));
+$sql = $aceita('nota da D.I.', $banco($daDi, $importa, $doItemDaDi, $semPagamento));
+exigir(strpos($sql, 'SET T075_Data_Estoque = CURDATE()') > strpos($sql, 'INSERT INTO T001'), 'a data vem depois do historico: ' . $sql);
+$recusa('a parcela zero so vale na D.I.', $banco(array('T007_T075_Id' => '0') + $daDi, $importa, $doItemDaDi, $semPagamento), 'difere do total');
+$recusa('a D.I. que gera contas confere a soma', $banco($daDi, array('D006_Flag_Gera_Contas' => 'R') + $importa, $doItemDaDi, $semPagamento), 'difere do total');
+$quebra = $banco($daDi, $importa, $doItemDaDi, $semPagamento);
+$quebra->recusar = array('SET T075_Data_Estoque = CURDATE()');
+$recusa('a falha na data da D.I.', $quebra, 'Não foi possível');
 
 // A devolução gerada finaliza, devolve o ST ao lote da compra e não passa da quantidade da origem.
 $devolucao = array('Devolvidos' => '1', 'ReferenciasDosItens' => '1', 'T007_Flag_Finalidade_NFe' => '4', 'T007_Flag_Entrada_Saida' => 'E');

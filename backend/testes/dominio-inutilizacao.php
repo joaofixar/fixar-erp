@@ -65,6 +65,8 @@ foreach (array("T007_Flag_Inutilizado = 'S', T007_Versao_NFe = '4.00', T007_Prot
     "T001_Flag_Operacao = 'C' WHERE T001_T007_Id = '70'", "T005_Flag_Status = '3'", "WHERE T005_Id = '900'") as $trecho) {
     exigir(str_contains($passos, $trecho), 'efeito: ' . $trecho);
 }
+$limpa = strpos($passos, 'SET T075_Data_Estoque = NULL');
+exigir($limpa !== false && $limpa < strpos($passos, "T001_Flag_Operacao = 'C' WHERE"), 'a data de estoque da D.I. sai antes do histórico: ' . $passos);
 exigir(end($b->passos) === 'COMMIT' && $b->ultima("D009_Id = '77'") !== '', 'reprocessa o estoque e confirma');
 
 // 563 com o protocolo no motivo: a faixa que a Sefaz já tinha é gravada.

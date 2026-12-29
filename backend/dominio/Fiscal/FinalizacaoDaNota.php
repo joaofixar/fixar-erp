@@ -2,6 +2,7 @@
 
 namespace Fx\Dominio\Fiscal;
 
+use Fx\Dominio\Comex\EstoqueDaDi;
 use Fx\Dominio\Financeiro\TitulosDaNota;
 use Fx\Framework\Banco\Conexao;
 use Fx\Framework\Contexto;
@@ -11,7 +12,7 @@ use Fx\Prog\Ven\Crm\Parcelas;
  * Finaliza a nota aberta: finalizarNf (VEN003.php:6777), validarEstoqueNotaFiscal (7378) e continuarLiberacao
  * (8359) do Hardness. Roda na transação de quem chama, que desfaz tudo se gravar() devolver um motivo.
  *
- * Fica de fora, recusado com aviso: CFOP que gera contas a pagar, ST em contas a pagar e nota de importação.
+ * Fica de fora, recusado com aviso: CFOP que gera contas a pagar e ST em contas a pagar.
  */
 final class FinalizacaoDaNota
 {
@@ -56,7 +57,8 @@ final class FinalizacaoDaNota
             return self::FALHA;
         }
         $recusa = self::recusaDoTotal($contexto, $t, (string) $n['T007_Flag_Finalidade_NFe'] === '1')
-            ?? self::dasParcelas($banco, $nota, (string) $cfop['D006_Flag_Gera_Contas'] === 'R', (string) $n['T007_Flag_Finalidade_NFe'] === '1', (float) $t['TotalComercial'])
+            // A nota da D.I. nasce com uma parcela "sem pagamento" de valor zero; o Hardness só confere a soma quando gera contas (VEN003.php:9385).
+            ?? self::dasParcelas($banco, $nota, (string) $cfop['D006_Flag_Gera_Contas'] === 'R', (string) $n['T007_Flag_Finalidade_NFe'] === '1' && (int) $n['T007_T075_Id'] <= 0, (float) $t['TotalComercial'])
             ?? ((int) $n['T007_T005_Id'] > 0 || $contexto->configuracao('permitirFinalizarNotaSemEstoque') === 'S' ? null : self::semEstoque($banco, $nota));
         if ($recusa !== null) {
             return $recusa;
@@ -112,9 +114,6 @@ final class FinalizacaoDaNota
     {
         if ((int) $n['T007_D024_Id'] <= 0 || (string) $n['D024_Nome_Empresa'] === '') {
             return 'O cliente da nota não está cadastrado.';
-        }
-        if ((int) $n['T007_T075_Id'] > 0) {
-            return 'A nota é de importação, o que o sistema novo ainda não faz.' . self::ANTIGO;
         }
         if ((float) $n['T007_Valor_Mao_Obra'] > 0) {
             return 'A nota tem valor de mão de obra, que não sai na NF-e de produto.';
@@ -317,8 +316,8 @@ final class FinalizacaoDaNota
             . ' T001_Valor_Desconto_Unitario, T001_Valor_ICMS_Diferenca_Aliquotas, T001_Numero_Controle)'
             . ' SELECT T007_D024_Id, IFNULL(D049_D024_Id, 0), T008_Id, T007_Id, T008_D009_Id, T008_C004_Id, T008_D006_Id, IFNULL(T066_Id, 0), IFNULL(T008_T055_Id, 0), IFNULL(T066_D004_Id, 0),'
             . " T008_Codigo_Produto, CURDATE(), ?, IF(T008_T006_Id > 0, IFNULL(Separado, 0), T008_Quantidade), CASE WHEN ? = 'S' THEN 'N' WHEN D006_Flag_Estoque = 'D' THEN 'S'"
-            . " WHEN D006_Flag_Estoque = 'C' THEN 'E' ELSE 'N' END, T008_Valor_Preco_Sem_Desconto_Unitario, '',"
-            . " IFNULL(IF(D006_Flag_Entrada_Saida = 'E', T008_Valor_Custo_Unitario, D009_Custo_Unitario(D009_Id)), 0), 0, D006_Flag_MMF, D006_Flag_Atualiza_Custo, " . $st . ', '
+            . ' WHEN ' . EstoqueDaDi::JA_ENTROU . " THEN 'N' WHEN D006_Flag_Estoque = 'C' THEN 'E' ELSE 'N' END, T008_Valor_Preco_Sem_Desconto_Unitario, '',"
+            . " IFNULL(IF(D006_Flag_Entrada_Saida = 'E', T008_Valor_Custo_Unitario, D009_Custo_Unitario(D009_Id)), 0), 0, D006_Flag_MMF, IF(" . EstoqueDaDi::JA_TEM_CUSTO . ", 'N', D006_Flag_Atualiza_Custo), " . $st . ', '
             . $unitario('T008_Valor_ICMS') . ', T008_Aliquota_ICMS, ' . $unitario('T008_Valor_IPI') . ', T008_Aliquota_IPI, ' . $st . ', IFNULL(' . $st . ' / NULLIF(T008_Valor_Preco_Unitario, 0) * 100, 0),'
             . ' T008_Aliquota_PIS, ' . $unitario('T008_Valor_PIS') . ', T008_Aliquota_COFINS, ' . $unitario('T008_Valor_COFINS') . ', T008_Valor_Frete_Unitario, 0,'
             . " T008_Valor_Despesas_Acessorias_Unitario, T008_Valor_Desconto_Unitario, 0, ''"
@@ -329,7 +328,7 @@ final class FinalizacaoDaNota
             . ' LEFT JOIN T066 ON T066_Id = IF(T008_T006_Id > 0, T238_T066_Id, T008_T066_Id)'
             . " WHERE T008_T007_Id = ? AND T008_Quantidade > 0 AND NOT (IFNULL(T007_Flag_Expedicao, '') = '2' AND IFNULL(T008_T006_Id, 0) > 0) ORDER BY T008_Id",
             array('NF-' . $numero, $complementar ? 'S' : 'N', $nota, $nota)
-        )));
+        ), EstoqueDaDi::marcar($nota)));
         if ($erro !== null) {
             return $erro;
         }
