@@ -2,8 +2,9 @@
 # Confere as rotas do nginx (infra/docker/php/nginx.conf, docs/adr/0035) contra a base
 # já no ar, sem sessão. Cada linha: método, caminho, status esperado e, no 3xx, o Location.
 # "!404" quer dizer só que o pedido chegou ao PHP (a resposta depende da base).
-# Não sobe a base e não escreve nada.
-#   BASE_URL=http://127.0.0.1:8080 testes/rotas-do-nginx.sh
+# Não sobe a base. Só escreve se receber DADOS, a pasta dados_usuarios que a base serve: cria nela
+# uma empresa de mentira, confere o que abre e o que não abre, e apaga.
+#   BASE_URL=http://127.0.0.1:8080 DADOS=src/hardness3/dados_usuarios testes/rotas-do-nginx.sh
 set -euo pipefail
 
 base="${BASE_URL:-http://127.0.0.1:8080}"
@@ -98,6 +99,52 @@ conferir GET  /hardness3/observability/README.md 403
 conferir GET  /hardness3/painel-personalizado/x.php 403
 conferir GET  /hardness3/dados_usuarios/x.php 403
 conferir GET  /hardness3/importadores/importador_orcamento_pdf/storage/ 403
+
+# --- a pasta da empresa: o que só o PHP lê não sai; o que a tela abre pelo endereço continua ---
+fechados=(
+  nfe/cert/1.pfx nfe/cert/1_key.pem nfe/cert/1.pem nfe/cert/1_cert.pem nfe/certs/1.pem
+  nfe/xml/autorizado/202601/1.xml nfe/danfe/danfe_1.pdf cte/xml/recebido/1.xml
+  mdfe/certs/1.pem mdfe/xml/autorizado/1.xml mdfe/damdfe/1.pdf
+  rest_api/1.json logs/1.txt di/1.pdf veiculos/1.pdf cotacaoNovo/1.pdf ordemCompra/1.pdf
+  pedidoExterno/1.json ecommerce/xmlPedido/1.xml pluggto/1/pedido_1 portalPostal/1.xml PDV/1/1.xml
+  importacaoCSV/1.csv importacaoDeDadosViaGrid/1.csv documentos/contas_pagar/1.pdf
+  documentos/contas_receber/1.pdf tmp/duimp/1.json tmp/notificacoes/1.txt tmp/impressao/1.txt
+  anexosEmail/1-0
+)
+abertos=(
+  imagens/logo/1.png imagens/avisos/1.png produtos/1/fotos/1.jpg produtos/linhas/1.jpg
+  documentos/D024_00001/1.pdf certificados/1.pdf orcamento/1.pdf pedido/1.pdf anexosNF/1.pdf
+  anexosEmail/1/1.docx arquivoEmail/1/1.png etiquetas/ML/1.pdf tmp/pedido-1.pdf tmp/CCe1.xml
+  pdf/boleto_1.pdf nfce/qrcode/1.jpg mdfe/qrcode/1.jpg usuarios/u_000001/tmp/1.csv tmpImportacaoCSV.csv
+)
+empresa=/hardness3/dados_usuarios/teste-rotas
+if [ -n "${DADOS:-}" ]; then
+  if [ -e "$DADOS/teste-rotas" ]; then
+    echo "FALHOU: $DADOS/teste-rotas já existe" >&2
+    exit 1
+  fi
+  trap 'rm -rf "$DADOS/teste-rotas"' EXIT
+  for arquivo in "${fechados[@]}" "${abertos[@]}"; do
+    mkdir -p "$(dirname "$DADOS/teste-rotas/$arquivo")"
+    echo falso > "$DADOS/teste-rotas/$arquivo"
+  done
+  chmod -R a+rX "$DADOS/teste-rotas"
+  for arquivo in "${abertos[@]}"; do
+    conferir GET "$empresa/$arquivo" 200
+  done
+fi
+for arquivo in "${fechados[@]}"; do
+  conferir GET "$empresa/$arquivo" 403
+done
+# As outras formas de escrever o mesmo caminho.
+conferir GET  /hardness3/dados_usuarios/teste-rotas/NFE/Cert/1.pfx 403
+conferir GET  /hardness3//dados_usuarios//teste-rotas//nfe//cert//1.pfx 403
+conferir GET  /hardness3/dados_usuarios/teste-rotas/%6efe/cert/1%2epfx 403
+conferir GET  /hardness3/dados_usuarios/teste-rotas/imagens/%2e%2e/nfe/cert/1.pfx 403
+conferir GET  /hardness/dados_usuarios/teste-rotas/nfe/cert/1.pfx 403
+conferir GET  /fixar/dados_usuarios/teste-rotas/nfe/cert/1.pfx 302 /hardness3/dados_usuarios/teste-rotas/nfe/cert/1.pfx
+conferir GET  /hardness3/dados_usuarios/observability/mysql/1.json 403
+conferir GET  /hardness3/dados_usuarios/logs/1.txt 403
 
 # --- cabeçalho que era do .htaccess ---
 cache="$(curl -sS --max-time 30 -o /dev/null -D - "$base/hardness3/dashboard-personalizado/dashboard.js" | tr -d '\r' | sed -n 's/^[Cc]ache-[Cc]ontrol: //p')"
