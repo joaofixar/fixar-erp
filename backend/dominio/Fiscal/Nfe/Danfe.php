@@ -15,6 +15,7 @@ use NFePHP\DA\NFe\Danfe as DanfeDaBiblioteca;
 final class Danfe
 {
     public const SEM_AUTORIZACAO = 'A NF-e ainda não foi autorizada pela Sefaz; o DANFE sai depois da autorização.';
+    public const NAO_MONTOU = 'Não foi possível montar o DANFE. Confira os dados da nota.';
     public const SEM_XML = 'Não encontrei o XML autorizado desta NF-e.';
 
     /**
@@ -43,6 +44,46 @@ final class Danfe
         if ($xml === null) {
             return self::SEM_XML;
         }
+        $pdf = self::pdf($xml, $linha, $dados);
+        if ($pdf === null) {
+            return self::NAO_MONTOU;
+        }
+        if ($marcarImpresso) {
+            $banco->executar("UPDATE T007 SET T007_Flag_Impresso = 'S' WHERE T007_Id = ?", array($nota));
+        }
+        return array(
+            'pdf' => $pdf,
+            'nome' => 'DANFE ' . $linha['T007_Numero_Nota_Fiscal'] . '.pdf',
+            'chave' => (string) $linha['T007_Chave_Acesso_Nfe'],
+            'xml' => $xml,
+        );
+    }
+
+    /**
+     * O DANFE da nota ainda não transmitida (o Pré-visualizar, ven003/content.php:215), do XML sem assinatura.
+     * A biblioteca carimba "SEM VALOR FISCAL".
+     *
+     * @return array{pdf: string, nome: string}|string o PDF, ou o motivo
+     */
+    public static function previa(Conexao $banco, string $nota, string $dados): array|string
+    {
+        try {
+            // O responsável técnico não aparece no DANFE, e o CSRT só existe no serviço nfe (ResponsavelTecnico).
+            $xml = XmlDaNota::montar($banco, $nota, array('CNPJ' => '00000000000000', 'xContato' => '-', 'email' => '-', 'fone' => '0'));
+        } catch (\Throwable $erro) {
+            error_log('[fx danfe] ' . $erro->getMessage());
+            return self::NAO_MONTOU;
+        }
+        if (is_string($xml)) {
+            return $xml;
+        }
+        $linhas = $banco->consultar('SELECT T007_C004_Id, T007_Numero_Nota_Fiscal, C004_Logo_Marca FROM T007 LEFT JOIN C004 ON C004_Id = T007_C004_Id WHERE T007_Id = ?', array($nota));
+        $pdf = isset($linhas[0]) ? self::pdf($xml['xml'], $linhas[0], $dados) : null;
+        return $pdf === null ? self::NAO_MONTOU : array('pdf' => $pdf, 'nome' => trim('DANFE prévia ' . $linhas[0]['T007_Numero_Nota_Fiscal']) . '.pdf');
+    }
+
+    private static function pdf(string $xml, array $linha, string $dados): ?string
+    {
         try {
             $danfe = new DanfeDaBiblioteca($xml);
             $danfe->debugMode(false);
@@ -59,18 +100,11 @@ final class Danfe
                 $danfe->creditsIntegratorFooter('FX ERP', false);
                 $pdf = $danfe->render('');
             }
+            return $pdf;
         } catch (\Throwable $erro) {
-            return 'Não foi possível montar o DANFE: ' . $erro->getMessage();
+            error_log('[fx danfe] ' . $erro->getMessage());
+            return null;
         }
-        if ($marcarImpresso) {
-            $banco->executar("UPDATE T007 SET T007_Flag_Impresso = 'S' WHERE T007_Id = ?", array($nota));
-        }
-        return array(
-            'pdf' => $pdf,
-            'nome' => 'DANFE ' . $linha['T007_Numero_Nota_Fiscal'] . '.pdf',
-            'chave' => (string) $linha['T007_Chave_Acesso_Nfe'],
-            'xml' => $xml,
-        );
     }
 
     /** O nfeProc da nota: T007, depois o arquivo da Autorizacao, depois os do queueNF legado. */

@@ -30,31 +30,8 @@ final class Regras extends Base
      */
     public static function trava(Contexto $contexto, string $nota, bool $devolucao = false): ?string
     {
-        // Autorizada no portal mesmo que o protocolo não tenha voltado (configuracoes/T007.php).
-        $linhas = !ctype_digit($nota) ? array() : $contexto->banco?->consultar(
-            'SELECT T007_Flag_ACP, T007_Flag_Cancelada, T007_Flag_Inutilizado, T007_Numero_Protocolo_Nfe, T007_Numero_Recibo_Nfe, T007_Chave_Acesso_Nfe,'
-            . ' T007_Flag_Travar_Nota, T007_Flag_Analise_Credito,'
-            . " (SELECT COUNT(*) FROM T127 WHERE T127_T007_Id = T007_Id AND T127_Codigo_Retorno IN ('539', '204', '635')) AS NoPortal,"
-            . " (SELECT COUNT(*) FROM T008 WHERE T008_T007_Id = T007_Id AND T008_Flag_Calculo_Manual = 'S') AS Devolvidos"
-            . ' FROM T007 WHERE T007_Id = ? AND T007_C004_Id = ?',
-            array($nota, $contexto->empresa)
-        );
-        if (!is_array($linhas)) {
-            return Acoes::FALHA;
-        }
-        if (!isset($linhas[0])) {
-            return 'Nota não encontrada.';
-        }
-        $n = $linhas[0];
-        $tem = static fn (string $coluna): bool => trim((string) ($n[$coluna] ?? '')) !== '';
-        return match (true) {
-            (string) $n['T007_Flag_ACP'] !== '6' => 'Esta tela só altera NF-e (modelo 55).',
-            (string) $n['T007_Flag_Cancelada'] === 'S' => 'Esta nota está cancelada, não pode ser alterada.',
-            (string) $n['T007_Flag_Inutilizado'] === 'S' => 'Esta nota está inutilizada, não pode ser alterada.',
-            $tem('T007_Numero_Protocolo_Nfe') => 'Esta NF-e tem protocolo de autorização, não pode ser alterada.',
-            $tem('T007_Numero_Recibo_Nfe') => 'Esta NF-e tem recibo, não pode ser alterada.',
-            $tem('T007_Chave_Acesso_Nfe') => 'Esta NF-e tem chave de acesso, não pode ser alterada.',
-            (int) $n['NoPortal'] > 0 => 'Esta NF-e já está autorizada no portal, não pode ser alterada.',
+        $n = self::nota($contexto, $nota);
+        return is_string($n) ? $n : self::transmitida($n) ?? match (true) {
             (string) $n['T007_Flag_Travar_Nota'] === 'S' => 'Esta nota já foi finalizada, não pode ser alterada.',
             (string) $n['T007_Flag_Analise_Credito'] === '1' => 'Esta nota está aguardando a liberação do crédito.',
             (string) $n['T007_Flag_Analise_Credito'] === '2' => 'Esta nota já foi liberada pela análise de crédito, não pode ser alterada.',
@@ -64,14 +41,50 @@ final class Regras extends Base
         };
     }
 
+    /** @return array<string, mixed>|string a nota da empresa, com o andamento na Sefaz, ou por que não se leu */
+    public static function nota(Contexto $contexto, string $nota): array|string
+    {
+        // Autorizada no portal mesmo que o protocolo não tenha voltado (configuracoes/T007.php).
+        $linhas = !ctype_digit($nota) ? array() : $contexto->banco?->consultar(
+            'SELECT T007_Flag_ACP, T007_Flag_Cancelada, T007_Flag_Inutilizado, T007_Numero_Protocolo_Nfe, T007_Numero_Recibo_Nfe, T007_Chave_Acesso_Nfe,'
+            . ' T007_Flag_Travar_Nota, T007_Flag_Analise_Credito, T007_Flag_Denegado, T007_Numero_Nota_Fiscal, T007_T005_Id, T007_Numero_Protocolo_Cancelamento_Nfe, T007_Protocolo_Inutilizacao,'
+            . ' T007_TX_Resposta_Codigo, T007_TX_Resposta_Extra, T007_TX_Timestamp_Envio_Sefaz,'
+            . " (SELECT COUNT(*) FROM T127 WHERE T127_T007_Id = T007_Id AND T127_Codigo_Retorno IN ('539', '204', '635')) AS NoPortal,"
+            . " (SELECT COUNT(*) FROM T008 WHERE T008_T007_Id = T007_Id AND T008_Flag_Calculo_Manual = 'S') AS Devolvidos"
+            . ' FROM T007 WHERE T007_Id = ? AND T007_C004_Id = ?',
+            array($nota, $contexto->empresa)
+        );
+        if (!is_array($linhas)) {
+            return Acoes::FALHA;
+        }
+        return $linhas[0] ?? 'Nota não encontrada.';
+    }
+
+    /** Por que a nota já não é só da casa: foi à Sefaz, ou não é a NF-e desta tela. Null = ainda não transmitida. */
+    public static function transmitida(array $n): ?string
+    {
+        $tem = static fn (string $coluna): bool => trim((string) ($n[$coluna] ?? '')) !== '';
+        return match (true) {
+            (string) $n['T007_Flag_ACP'] !== '6' => 'Esta tela só altera NF-e (modelo 55).',
+            (string) $n['T007_Flag_Cancelada'] === 'S' => 'Esta nota está cancelada, não pode ser alterada.',
+            (string) $n['T007_Flag_Inutilizado'] === 'S' => 'Esta nota está inutilizada, não pode ser alterada.',
+            (string) ($n['T007_Flag_Denegado'] ?? '') === 'S' => 'Esta NF-e foi denegada pela Sefaz, não pode ser alterada.',
+            $tem('T007_Numero_Protocolo_Nfe') => 'Esta NF-e tem protocolo de autorização, não pode ser alterada.',
+            $tem('T007_Numero_Recibo_Nfe') => 'Esta NF-e tem recibo, não pode ser alterada.',
+            $tem('T007_Chave_Acesso_Nfe') => 'Esta NF-e tem chave de acesso, não pode ser alterada.',
+            (int) $n['NoPortal'] > 0 => 'Esta NF-e já está autorizada no portal, não pode ser alterada.',
+            default => null,
+        };
+    }
+
     /**
-     * O primeiro comando de toda gravação na nota: trava a linha e falha, desfazendo o resto, se ela foi finalizada
+     * O primeiro comando de toda gravação na nota: trava a linha e falha, desfazendo o resto, se ela foi finalizada ou excluída
      * depois que trava() a leu aberta.
      */
     public static function aindaAberta(string $nota): string
     {
-        return 'BEGIN NOT ATOMIC DECLARE travada VARCHAR(1); SELECT T007_Flag_Travar_Nota INTO travada FROM T007 WHERE T007_Id = ' . Literal::texto($nota) . ' FOR UPDATE;'
-            . " IF travada = 'S' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'nota finalizada'; END IF; END";
+        return "BEGIN NOT ATOMIC DECLARE travada VARCHAR(1) DEFAULT 'S'; SELECT IFNULL(T007_Flag_Travar_Nota, 'N') INTO travada FROM T007 WHERE T007_Id = " . Literal::texto($nota) . ' FOR UPDATE;'
+            . " IF travada = 'S' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'nota finalizada ou excluida'; END IF; END";
     }
 
     /**

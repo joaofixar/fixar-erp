@@ -30,6 +30,7 @@ final class Transmissao
 
     public const SEM_NOTA = 'ainda não tem NF-e gerada.';
     public const AUTORIZADA = 'a NF-e já está autorizada.';
+    public const ABERTA = 'a NF-e está aberta para edição. Finalize a nota em Notas Fiscais antes de transmitir.';
     public const EM_ANDAMENTO = 'a NF-e já está na fila da Sefaz. Aguarde o retorno.';
     public const SEM_FILA = 'A fila de transmissão da NF-e não está disponível no servidor. Avise o suporte.';
     public const SEM_AUTORIZACAO = 'A NF-e ainda não foi autorizada pela Sefaz.';
@@ -166,21 +167,9 @@ final class Transmissao
                 continue;
             }
             $notaId = (string) (int) $nota['T007_Id'];
-            $marca = "UPDATE T007 SET T007_TX_Resposta_Codigo = 12, T007_TX_Timestamp_Envio_Sefaz = NOW(), T007_Numero_Lote = 1"
-                . ' WHERE T007_Id = ' . $notaId . ' AND T007_C004_Id = ' . $contexto->empresa;
-            if ($banco->executar($marca) === false) {
-                Apoio::registrarFalha($banco, $marca);
-                return Apoio::geral(Acoes::FALHA);
-            }
-            $fila = 'INSERT INTO `global`.`Q001` (Q001_Database, Q001_T007_Id, Q001_C004_Id, Q001_Flag_Refazer, Q001_Flag_Scan,'
-                . ' Q001_Url, Q001_Path, Q001_C007_Id) VALUES (DATABASE(), ' . $notaId . ', ' . $contexto->empresa . ", 'N', 'N', "
-                . Literal::texto(self::url()) . ', ' . Literal::texto(self::raiz($contexto)) . ', ' . $contexto->usuario . ')';
-            if ($banco->executar($fila) === false) {
-                Apoio::registrarFalha($banco, $fila);
-                // Como o legado (grid_func-ajax.php:400-404): a nota fica com o erro 122.
-                $banco->executar("UPDATE T007 SET T007_TX_Resposta_Codigo = 122, T007_TX_Mensagem = 'Fila global.Q001 indisponível.'"
-                    . ' WHERE T007_Id = ' . $notaId);
-                return Apoio::geral(self::SEM_FILA);
+            $falha = self::enfileirar($contexto, $notaId);
+            if ($falha !== null) {
+                return Apoio::geral($falha);
             }
             $feitos[] = $id;
         }
@@ -194,6 +183,37 @@ final class Transmissao
             return Apoio::geral(implode("\n", $linhas));
         }
         return array('ok' => true, 'chave' => $feitos[0], 'mensagem' => implode("\n", $linhas));
+    }
+
+    /** Põe uma nota da empresa na fila do serviço nfe. @return string|null por que não foi */
+    public static function enfileirar(Contexto $contexto, string $notaId): ?string
+    {
+        $banco = $contexto->banco;
+        $notaId = (string) (int) $notaId;
+        $marca = "UPDATE T007 SET T007_TX_Resposta_Codigo = 12, T007_TX_Timestamp_Envio_Sefaz = NOW(), T007_Numero_Lote = 1"
+            . ' WHERE T007_Id = ' . $notaId . ' AND T007_C004_Id = ' . $contexto->empresa;
+        if ($banco->executar($marca) === false) {
+            Apoio::registrarFalha($banco, $marca);
+            return Acoes::FALHA;
+        }
+        $fila = 'INSERT INTO `global`.`Q001` (Q001_Database, Q001_T007_Id, Q001_C004_Id, Q001_Flag_Refazer, Q001_Flag_Scan,'
+            . ' Q001_Url, Q001_Path, Q001_C007_Id) VALUES (DATABASE(), ' . $notaId . ', ' . $contexto->empresa . ", 'N', 'N', "
+            . Literal::texto(self::url()) . ', ' . Literal::texto(self::raiz($contexto)) . ', ' . $contexto->usuario . ')';
+        if ($banco->executar($fila) === false) {
+            Apoio::registrarFalha($banco, $fila);
+            // Como o legado (grid_func-ajax.php:400-404): a nota fica com o erro 122.
+            $banco->executar("UPDATE T007 SET T007_TX_Resposta_Codigo = 122, T007_TX_Mensagem = 'Fila global.Q001 indisponível.'"
+                . ' WHERE T007_Id = ' . $notaId);
+            return self::SEM_FILA;
+        }
+        return null;
+    }
+
+    /** A nota parada na fila sai dela: reaberta e finalizada de novo, só vai com outro Transmitir. */
+    public static function tirarDaFila(Contexto $contexto, string $notaId, array $nota): ?string
+    {
+        return (int) ($nota['T007_TX_Resposta_Codigo'] ?? 0) === 12
+            && $contexto->banco->executar('DELETE FROM `global`.`Q001` WHERE Q001_Database = DATABASE() AND Q001_T007_Id = ?', array($notaId)) === false ? self::SEM_FILA : null;
     }
 
     /** O DANFE da nota autorizada, em PDF pela sped-da (Fx\Dominio\Fiscal\Nfe\Danfe), na aba do comando. */
@@ -274,7 +294,7 @@ final class Transmissao
     {
         $linhas = $contexto->banco->consultar(
             'SELECT T007_Id, T007_D024_Id, T007_Numero_Nota_Fiscal, T007_Numero_Protocolo_Nfe, T007_TX_Resposta_Codigo,'
-            . ' T007_TX_Timestamp_Envio_Sefaz, T007_Flag_Almoxarifado, T007_Flag_Analise_Credito'
+            . ' T007_TX_Timestamp_Envio_Sefaz, T007_Flag_Almoxarifado, T007_Flag_Analise_Credito, T007_Flag_Travar_Nota'
             . ' FROM T007 WHERE T007_T005_Id = ' . (int) $pedido . ' AND T007_C004_Id = ' . $contexto->empresa
             . " AND IFNULL(T007_Flag_Cancelada, '') != 'S' AND IFNULL(T007_Flag_Inutilizado, '') != 'S'"
             . ' AND T007_Flag_ACP IN (6, 8) ORDER BY T007_Id DESC LIMIT 1'
@@ -285,13 +305,16 @@ final class Transmissao
         return $linhas[0] ?? null;
     }
 
-    private static function recusa(?array $nota): ?string
+    public static function recusa(?array $nota): ?string
     {
         if ($nota === null || trim((string) ($nota['T007_Numero_Nota_Fiscal'] ?? '')) === '') {
             return self::SEM_NOTA;
         }
         if (trim((string) ($nota['T007_Numero_Protocolo_Nfe'] ?? '')) !== '') {
             return self::AUTORIZADA;
+        }
+        if ((string) ($nota['T007_Flag_Travar_Nota'] ?? '') === 'N') {
+            return self::ABERTA;
         }
         // txSefaz.php:17-20: a nota presa na liberação de crédito da nota não vai.
         $credito = (string) ($nota['T007_Flag_Analise_Credito'] ?? '');
@@ -302,12 +325,14 @@ final class Transmissao
             return 'a liberação de crédito da nota foi negada.';
         }
         // ven012/grid_func-ajax.php:407-414: andamento há mais de 1 minuto é nota parada; vai de novo.
-        $codigo = (int) ($nota['T007_TX_Resposta_Codigo'] ?? 0);
+        return self::andando($nota, 60) ? self::EM_ANDAMENTO : null;
+    }
+
+    /** A nota está na fila ou na Sefaz, com andamento mais novo que $segundos. */
+    public static function andando(array $nota, int $segundos): bool
+    {
         $desde = strtotime((string) ($nota['T007_TX_Timestamp_Envio_Sefaz'] ?? '')) ?: 0;
-        if (in_array($codigo, self::ANDANDO, true) && time() - $desde < 60) {
-            return self::EM_ANDAMENTO;
-        }
-        return null;
+        return in_array((int) ($nota['T007_TX_Resposta_Codigo'] ?? 0), self::ANDANDO, true) && time() - $desde < $segundos;
     }
 
     /** O endereço do Hardness, como o confUsuario['urlRaiz'] (o e-mail do DANFE usa). */

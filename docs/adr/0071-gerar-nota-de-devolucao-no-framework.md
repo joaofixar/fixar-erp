@@ -10,7 +10,7 @@ Decisão:
 
 - `Fx\Dominio\Fiscal\GeracaoDaDevolucao::gerar` faz a NF-e (finalidade 4) das duas origens numa transação só: trava a empresa e os itens, copia os impostos na proporção devolvida, guarda a chave e o número do item de origem (T008A), totaliza pelas rotinas do banco, zera a quantidade marcada e, na emitida, grava o último número. A recebida nasce sem número, salvo a C031 `inserirNumeroNFeAoGerarNFeDevolucao`.
 - As telas são as do RMA. `ven/devolucaoemitidas` e `ven/devolucaorecebidas` herdam delas e trocam só a permissão (C029 179).
-- A nota nasce aberta, como no Hardness. Estoque, títulos e transmissão só mexem na finalização (`VEN003::finalizarNf`), que continua em Notas Fiscais, no sistema antigo.
+- A nota nasce aberta, como no Hardness. Estoque, títulos e transmissão só mexem na finalização (`VEN003::finalizarNf`), que na época continuava em Notas Fiscais, no sistema antigo. Desde 28/12/2026 a tela nova de Notas Fiscais finaliza e transmite.
 - O `XmlDaNota` recusa com `NAO_ATENDE` o item com referência de devolução ou IPI devolvido. Assim a fila deixa a nota para o emissor do Hardness, que monta esses grupos (`nfe4.class.php:4722-4816`). Vale também para a devolução que o Hardness gera, que antes sairia sem eles.
 
 ## Diferenças do Hardness
