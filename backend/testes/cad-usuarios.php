@@ -132,6 +132,8 @@ exigir(str_contains($banco->ultima('FROM C019'), 'C019_C007_Id <> 63'), 'a lista
 use Fx\Framework\Seguranca\Senha;
 use Fx\Prog\Cad\Usuarios\Regras as Usuarios;
 
+[, $inclusao] = pedirJson('cad', 'usuarios', 'form', permissoes: array(84), banco: $usuario());
+exigir((array_column($inclusao['campos'] ?? array(), 'valor', 'id')['C007_Flag_Ausente'] ?? null) === 'N', 'quem é incluído não nasce ausente: a porta o recusaria');
 $novo = array('C007_Flag_Vendedor' => 'N', 'C007_Ativo' => 'S', 'C007_Login' => 'maria', 'C007_Primeiro_Nome' => 'Maria', 'C007_Nome' => 'Maria Souza');
 $incluir = static fn (array $senha): array => pedirJson('cad', 'usuarios', 'form', post: $novo + $senha, envio: true, permissoes: array(84), banco: $usuario());
 [, $r, $banco] = $incluir(array());

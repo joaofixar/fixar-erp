@@ -14,7 +14,11 @@ require_once dirname(__DIR__, 2) . '/framework/testes/apoio/teste-de-tela.php';
 use Fx\Dominio\Acesso\Catalogo;
 use Fx\Dominio\Acesso\Comercial;
 use Fx\Dominio\Acesso\Estrutura;
+use Fx\Dominio\Acesso\Fonte;
 use Fx\Dominio\Acesso\Importacao;
+use Fx\Framework\Seguranca\Acesso;
+use Fx\Framework\Seguranca\Recusa;
+use Fx\Framework\Seguranca\Sessao;
 
 // --- Estrutura: o mesmo DDL no arquivo da subida do banco e no código.
 $raiz = dirname(__DIR__, 2);
@@ -62,5 +66,19 @@ exigir(Importacao::conta(array('C007_Login' => 'HARD_suporte')) === 'sistema', '
 exigir(Importacao::conta(array('C007_Login' => 'maria', 'C007_D024_Id' => '55')) === 'portal', 'conta com cliente é do portal');
 exigir(Importacao::conta(array('C007_Login' => 'maria', 'C007_D024_Id' => '0')) === 'pessoa', 'conta comum');
 exigir(Importacao::hora('00:00:00') === null && Importacao::hora('') === null && Importacao::hora('08:00:00') === '08:00:00', 'hora zerada é sem restrição');
+
+// Depois da virada a conta vem da fx_usuario, e as travas de ausente e de dispositivo seguem na C007.
+Acesso::registrar(new Fonte());
+$virado = (new BancoFalso())
+    ->quando('FROM fx_acesso_estado', array(array('valor' => 'fx')))
+    ->quando('FROM fx_usuario u', array(array(
+        'id' => '7', 'senha' => password_hash('segredo', PASSWORD_BCRYPT), 'ativo' => '1', 'ip_acesso' => '', 'hora_inicio' => null, 'hora_fim' => null,
+        'dias_nao_uteis' => '1', 'calendario' => null, 'nome' => 'Ana', 'primeiro_nome' => 'Ana', 'cargo' => '', 'administrador' => '1', 'conta' => 'pessoa', 'tipo' => '',
+    )))
+    ->quando('FROM fx_usuario_empresa', array(array('C019_C004_Id' => '1', 'C019_C021_Id' => '57', 'C004_Id' => '1', 'C004_Flag_Ativo' => 'S')))
+    ->quando('FROM C007', array(array('C007_Flag_Ausente' => 'S', 'C007_Dispositivo_Acesso' => '0')));
+$r = Sessao::entrar($virado, 'ana', 'segredo', 1_800_000_000, '10.0.0.1');
+exigir($r instanceof Recusa && $r->mensagem === 'Usuário marcado como ausente. Fale com a gerência.', 'ausente é recusado depois da virada: ' . json_encode($r));
+exigir(str_contains($virado->ultima('FROM C007'), "C007_Id = '7'"), 'as marcas são as da C007 da pessoa');
 
 echo "ok\n";
