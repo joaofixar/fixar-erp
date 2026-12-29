@@ -58,7 +58,7 @@ final class Grade implements Parte
             ->coluna('D024_Nome_Fantasia', 'Nome Fantasia')
             ->coluna('D024_Cnpj', 'CNPJ', array('estreita' => true))
             ->coluna('D024_Cpf', 'CPF', array('estreita' => true))
-            ->coluna("concat(CONVERT(substr(Pedido.D013_Nome_Contato,1,10) USING utf8),' ',ifnull(Pedido.D013_DDD_Telefone_1,''),'-',ifnull(Pedido.D013_Telefone_1,'')) as Contato", 'Contato')
+            ->coluna("concat(substr(Pedido.D013_Nome_Contato,1,10),' ',ifnull(Pedido.D013_DDD_Telefone_1,''),'-',ifnull(Pedido.D013_Telefone_1,'')) as Contato", 'Contato')
             ->coluna('UFCliente.D018_UF as fx_uf', 'UF', array('estreita' => true))
             ->coluna('UFClienteEntrega.D018_UF as fx_uf_entrega', 'UF Entrega', array('estreita' => true))
             ->coluna('D006_Codigo_CFOP', 'CFOP', array('estreita' => true))

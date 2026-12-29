@@ -42,7 +42,6 @@ $falso = $banco();
 exigir($status === 200, 'com a 16 le: ' . $status . ' ' . json_encode($lista));
 exigir(array_column($lista['colunas'], 'rotulo') === array_merge($comum, $depois, $fim), 'as colunas de leitura do ven003GridPrincipal: ' . json_encode(array_column($lista['colunas'], 'rotulo')));
 exigir($lista['linhas'][0]['chave'] === '5120' && $lista['linhas'][0]['celulas'][1] === '0004521' && $lista['linhas'][0]['celulas'][4] === '03/12/2026' && $lista['linhas'][0]['celulas'][16] === '1.500,50', 'a linha vem pronta: ' . json_encode($lista['linhas'][0]));
-exigir(($lista['semIncluir'] ?? null) === true, 'o Incluir fica na tela antiga: ' . json_encode($lista['semIncluir'] ?? null));
 
 $sql = $falso->ultima('LIMIT');
 exigir(str_contains($sql, 'T007_C004_Id = 3'), 'so a empresa da sessao (grid.php:177): ' . $sql);

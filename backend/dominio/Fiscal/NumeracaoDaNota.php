@@ -7,8 +7,8 @@ use Fx\Framework\Banco\Conexao;
 /**
  * O número e a série da próxima nota (VEN012::retornaProximaNF, VEN012.php:24068) e as travas da
  * NF-e antes de gerar (VEN012.php:4155-4200): o CNPJ da última NF-e é o da empresa e a base aberta
- * é a da empresa (C004_Banco_Dados). Quem grava o último número na C004 é a geração, na mesma
- * transação da nota (GeracaoDaNota).
+ * é a da empresa (C004_Banco_Dados). Quem grava o último número na C004 é quem grava a nota, na mesma
+ * transação (GeracaoDaNota, GeracaoDaDevolucao e CabecalhoDaNota).
  */
 final class NumeracaoDaNota
 {

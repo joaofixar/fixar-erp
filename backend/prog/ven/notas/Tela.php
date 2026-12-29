@@ -8,7 +8,8 @@ use Fx\Framework\Tela\Base;
 /**
  * Notas Fiscais no desktop novo (o ven003 do Hardness, menu Vendas > Notas Fiscais [16]), pelos tickets
  * de .scratch/vendas-notas: a lista (01), DANFE, XML e e-mail (03), cancelar (04), inutilizar (05),
- * CC-e (06) e a ficha só de leitura (07). Até a troca da entrada, a antiga continua no menu ao lado.
+ * CC-e (06) e a ficha só de leitura (07). O Incluir (.scratch/incluir-nota, 01) grava o cabeçalho da NF-e
+ * sem pedido. Até a troca da entrada, a antiga continua no menu ao lado.
  */
 final class Tela extends Base
 {
@@ -29,10 +30,10 @@ final class Tela extends Base
         return 'Nota fiscal';
     }
 
-    /** O Incluir do legado (nota sem pedido) segue na Notas Fiscais antiga (spec, pergunta 2). */
-    public function inclui(): bool
+    /** A nota que já existe é só leitura: os campos travam junto com o Gravar. */
+    public function travaCampos(): bool
     {
-        return false;
+        return true;
     }
 
     public function edicao(): string
