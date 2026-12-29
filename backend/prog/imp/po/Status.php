@@ -18,6 +18,9 @@ final class Status
     public const FORA_DO_CANCELAMENTO = 'A Purchase Order só pode ser cancelada se estiver com status Pendente ou Negado!';
     public const COM_DI = 'A Purchase Order já tem Declaração de Importação e não se cancela.';
     public const FALHA = 'Não foi possível gravar a PO. Tente de novo.';
+    public const SEM_APROVACAO = 'não está aprovada, e só a aprovada gera D.I.';
+    public const FINALIZADA = 'está finalizada, sem saldo para outra D.I.';
+    public const VALOR_MUDOU = 'mudou de valor depois da aprovação. Envie para análise antes de gerar a D.I.';
 
     /** @return list<array<string, mixed>> os comandos; o que o status não aceita diz o motivo */
     public static function daFicha(Contexto $contexto, string $po): array
@@ -141,6 +144,22 @@ final class Status
         $status = (int) $atual['T295_Flag_Status'];
         return $status === 0 || $status === 2
             || (($status === 3 || $status === 4) && (string) $atual['T295_Valor_Total'] !== (string) $atual['T295_Liberou_Alcada_Valor_Total']);
+    }
+
+    /**
+     * A D.I. sai da PO aprovada, e pelo valor aprovado (imp005VerificaAlcada, IMP005.php:2744). A aprovada antes de o
+     * Hardness guardar esse valor passa (guardarAprovado).
+     *
+     * @param array<string, mixed> $atual
+     */
+    public static function recusaGerar(array $atual): ?string
+    {
+        $status = (int) $atual['T295_Flag_Status'];
+        if ($status !== 3 && $status !== 4) {
+            return $status === 5 ? self::FINALIZADA : self::SEM_APROVACAO;
+        }
+        $aprovado = (float) $atual['T295_Liberou_Alcada_Valor_Total'];
+        return $aprovado !== 0.0 && $aprovado !== (float) $atual['T295_Valor_Total'] ? self::VALOR_MUDOU : null;
     }
 
     /** @param array<string, mixed> $atual */

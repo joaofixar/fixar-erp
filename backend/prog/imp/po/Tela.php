@@ -8,8 +8,8 @@ use Fx\Framework\Tela\Base;
 
 /**
  * Purchase Order (imp005 do Hardness, src/hardness3/prog/imp/imp005): a lista, os produtos de todas as POs e a ficha
- * com os itens, que se envia para análise e se cancela (Status). Aprovar é da imp/poanalise. Gerar a D.I. é do ticket 06
- * do Comex; despesas, cálculo do custo e PDF, do 14. O menu passa para cá no 13.
+ * com os itens, que se envia para análise e se cancela (Status). Aprovar é da imp/poanalise e gerar a D.I., da
+ * imp/gerardi. Despesas, cálculo do custo e PDF são do ticket 14 do Comex. O menu passa para cá no 13.
  */
 final class Tela extends Base
 {
@@ -47,7 +47,7 @@ final class Tela extends Base
 
     public function abasDaLista(): array
     {
-        return array('produtos' => 'Produtos');
+        return array('produtos' => 'Produtos', 'gerardi' => array('rotulo' => 'Gerar D.I.', 'tela' => 'imp/gerardi'));
     }
 
     public function gradeDaAba(string $nome, Contexto $contexto): ?Definicao
