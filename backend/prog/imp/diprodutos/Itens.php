@@ -6,7 +6,7 @@ use DomainException;
 use Fx\Framework\Banco\Conexao;
 use Fx\Prog\Imp\Gerardi\Gerar;
 
-/** O que o XML e o CSV têm em comum ao incluir os itens da D.I. */
+/** O que o XML, o CSV e a DUIMP têm em comum ao incluir os itens da D.I. */
 final class Itens
 {
     /**
@@ -42,5 +42,12 @@ final class Itens
             throw new DomainException('Não foi possível consultar o cadastro. Nada foi importado.');
         }
         return $linhas;
+    }
+
+    /** As colunas são latin1: o caractere que não cabe vira "?", em vez de o banco recusar. */
+    public static function latino(string $texto): string
+    {
+        $windows = mb_check_encoding($texto, 'UTF-8') ? mb_convert_encoding($texto, 'Windows-1252', 'UTF-8') : $texto;
+        return mb_convert_encoding($windows, 'UTF-8', 'Windows-1252');
     }
 }

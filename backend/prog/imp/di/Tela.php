@@ -9,8 +9,8 @@ use Fx\Framework\Tela\Base;
 /**
  * Declaração de Importação (imp003 do Hardness, src/hardness3/prog/imp/imp003): a lista, os produtos de todas as
  * D.I. e a ficha com os itens, as despesas, o XML, o Calcular, nos dois modelos de cálculo, a nota de entrada, a entrada
- * no estoque, a L.I., o checklist, os documentos, o e-mail e os títulos. A DUIMP é do ticket 11 do Comex; o menu passa
- * para cá no 13.
+ * no estoque, a L.I., o checklist, os documentos, o e-mail, os títulos e a consulta da DUIMP; o menu passa
+ * para cá no ticket 13 do Comex.
  */
 final class Tela extends Base
 {
@@ -61,14 +61,14 @@ final class Tela extends Base
         );
     }
 
-    /** Os botões Importar XML, Calcular, Gerar NFe, Entrada estoque, Atualizar Custo e Gerar XML LI (content.php:81-88), e o E-mail. */
+    /** Os botões Importar XML, Calcular, Gerar NFe, Entrada estoque, Atualizar Custo, Gerar XML LI e Consultar DUIMP (content.php:81-95), e o E-mail. */
     public function comandos(Contexto $contexto, ?string $acaoId): array
     {
         if ($acaoId === null || $contexto->banco === null) {
             return array();
         }
         $motivo = Nota::jaTem($contexto->banco, $acaoId);
-        return array(array('nome' => 'calcular', 'rotulo' => 'Calcular'), array('nome' => 'nota', 'rotulo' => 'Gerar NF-e') + ($motivo === null ? array() : array('motivo' => $motivo)), ...Estoque::comandos($contexto, $acaoId), ...ImportarXml::comandos($contexto, $acaoId), ArquivoDaLi::comando($contexto, $acaoId), Email::comando($contexto, $acaoId));
+        return array(array('nome' => 'calcular', 'rotulo' => 'Calcular'), array('nome' => 'nota', 'rotulo' => 'Gerar NF-e') + ($motivo === null ? array() : array('motivo' => $motivo)), ...Estoque::comandos($contexto, $acaoId), ...ImportarXml::comandos($contexto, $acaoId), ConsultarDuimp::comando($contexto, $acaoId), ArquivoDaLi::comando($contexto, $acaoId), Email::comando($contexto, $acaoId));
     }
 
     public function comando(string $nome, Contexto $contexto, array $dados): ?array
@@ -82,6 +82,7 @@ final class Tela extends Base
             'custo' => Estoque::atualizarCusto($contexto, $di, $confirmado),
             'importarXml' => ImportarXml::receber($contexto, $di, $dados),
             'baixarXml' => ImportarXml::baixar($contexto, $di),
+            'consultarDuimp' => ConsultarDuimp::consultar($contexto, $di, $confirmado),
             'gerarLi' => ArquivoDaLi::gerar($contexto, $di, $confirmado),
             'email' => Email::enviar($contexto, $di, $dados),
             default => null,

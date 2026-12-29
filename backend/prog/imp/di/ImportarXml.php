@@ -86,7 +86,7 @@ final class ImportarXml
                 }
             }
             // shortcut: a coluna é TEXT (64 KB) e o Hardness só olha se está vazia; o arquivo inteiro fica no disco.
-            $cabecalho = $xml['cabecalho'] + array('T075_Arquivo_XML' => mb_strcut(self::latino($conteudo), 0, 65000));
+            $cabecalho = $xml['cabecalho'] + array('T075_Arquivo_XML' => mb_strcut(Itens::latino($conteudo), 0, 65000));
             self::executar($banco, 'UPDATE T075 SET ' . implode(' = ?, ', array_keys($cabecalho)) . ' = ? WHERE T075_Id = ?', array(...array_values($cabecalho), $di));
             if ((string) $alvo['T075_Modelo_Calculos'] === '2') {
                 foreach ($xml['despesas'] as $tipo => $valor) {
@@ -213,7 +213,7 @@ final class ImportarXml
     private static function incluir(Conexao $banco, string $di, array $item, array $icms): void
     {
         unset($item['ncm']);
-        $item['Descricao_Produto'] = mb_substr(self::latino($item['Descricao_Produto']), 0, 200);
+        $item['Descricao_Produto'] = mb_substr(Itens::latino($item['Descricao_Produto']), 0, 200);
         $campos = $icms;
         foreach ($item as $campo => $valor) {
             $campos['T055_' . $campo] = $valor;
@@ -227,7 +227,7 @@ final class ImportarXml
 
     private static function paraVincular(Conexao $banco, string $di, array $item): void
     {
-        $item = array('T075_Id' => $di, 'Classificacao_Fiscal' => $item['ncm'], 'Descricao_Produto' => self::latino($item['Descricao_Produto'])) + $item;
+        $item = array('T075_Id' => $di, 'Classificacao_Fiscal' => $item['ncm'], 'Descricao_Produto' => Itens::latino($item['Descricao_Produto'])) + $item;
         unset($item['ncm'], $item['D005_Id']);
         self::executar($banco, 'INSERT INTO T310 (T310_' . implode(', T310_', array_keys($item)) . ') VALUES (' . implode(', ', array_fill(0, count($item), '?')) . ')', array_values($item));
     }
@@ -250,13 +250,6 @@ final class ImportarXml
             throw new DomainException(self::FALHA);
         }
         return (string) $id;
-    }
-
-    /** As colunas são latin1: o caractere que não cabe vira "?", em vez de o banco recusar. */
-    private static function latino(string $texto): string
-    {
-        $windows = mb_check_encoding($texto, 'UTF-8') ? mb_convert_encoding($texto, 'Windows-1252', 'UTF-8') : $texto;
-        return mb_convert_encoding($windows, 'UTF-8', 'Windows-1252');
     }
 
     private static function digitos(string $texto): string
