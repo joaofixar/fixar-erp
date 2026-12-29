@@ -26,7 +26,7 @@ RUN apt-get update \
     && pecl install apcu \
     && docker-php-ext-enable apcu \
     && docker-php-ext-configure gd --with-freetype --with-jpeg \
-    && docker-php-ext-install mysqli gd zip soap intl \
+    && docker-php-ext-install mysqli gd zip soap intl bcmath \
     && apt-get purge -y --auto-remove $PHPIZE_DEPS \
     && rm -rf /var/lib/apt/lists/* /etc/nginx/sites-enabled /etc/nginx/conf.d
 
