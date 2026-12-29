@@ -152,6 +152,7 @@ $doItem = array('T008_T008_Id' => '70', 'D006_Codigo_CFOP' => '1.202', 'D006_Fla
 $sql = $aceita('devolucao', $banco($devolucao, array('D006_Codigo_CFOP' => '1.202', 'D006_Flag_Gera_Contas' => 'N'), $doItem,
     array('T290_Quantidade FROM T290' => array(array('T290_Id' => '31', 'T290_T289_Id' => '5', 'T290_Quantidade' => '6'), array('T290_Id' => '32', 'T290_T289_Id' => '6', 'T290_Quantidade' => '6')))));
 exigir(str_contains($sql, "T289_Quantidade_Saldo = T289_Quantidade_Saldo + '6.000000' WHERE T289_Id = '5'") && str_contains($sql, "T289_Quantidade_Saldo + '4.000000' WHERE T289_Id = '6'"), 'devolve o ST por lote: ' . $sql);
+$recusa('devolucao de outra empresa', $banco($devolucao, antes: array('AS NoPortal' => array())), 'não encontrada');
 $recusa('devolve demais', $banco($devolucao, array('D006_Flag_Gera_Contas' => 'N'), $doItem, array('AS Excedido' => array(array('T008_Codigo_Produto' => 'P10', 'Excedido' => '2')))), 'P10');
 
 // A nota travada não finaliza de novo, e a falha em qualquer ponto desfaz número, estoque e títulos.

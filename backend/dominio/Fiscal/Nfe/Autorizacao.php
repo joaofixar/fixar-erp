@@ -27,7 +27,7 @@ final class Autorizacao
     /**
      * O que a porta da Sefaz recebe, da linha da T007 com a C004 (C004_Certificado_Digital,
      * C004_Senha_Certificados, C004_Nome_Empresa, C004_Cnpj, C004_Flag_Tipo_Preenchimento_Reforma_Tributaria,
-     * T007_Empresa_Usuaria_Uf, T007_Ambiente_NFe). Null sem certificado.
+     * T007_Empresa_Usuaria_Uf, T007_Ambiente_NFe e, na transmissão, ReferenciaPorItem). Null sem certificado.
      */
     public static function empresa(array $n): ?array
     {
@@ -38,7 +38,9 @@ final class Autorizacao
         return array(
             'pfx' => $pfx, 'senha' => (string) $n['C004_Senha_Certificados'], 'razao' => (string) $n['C004_Nome_Empresa'],
             'uf' => (string) $n['T007_Empresa_Usuaria_Uf'], 'cnpj' => (string) $n['C004_Cnpj'],
-            'ambiente' => (int) $n['T007_Ambiente_NFe'], 'reforma' => (string) $n['C004_Flag_Tipo_Preenchimento_Reforma_Tributaria'] === '1',
+            'ambiente' => (int) $n['T007_Ambiente_NFe'],
+            // A referência por item da devolução só existe no esquema novo (XmlDaNota::montar).
+            'reforma' => (string) $n['C004_Flag_Tipo_Preenchimento_Reforma_Tributaria'] === '1' || (int) ($n['ReferenciaPorItem'] ?? 0) === 1,
         );
     }
 
@@ -58,7 +60,8 @@ final class Autorizacao
         $linhas = $banco->consultar(
             'SELECT T007_Id, T007_Numero_Nota_Fiscal, T007_Serie, T007_Flag_ACP, T007_Flag_Cancelada, T007_Flag_Travar_Nota, T007_Numero_Protocolo_Nfe,'
             . ' T007_Chave_Acesso_Nfe, T007_Numero_Recibo_Nfe, T007_TX_Resposta_Extra, T007_Ambiente_NFe, C004_Id, C004_Nome_Empresa, C004_Cnpj, C004_Certificado_Digital,'
-            . ' C004_Senha_Certificados, C004_Flag_Tipo_Preenchimento_Reforma_Tributaria, T007_Empresa_Usuaria_Uf'
+            . ' C004_Senha_Certificados, C004_Flag_Tipo_Preenchimento_Reforma_Tributaria, T007_Empresa_Usuaria_Uf,'
+            . " EXISTS (SELECT 1 FROM T008 JOIN T008A ON T008A_T008_Id = T008_Id WHERE T008_T007_Id = T007_Id AND T008A_Chave_Acesso_DFe_Referenciado REGEXP '[0-9]') AS ReferenciaPorItem"
             . ' FROM T007 LEFT JOIN C004 ON C004_Id = T007_C004_Id WHERE T007_Id = ?',
             array($nota)
         );

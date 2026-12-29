@@ -62,7 +62,7 @@ $por('D030', array('Id' => ID, 'Nome_Pais' => 'BRASIL', 'Codigo_Pais' => '1058')
 $por('D020', array('Id' => ID, 'D018_Id' => ID, 'Nome_Cidade' => 'SAO PAULO', 'Codigo_IBGE' => '3550308'));
 $por('D053', array('D018_Id' => ID, 'C004_Id' => ID, 'Aliquota_ICMS_1' => 18, 'Aliquota_ICMS_2' => 18));
 $por('D024', array('Id' => ID, 'D018_Id' => ID, 'D020_Id' => ID, 'D030_Id' => ID, 'Nome_Empresa' => 'CLIENTE TESTE', 'Cnpj' => '44.555.666/0001-00', 'Flag_Pessoa_Fisica_Juridica' => 'J',
-    'DDD_Telefone_1' => '11', 'Telefone_1' => '4444-5555', 'Flag_Contribuinte' => '2'));
+    'DDD_Telefone_1' => '11', 'Telefone_1' => '4444-5555', 'Flag_Contribuinte' => '2', 'Inscricao_Estadual' => '110042490114', 'Endereco' => 'RUA B', 'Numero' => '2', 'Bairro' => 'CENTRO', 'Cep' => '01001-000'));
 $por('D059', array('Id' => ID, 'Codigo_ST' => '00'));
 $por('D059', array('Id' => 990004, 'Codigo_ST' => '41'));
 $por('D088', array('Id' => ID, 'Codigo_ST' => '50'));
@@ -80,9 +80,12 @@ $por('D001', array('Id' => ID, 'D005_Id' => ID, 'D037_Id' => ID, 'Codigo_Produto
 $por('D049', array('Id' => ID, 'D001_Id' => ID, 'Origem_Mercadoria' => '0'));
 $por('D009', array('Id' => ID, 'D049_Id' => ID, 'C004_Id' => ID));
 $por('T007', array('Id' => ID, 'C004_Id' => ID, 'D024_Id' => ID, 'D006_Id' => ID, 'Numero_Nota_Fiscal' => '100', 'Serie' => '1', 'Flag_ACP' => 6, 'Flag_Cancelada' => 'N',
-    'Data_Emissao' => date('Y-m-d'), 'Chave_Acesso_Nfe' => $chave, 'Empresa_Usuaria_Cnpj' => '11.222.333/0001-81', 'Valor_Total' => 200, 'Valor_Total_Produtos' => 200, 'Valor_Desconto' => 20));
+    'Data_Emissao' => date('Y-m-d'), 'Chave_Acesso_Nfe' => $chave, 'Empresa_Usuaria_Cnpj' => '11.222.333/0001-81',
+    'Empresa_Usuaria_Nome' => 'EMPRESA TESTE LTDA', 'Empresa_Usuaria_Inscricao_Estadual' => '110042490114', 'Empresa_Usuaria_Endereco' => 'RUA A', 'Empresa_Usuaria_Numero' => '1', 'Empresa_Usuaria_Bairro' => 'CENTRO',
+    'Empresa_Usuaria_Cidade' => 'SAO PAULO', 'Empresa_Usuaria_Codigo_Cidade_IBGE' => '3550308', 'Empresa_Usuaria_Codigo_Estado_IBGE' => '35', 'Empresa_Usuaria_Uf' => 'SP', 'Empresa_Usuaria_Cep' => '01001-000', 'Empresa_Usuaria_CRT' => '3',
+    'Valor_Total' => 200, 'Valor_Total_Produtos' => 200, 'Valor_Desconto' => 20));
 $item = array('T007_Id' => ID, 'D009_Id' => ID, 'D005_Id' => ID, 'D037_Id' => ID, 'C004_Id' => ID, 'D006_Id' => ID, 'Codigo_Produto' => 'ABC', 'Descricao_Produto' => 'Produto de teste',
-    'Quantidade' => 10, 'Codigo_CFOP' => '5.102', 'Valor_Preco_Sem_Desconto_Unitario' => 10, 'Valor_Preco_Unitario' => 10, 'Valor_Total_Preco' => 100, 'Valor_Total_Preco_Sem_Desconto' => 100,
+    'Quantidade' => 10, 'Codigo_CFOP' => '5.102', 'Classificacao_Fiscal' => '84818099', 'Unidade' => 'PC', 'Valor_Preco_Sem_Desconto_Unitario' => 10, 'Valor_Preco_Unitario' => 10, 'Valor_Total_Preco' => 100, 'Valor_Total_Preco_Sem_Desconto' => 100,
     'Valor_Total_Desconto' => 10, 'Flag_Situacao_Tributaria' => '200', 'Valor_Base_ICMS' => 90, 'Aliquota_ICMS' => 18, 'Valor_ICMS' => 16.2, 'Valor_Base_PIS' => 90, 'Valor_PIS' => 1.49,
     'Valor_Base_FCP' => 90, 'Valor_FCP' => 1.8, 'Percentual_FCP' => 2, 'Flag_Destino_Produto' => '1');
 $por('T008', $item + array('Id' => ID, 'Quantidade_Devolucao' => 0));
@@ -127,8 +130,11 @@ exigir(array((float) $i['T008_Valor_Base_ICMS'], (float) $i['T008_Valor_ICMS'], 
 exigir((float) $i['T008A_Aliquota_CBS'] === 0.9 && $i['T008A_Situacao_Tributaria_CBS_IBS'] === '000', 'o CBS/IBS vem da origem');
 exigir((float) $n['T007_Valor_Desconto'] === 4.0 && (float) $n['T007_Valor_Total_Produtos'] === 40.0, 'desconto e produtos na proporção: ' . $n['T007_Valor_Desconto'] . ' / ' . $n['T007_Valor_Total_Produtos']);
 exigir((string) $um('SELECT C004_Ultimo_Numero_Nota_Fiscal_Eletronica AS u FROM C004 WHERE C004_Id = ' . ID)['u'] === '101', 'o último número vai para a C004');
+exigir((float) $i['T008_Valor_Total_Desconto'] === 4.0 && (float) $n['T007_Valor_Total'] === 36.0, 'o desconto rateado no item e o total: ' . $i['T008_Valor_Total_Desconto'] . ' / ' . $n['T007_Valor_Total']);
+// O XML escolhe o grupo do ICMS pelo D059_Id padrão do Hardness (1 = 00).
+$cru->query('UPDATE T008 SET T008_D059_Id = 1 WHERE T008_T007_Id = ' . (int) $r['nota']);
 $xml = XmlDaNota::montar($banco, $r['nota'], array('CNPJ' => '11222333000181', 'xContato' => 'Teste', 'email' => 'teste@example.com', 'fone' => '1144445555'));
-exigir(is_string($xml) && str_contains($xml, XmlDaNota::NAO_ATENDE), 'a devolução fica para o emissor do Hardness: ' . json_encode($xml));
+exigir(is_array($xml) && substr_count($xml['xml'], '<DFeReferenciado>') === 1 && str_contains($xml['xml'], '<vNF>' . number_format((float) $n['T007_Valor_Total'], 2, '.', '') . '</vNF>'), 'o XML da emitida, com o total da nota: ' . json_encode($xml));
 exigir($emitida() === array('ok' => false, 'motivo' => GeracaoDaDevolucao::SEM_QUANTIDADE) && $notas() === 2, 'o segundo clique não gera outra');
 exigir((string) $um('SELECT @@SESSION.sql_mode AS m')['m'] === 'STRICT_TRANS_TABLES', 'o modo estrito volta depois das cópias');
 
@@ -156,6 +162,12 @@ exigir(array($i['T008_T014_Id'], $i['T008_Codigo_Produto'], $i['T008_Codigo_Subs
     == array((string) ID, 'ABC', 'FOR-1', '5.202', '141', (string) ID, (string) ID, '1'), 'o item da recebida: ' . json_encode($i, JSON_PARTIAL_OUTPUT_ON_ERROR));
 exigir(array((float) $i['T008_Valor_Preco_Unitario'], (float) $i['T008_Valor_Total_Preco'], (float) $i['T008_Valor_Base_ICMS'], (float) $i['T008_Valor_ICMS'], (float) $i['T008_Valor_IPI_Devolucao'], (float) $i['T008_Valor_IPI'])
     == array(8.0, 40.0, 40.0, 4.8, 4.0, 0.0), 'os valores da recebida: ' . json_encode($i, JSON_PARTIAL_OUTPUT_ON_ERROR));
+// O XML da compra devolvida: o IPI fora do imposto do item e dentro do total. Número, emitente, NCM e CST padrão entram aqui.
+$cru->query('UPDATE T007 AS d JOIN T007 AS o ON o.T007_Id = ' . ID . " SET d.T007_Numero_Nota_Fiscal = '102', " . implode(', ', array_map(static fn (string $c): string => "d.T007_Empresa_Usuaria_$c = o.T007_Empresa_Usuaria_$c",
+    array('Nome', 'Inscricao_Estadual', 'Endereco', 'Numero', 'Bairro', 'Cidade', 'Codigo_Cidade_IBGE', 'Codigo_Estado_IBGE', 'Uf', 'Cep', 'CRT'))) . ' WHERE d.T007_Id = ' . (int) $r['nota']);
+$cru->query("UPDATE T008 SET T008_D059_Id = 1, T008_Classificacao_Fiscal = '84818099' WHERE T008_T007_Id = " . (int) $r['nota']);
+$xml = XmlDaNota::montar($banco, $r['nota'], array('CNPJ' => '11222333000181', 'xContato' => 'Teste', 'email' => 'teste@example.com', 'fone' => '1144445555'));
+exigir(is_array($xml) && str_contains($xml['xml'], '<vIPIDevol>4.00</vIPIDevol></IPI></impostoDevol>') && str_contains($xml['xml'], '<vNF>44.00</vNF>') && str_contains($xml['xml'], '<nItem>1</nItem>'), 'o XML da recebida: ' . json_encode($xml));
 exigir((string) $um('SELECT C004_Ultimo_Numero_Nota_Fiscal_Eletronica AS u FROM C004 WHERE C004_Id = ' . ID)['u'] === '101', 'sem número, a C004 não anda');
 exigir((float) $um('SELECT T014_Quantidade_Devolucao AS q FROM T014 WHERE T014_Id = ' . ID)['q'] === 0.0, 'a quantidade marcada zera');
 
