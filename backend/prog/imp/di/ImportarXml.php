@@ -154,7 +154,7 @@ final class ImportarXml
             default => null,
         };
         if ($motivo !== null || $alvo === null) {
-            throw new DomainException($motivo ?? self::FALHA);
+            throw new DomainException($motivo);
         }
         return $alvo;
     }
