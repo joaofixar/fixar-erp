@@ -20,6 +20,7 @@ Decisão:
 - **Recusa em vez de valor vazio ou zero:** D.I. ou despesa em moeda estrangeira sem cotação, despesa sem base de rateio, rateio pelo peso sem peso, item negativo, item sem alíquota de ICMS (zero vale) e item com cálculo manual, em que a rotina do Hardness falha (linha 530: chama a função do preço com 5 argumentos, e ela pede 18).
 - **O preço da nota conta o custo do produto uma vez.** O Hardness soma o custo à base do II, que já o contém (`scripts/sql/T055_Valor_Total_Preco_Nota_Fiscal.sql:4`). O dono decidiu em 29/12/2026 contar uma vez só, sem comparar com uma nota real. A D.I. calculada no Hardness aparece com o cálculo pendente e precisa de Calcular antes de gerar a nota.
 - **Despesa por fórmula é recusada**, menos no modelo 2 com o valor confirmado. A fórmula é código PHP guardado no banco, executado com `eval` (`IMP003.php:3438`).
+- A entrada no estoque da D.I. já grava o custo final do item no histórico, quando a CFOP atualiza custo. No Hardness, a entrada ia sem custo, e ele só chegava pelo botão Atualizar Custo, na linha da nota.
 
 ## O que ficou como no Hardness
 
@@ -28,7 +29,6 @@ Decisão:
 - No modelo 1, a despesa da T168 entra pelo valor lançado, sem cotação (linha 184).
 - No modelo 1, sem nenhum item marcado para frete, o frete do cabeçalho não entra no custo.
 - O total da nota da D.I. é o da rotina da nota, nos dois modelos. No Hardness, o modelo 2 gravava o da função `T055_Valor_Total_Nota_Fiscal`, que devolve sempre 0.
-- A entrada no estoque da D.I. já grava o custo final do item no histórico, quando a CFOP atualiza custo. No Hardness, a entrada ia sem custo, e ele só chegava pelo botão Atualizar Custo, na linha da nota.
 
 ## Diferenças da Quotation e da PO, que passam a usar esta conta
 
