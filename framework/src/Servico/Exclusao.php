@@ -16,7 +16,7 @@ use Fx\Framework\Seguranca\Acesso;
  * tela, a recusa das Regras (o restricaoTravar) e nenhuma tabela apontando para ele (o
  * restricaoExcluir, confSistema.php:277). Sem confirmado=S só confere e devolve a pergunta.
  * Regras::antesDeExcluir apaga os filhos na mesma transação, antes do registro, e essas tabelas
- * não travam. Apaga a tabela estendida ({T}A) e o registro; a T162 recebe a ação D.
+ * não travam, nem a tabela que ela solta do registro (UPDATE X SET X_{T}_Id = NULL). Apaga a tabela estendida ({T}A) e o registro; a T162 recebe a ação D.
  */
 final class Exclusao
 {
@@ -60,7 +60,8 @@ final class Exclusao
         $antes = $regras->antesDeExcluir($contexto, $id, $registro);
         $isentas = array();
         foreach ($antes as $sql) {
-            if (preg_match('/^\s*DELETE\s+FROM\s+`?([A-Za-z0-9_]+)`?/i', $sql, $achado) === 1) {
+            if (preg_match('/^\s*DELETE\s+FROM\s+`?([A-Za-z0-9_]+)`?/i', $sql, $achado) === 1
+                || preg_match('/^\s*UPDATE\s+(\w+)\s+SET\s+\1_' . $tabela . '_Id\s*=\s*NULL\s+WHERE\b/i', $sql, $achado) === 1) {
                 $isentas[strtoupper($achado[1])] = true;
             }
         }

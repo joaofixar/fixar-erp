@@ -8,8 +8,9 @@ use Fx\Framework\Tela\Base;
 
 /**
  * Declaração de Importação (imp003 do Hardness, src/hardness3/prog/imp/imp003): a lista, os produtos de todas as
- * D.I. e a ficha com os itens, as despesas, o XML, o Calcular, nos dois modelos de cálculo, a nota de entrada e a entrada
- * no estoque. Documentos e DUIMP são dos tickets 10 e 11 do Comex; o menu passa para cá no 13.
+ * D.I. e a ficha com os itens, as despesas, o XML, o Calcular, nos dois modelos de cálculo, a nota de entrada, a entrada
+ * no estoque, a L.I., o checklist, os documentos, o e-mail e os títulos. A DUIMP é do ticket 11 do Comex; o menu passa
+ * para cá no 13.
  */
 final class Tela extends Base
 {
@@ -45,23 +46,29 @@ final class Tela extends Base
         return true;
     }
 
-    /** As abas Produtos e Despesas da ficha (tab.php:60-125). */
+    /** As abas da ficha (tab.php:60-125). */
     public function filhas(): array
     {
         return array(
             'produtos' => array('rotulo' => 'Produtos', 'tela' => 'imp/diprodutos', 'coluna' => 'T055_T075_Id', 'edicao' => 'aoLado'),
             'despesas' => array('rotulo' => 'Despesas', 'tela' => 'imp/didespesas', 'coluna' => 'T168_T075_Id'),
+            'lis' => array('rotulo' => 'L.I.', 'tela' => 'imp/dilis', 'coluna' => 'T270_T075_Id'),
+            'documentos' => array('rotulo' => 'Documentos', 'tela' => 'imp/didocumentos', 'coluna' => 'T155_T075_Id'),
+            'checklist' => array('rotulo' => 'Checklist', 'tela' => 'imp/dichecklist', 'coluna' => 'T161_T075_Id'),
+            'emails' => array('rotulo' => 'E-mail', 'tela' => 'imp/diemails', 'coluna' => 'T139_T075_Id'),
+            'pagar' => array('rotulo' => 'Contas a pagar', 'tela' => 'imp/dipagar', 'coluna' => 'T015_T075_Id'),
+            'receber' => array('rotulo' => 'Contas a receber', 'tela' => 'imp/direceber', 'coluna' => 'T002_T075_Id'),
         );
     }
 
-    /** Os botões Importar XML, Calcular, Gerar NFe, Entrada estoque e Atualizar Custo (content.php:81-88). */
+    /** Os botões Importar XML, Calcular, Gerar NFe, Entrada estoque, Atualizar Custo e Gerar XML LI (content.php:81-88), e o E-mail. */
     public function comandos(Contexto $contexto, ?string $acaoId): array
     {
         if ($acaoId === null || $contexto->banco === null) {
             return array();
         }
         $motivo = Nota::jaTem($contexto->banco, $acaoId);
-        return array(array('nome' => 'calcular', 'rotulo' => 'Calcular'), array('nome' => 'nota', 'rotulo' => 'Gerar NF-e') + ($motivo === null ? array() : array('motivo' => $motivo)), ...Estoque::comandos($contexto, $acaoId), ...ImportarXml::comandos($contexto, $acaoId));
+        return array(array('nome' => 'calcular', 'rotulo' => 'Calcular'), array('nome' => 'nota', 'rotulo' => 'Gerar NF-e') + ($motivo === null ? array() : array('motivo' => $motivo)), ...Estoque::comandos($contexto, $acaoId), ...ImportarXml::comandos($contexto, $acaoId), ArquivoDaLi::comando($contexto, $acaoId), Email::comando($contexto, $acaoId));
     }
 
     public function comando(string $nome, Contexto $contexto, array $dados): ?array
@@ -75,6 +82,8 @@ final class Tela extends Base
             'custo' => Estoque::atualizarCusto($contexto, $di, $confirmado),
             'importarXml' => ImportarXml::receber($contexto, $di, $dados),
             'baixarXml' => ImportarXml::baixar($contexto, $di),
+            'gerarLi' => ArquivoDaLi::gerar($contexto, $di, $confirmado),
+            'email' => Email::enviar($contexto, $di, $dados),
             default => null,
         };
     }

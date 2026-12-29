@@ -9,7 +9,7 @@ use Fx\Framework\Tela\Parte;
 
 /**
  * As despesas da D.I. (imp003GridDespesasNovo, src/hardness3/prog/imp/imp003/grid.php:1239-1420), com as células que
- * ele edita. Os documentos da despesa são do ticket 10.
+ * ele edita.
  */
 final class Grade implements Parte
 {

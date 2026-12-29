@@ -20,6 +20,7 @@ use Fx\Prog\Imp\Di\Regras as DaDi;
  */
 final class Regras extends Base
 {
+    public const SEM_LI = 'Escolha uma L.I. desta D.I.';
     public const REPETIDO = 'Já existe um item com este código nesta D.I. Selecione outro.';
 
     /** O produto do item antes da alteração, lido em erros(). */
@@ -44,6 +45,16 @@ final class Regras extends Base
         $id = (string) $pedido->acaoId;
         $di = (string) ($pedido->campos['T055_T075_Id'] ?? '');
         $produto = (string) ($pedido->campos['T055_D009_Id'] ?? '');
+        $li = (string) ($pedido->campos['T055_T270_Id'] ?? '');
+        if ($li !== '' && $li !== '0') {
+            $daDi = $contexto->banco?->consultar(
+                "SELECT 'fx_di_li_do_item' AS fx_origem, T270_Id FROM T270 WHERE T270_Id = ? AND T270_T075_Id = IFNULL((SELECT T055_T075_Id FROM T055 WHERE T055_Id = ?), ?)",
+                array($li, $id, $di)
+            );
+            if (!is_array($daDi) || $daDi === array()) {
+                return array('T055_T270_Id' => self::SEM_LI);
+            }
+        }
         if ($id !== '') {
             $linhas = $contexto->banco?->consultar('SELECT T055_D009_Id FROM T055 WHERE T055_Id = ?', array($id));
             if (!is_array($linhas)) {
@@ -61,6 +72,17 @@ final class Regras extends Base
             array($di, $produto)
         );
         return $iguais === array() ? array() : array('T055_D009_Id' => self::REPETIDO);
+    }
+
+    /** @return array<string, string> as L.I. da D.I. (form.php:966-967) */
+    public static function lis(?Conexao $banco, string $di): array
+    {
+        $linhas = $banco?->consultar("SELECT 'fx_di_li_opcoes' AS fx_origem, T270_Id, T270_Numero_LI FROM T270 WHERE T270_T075_Id = ? ORDER BY T270_Numero_LI, T270_Id", array($di));
+        $opcoes = array('' => '...');
+        foreach (is_array($linhas) ? $linhas : array() as $linha) {
+            $opcoes[(string) $linha['T270_Id']] = (string) $linha['T270_Numero_LI'] ?: 'L.I. ' . $linha['T270_Id'];
+        }
+        return $opcoes;
     }
 
     /** Na gravação, só o código: é do cadastro, não do navegador. */

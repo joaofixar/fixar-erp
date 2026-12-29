@@ -4,6 +4,7 @@ namespace Fx\Prog\Imp\Gerardi;
 
 use Fx\Framework\Contexto;
 use Fx\Framework\Formulario\Auditoria;
+use Fx\Prog\Imp\Dichecklist\Regras as Checklist;
 use Fx\Prog\Imp\Po\Status;
 
 /**
@@ -175,6 +176,7 @@ final class Gerar
             'UPDATE T296 SET T296_Quantidade_Saldo = GREATEST(T296_Quantidade - (SELECT IFNULL(SUM(T055_Quantidade), 0) FROM T055 WHERE T055_T296_Id = T296_Id), 0), T296_Quantidade_DI = 0 WHERE T296_Id IN (' . $itens . ')',
             Status::guardarAprovado($pos),
             ...Status::refazer($pos),
+            Checklist::trazer($di),
         );
         foreach ($passos as $passo) {
             if ($banco->executar($passo) === false) {

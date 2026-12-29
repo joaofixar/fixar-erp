@@ -5,6 +5,7 @@ namespace Fx\Prog\Imp\Di;
 use Fx\Framework\Contexto;
 use Fx\Framework\Pedido;
 use Fx\Framework\Tela\Regras as Base;
+use Fx\Prog\Imp\Dichecklist\Regras as Checklist;
 use Fx\Prog\Imp\Po\Status as StatusDaPo;
 
 /**
@@ -12,7 +13,8 @@ use Fx\Prog\Imp\Po\Status as StatusDaPo;
  * (IMP003.php:3591-3703).
  *
  * Diferenças na exclusão: devolve o saldo à PO e refaz a OC dos produtos; título a pagar ou a receber (T015, T002)
- * e pedido ligado à D.I. travam em vez de sumir ou ficar soltos (Servico\Exclusao); os itens do XML (T310) saem junto.
+ * e pedido ligado à D.I. travam em vez de sumir ou ficar soltos (Servico\Exclusao); os itens do XML (T310) saem junto,
+ * e o e-mail enviado fica, solto dela.
  * O arquivo do XML fica no disco, e não impede importá-lo de novo em outra D.I. (ImportarXml).
  *
  * Gravar não recalcula impostos e custo (no Hardness, o updateAfter de configuracoes/T075.php): a ficha avisa que o
@@ -66,7 +68,7 @@ final class Regras extends Base
 
     public function depoisDeIncluir(Contexto $contexto, string $id): array
     {
-        return array('UPDATE T075 SET T075_C004_Id = ' . $contexto->empresa . ' WHERE T075_Id = ' . $id);
+        return array('UPDATE T075 SET T075_C004_Id = ' . $contexto->empresa . ' WHERE T075_Id = ' . $id, Checklist::trazer($id));
     }
 
     /** A previsão de chegada decide se a D.I. conta como OC do produto (D009_Quantidade_OC_3.sql:45-47). */
@@ -90,6 +92,7 @@ final class Regras extends Base
             'DELETE FROM T270 WHERE T270_T075_Id = ' . $id,
             'DELETE FROM T161 WHERE T161_T075_Id = ' . $id,
             'DELETE FROM T155 WHERE T155_T075_Id = ' . $id,
+            'UPDATE T139 SET T139_T075_Id = NULL WHERE T139_T075_Id = ' . $id,
         ));
     }
 

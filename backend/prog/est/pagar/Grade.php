@@ -17,6 +17,12 @@ final class Grade implements Parte
 {
     public function definicao(Contexto $contexto): Definicao
     {
+        return self::titulos($contexto)->definicao();
+    }
+
+    /** A mesma lista na D.I. (imp/dipagar), que acrescenta o recorte dela. */
+    public static function titulos(Contexto $contexto): Construtor
+    {
         return Construtor::de('T015')
             ->juntar('left join D024 on D024_Id=T015_D024_Id')
             ->juntar('left join D073 on D073_Id=T015_D073_Id')
@@ -60,7 +66,6 @@ final class Grade implements Parte
             ->filtro('T015_Valor_Pago', 'Pago', 'numero')
             ->filtro('T015_Valor_Total', 'Total', 'numero')
             ->filtro('D031_Portador', 'Portador')
-            ->filtro('D073_Nome', 'Centro de custo')
-            ->definicao();
+            ->filtro('D073_Nome', 'Centro de custo');
     }
 }
