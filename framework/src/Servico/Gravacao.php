@@ -104,6 +104,7 @@ final class Gravacao
         $semCamadas->camadas = array();
         // O modo estrito da base: vazio em data ou número vira NULL (Formulario\Colunas).
         \Fx\Framework\Formulario\Colunas::carregar($banco, $definicao->tabela);
+        Tabelas::carregar($banco, $definicao);
         $resposta = Motor::abrir($semCamadas, $definicao, $pedido);
         if ($resposta->erros !== array() || $resposta->sql === '') {
             return new Resultado($definicao, $pedido, $resposta->erros);

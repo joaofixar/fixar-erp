@@ -10,7 +10,9 @@ if (PHP_SAPI !== 'cli') {
 require_once dirname(__DIR__) . '/autoload.php';
 require_once __DIR__ . '/apoio/teste-de-tela.php';
 
+use Fx\Framework\Construtor\Formulario;
 use Fx\Framework\Formulario\Colunas;
+use Fx\Framework\Formulario\Tabelas;
 
 $banco = (new BancoFalso())->quando('SHOW COLUMNS FROM D024', array(
     array('Field' => 'D024_Id', 'Type' => 'int(10) unsigned', 'Null' => 'NO', 'Default' => null, 'Extra' => 'auto_increment'),
@@ -35,6 +37,17 @@ exigir(!isset($pares['D024_Id']), 'a chave automatica fica fora');
 $alterando = Colunas::ajustar('D024', array('D024_Data_Fundacao' => "'2026-01-02'"), false);
 exigir($alterando === array('D024_Data_Fundacao' => "'2026-01-02'"), 'a alteracao nao ganha coluna e o preenchido nao muda');
 exigir(Colunas::ajustar('T999', array('x' => "''"), true) === array('x' => "''"), 'tabela nao lida nao muda');
+
+// A auxiliar e a ligada passam pelo mesmo ajuste.
+$ficha = Formulario::de('D001', 'D001_Id')->texto('D001_Descricao_Produto', 'Descrição')->data('D001A_Validade', 'Validade')
+    ->ligada('D049', 'D049_D001_Id = {chave}')->valor('D049_Peso', 'Peso')->definicao();
+$banco = (new BancoFalso())
+    ->quando('SHOW COLUMNS FROM D001A', array(array('Field' => 'D001A_Validade', 'Type' => 'date', 'Null' => 'YES', 'Default' => null, 'Extra' => '')))
+    ->quando('SHOW COLUMNS FROM D049', array(array('Field' => 'D049_Peso', 'Type' => 'decimal(10,3)', 'Null' => 'NO', 'Default' => '0.000', 'Extra' => '')));
+Tabelas::carregar($banco, $ficha);
+$outras = Tabelas::gravacoes($ficha, array('D001A_Validade' => '', 'D049_Peso' => ''), '5', false, 3);
+exigir(str_contains($outras['auxiliar'][0]['sql'], "VALUES ('5', NULL)"), 'a data vazia da auxiliar vira NULL: ' . $outras['auxiliar'][0]['sql']);
+exigir(str_contains($outras['ligadas'][0]['sql'], 'D049_Peso = 0.000'), 'o número vazio da ligada recebe o padrão: ' . $outras['ligadas'][0]['sql']);
 Colunas::esquecer();
 
 echo "A gravação passa no modo estrito.\n";
