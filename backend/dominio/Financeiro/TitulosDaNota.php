@@ -6,7 +6,7 @@ use Fx\Dominio\Financeiro\Cobranca\GeracaoDoBoleto;
 use Fx\Framework\Banco\Conexao;
 
 /**
- * Os títulos a receber que a nota de venda gera, das parcelas do pedido (T090): o trecho
+ * Os títulos a receber que a nota de venda gera, das parcelas do pedido (T090) ou da própria nota (T118): o trecho
  * "GERAR CONTAS A PAGAR OU A RECEBER" do VEN012::gerarNotaFiscal (VEN012.php:5935-6420), só o lado
  * a receber (CFOP com D006_Flag_Gera_Contas = 'R'). Roda dentro da transação da nota.
  *
@@ -53,30 +53,34 @@ final class TitulosDaNota
      *   D014_Id, D032_Id, D062_Id, Nome_Cliente, Protestar, Desconto_Tabela, Pgto_Data (S quando o primeiro
      *   vencimento é por data), Base_Comissao (produtos + mão de obra), Valor_Total, e os percentuais
      *   Comissao, Comissao_Representante, Comissao_Externo, Comissao_Usuario
+     * @param string $origem o pedido (T090) ou a nota (T118) dona das parcelas
      * @return string|null null quando gravou
      */
-    public static function gerar(Conexao $banco, string $pedido, array $n, bool $pulaFimDeSemana): ?string
+    public static function gerar(Conexao $banco, string $origem, array $n, bool $pulaFimDeSemana, string $tabela = 'T090'): ?string
     {
+        $colunas = array('Id', 'Numero_Parcela', 'Data_Vencimento', 'Prazos_Dias', 'Valor_Parcela', 'D027_Id', 'Numero_Cheque', 'Banco_Cheque', 'Agencia_Cheque',
+            'Conta_Corrente_Cheque', 'Nome_Cheque', 'Data_Cheque', 'Cidade_Cheque');
+        // Na nota, o vencimento é o da parcela que a pessoa viu e pode ter mudado: o prazo conta do dia que dá nele.
+        $base = $tabela === 'T118' ? 'IFNULL(DATE_SUB(T118_Data_Vencimento, INTERVAL T118_Prazos_Dias DAY), CURDATE())' : 'CURDATE()';
         $parcelas = $banco->consultar(
-            'SELECT T090_Id, T090_Numero_Parcela, T090_Data_Vencimento, T090_Prazos_Dias, T090_Valor_Parcela, T090_D027_Id,'
+            'SELECT ' . implode(', ', array_map(static fn (string $c): string => $tabela . '_' . $c . ' AS ' . $c, $colunas)) . ','
             . ' D027_Flag_Baixa_Automatica, D027_Flag_Boleto, D027_D007_Id, D027_Baixa_Automatica_Dias, D027_Portador, D007_Numero_Agencia, D007_Numero_Conta,'
-            . ' T090_Numero_Cheque, T090_Banco_Cheque, T090_Agencia_Cheque, T090_Conta_Corrente_Cheque, T090_Nome_Cheque, T090_Data_Cheque,'
-            . ' T090_Cidade_Cheque, CURDATE() AS Hoje'
-            . ' FROM T090 LEFT JOIN D027 ON D027_Id = T090_D027_Id LEFT JOIN D007 ON D007_Id = D027_D007_Id'
-            . ' WHERE T090_T005_Id = ? AND T090_Valor_Parcela > 0 ORDER BY T090_Numero_Parcela',
-            array($pedido)
+            . ' ' . $base . ' AS Base, CURDATE() AS Hoje'
+            . ' FROM ' . $tabela . ' LEFT JOIN D027 ON D027_Id = ' . $tabela . '_D027_Id LEFT JOIN D007 ON D007_Id = D027_D007_Id'
+            . ' WHERE ' . $tabela . ($tabela === 'T118' ? '_T007_Id' : '_T005_Id') . ' = ? AND ' . $tabela . '_Valor_Parcela > 0 ORDER BY ' . $tabela . '_Numero_Parcela',
+            array($origem)
         );
         if ($parcelas === false) {
-            return 'Não foi possível ler as parcelas do pedido.';
+            return 'Não foi possível ler as parcelas.';
         }
         $total = (float) $n['Valor_Total'];
         foreach ($parcelas as $p) {
-            $numeroParcela = (int) $p['T090_Numero_Parcela'];
-            $valor = (float) $p['T090_Valor_Parcela'];
-            $prazo = (int) $p['T090_Prazos_Dias'];
-            $venc = self::vencimento((string) $p['Hoje'], $prazo, $n['Pgto_Data'] === 'S' ? (string) $p['T090_Data_Vencimento'] : null, $pulaFimDeSemana);
-            if ($n['Pgto_Data'] !== 'S' && $banco->executar('UPDATE T090 SET T090_Data_Vencimento = ?, T090_Prazos_Dias = ? WHERE T090_Id = ?',
-                array($venc['data'], (string) $venc['prazo'], (string) $p['T090_Id'])) === false) {
+            $numeroParcela = (int) $p['Numero_Parcela'];
+            $valor = (float) $p['Valor_Parcela'];
+            $prazo = (int) $p['Prazos_Dias'];
+            $venc = self::vencimento((string) $p['Base'], $prazo, $n['Pgto_Data'] === 'S' ? (string) $p['Data_Vencimento'] : null, $pulaFimDeSemana);
+            if ($n['Pgto_Data'] !== 'S' && $banco->executar('UPDATE ' . $tabela . ' SET ' . $tabela . '_Data_Vencimento = ?, ' . $tabela . '_Prazos_Dias = ? WHERE ' . $tabela . '_Id = ?',
+                array($venc['data'], (string) $venc['prazo'], (string) $p['Id'])) === false) {
                 return 'Não foi possível gravar o vencimento da parcela ' . $numeroParcela . '.';
             }
             $base = $total > 0 ? round($valor * (float) $n['Base_Comissao'] / $total, 2) : 0.0;
@@ -93,7 +97,7 @@ final class TitulosDaNota
                 . " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURDATE(), ?, ?, '0000-00-00', ?, 0, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,"
                 . " CURDATE(), CURTIME(), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '')",
                 array(
-                    (string) $n['D024_Id'], self::id($n['D021_Id']), self::id($p['T090_D027_Id']), (string) $n['T007_Id'], self::id($n['D014_Id']),
+                    (string) $n['D024_Id'], self::id($n['D021_Id']), self::id($p['D027_Id']), (string) $n['T007_Id'], self::id($n['D014_Id']),
                     self::id($n['D032_Id']), (string) $n['C004_Id'], self::id($n['D062_Id']), (string) $n['Nome_Cliente'],
                     $n['Numero'] . self::letra($numeroParcela), (string) $n['Numero'], $venc['data'], $venc['data'], self::n($valor),
                     (string) ($n['Protestar'] ?? ''), self::n($valor), self::n($base),
@@ -101,9 +105,9 @@ final class TitulosDaNota
                     self::n((float) $n['Comissao_Representante']), $comissao('Comissao_Representante'),
                     self::n((float) $n['Comissao_Externo']), $comissao('Comissao_Externo'),
                     self::n((float) $n['Comissao_Usuario']), $comissao('Comissao_Usuario'),
-                    (string) $numeroParcela, (string) ($p['T090_Numero_Cheque'] ?? ''), (string) ($p['T090_Banco_Cheque'] ?? ''),
-                    (string) ($p['T090_Agencia_Cheque'] ?? ''), (string) ($p['T090_Conta_Corrente_Cheque'] ?? ''), (string) ($p['T090_Nome_Cheque'] ?? ''),
-                    self::data($p['T090_Data_Cheque'] ?? null), self::n($valor), (string) count($parcelas), (string) ($p['T090_Cidade_Cheque'] ?? ''),
+                    (string) $numeroParcela, (string) ($p['Numero_Cheque'] ?? ''), (string) ($p['Banco_Cheque'] ?? ''),
+                    (string) ($p['Agencia_Cheque'] ?? ''), (string) ($p['Conta_Corrente_Cheque'] ?? ''), (string) ($p['Nome_Cheque'] ?? ''),
+                    self::data($p['Data_Cheque'] ?? null), self::n($valor), (string) count($parcelas), (string) ($p['Cidade_Cheque'] ?? ''),
                 )
             );
             if ($titulo === false || $titulo === '0') {
@@ -137,7 +141,7 @@ final class TitulosDaNota
                         . ' T019_Numero_Agencia, T019_Numero_Conta, T019_Data_Lancamento, T019_Referente, T019_Valor_Lancamento)'
                         . ' VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
                         array($titulo, (string) $n['T007_Id'], (string) $p['D027_D007_Id'], (string) $n['C004_Id'], (string) $n['D024_Id'],
-                            (string) $p['T090_D027_Id'], (string) $n['Nome_Cliente'], (string) ($p['D007_Numero_Agencia'] ?? ''),
+                            (string) $p['D027_Id'], (string) $n['Nome_Cliente'], (string) ($p['D007_Numero_Agencia'] ?? ''),
                             (string) ($p['D007_Numero_Conta'] ?? ''), $data, 'BAIXA AUTOMATICA - ' . (string) ($p['D027_Portador'] ?? ''), self::n($valor))),
                     array('CALL T002_Baixar_Titulo(?, ?)', array($titulo, $data)),
                 );

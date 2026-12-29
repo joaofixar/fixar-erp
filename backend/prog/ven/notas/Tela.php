@@ -108,6 +108,9 @@ final class Tela extends Base
         if (in_array($nome, array(Pagamento::ALIQUOTAS, Pagamento::PARCELAS), true)) {
             return Pagamento::executar($nome, $contexto, (string) ($dados['chave'] ?? ''), $dados);
         }
+        if ($nome === Finalizacao::FINALIZAR) {
+            return Finalizacao::executar($contexto, (string) ($dados['chave'] ?? ''), ($dados['confirmado'] ?? '') === 'S');
+        }
         return Acoes::executar($nome, $contexto, array_map('strval', (array) ($dados['chaves'] ?? array())), $dados);
     }
 }

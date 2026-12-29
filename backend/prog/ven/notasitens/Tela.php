@@ -2,6 +2,7 @@
 
 namespace Fx\Prog\Ven\Notasitens;
 
+use Fx\Framework\Contexto;
 use Fx\Framework\Tela\Base;
 use Fx\Prog\Ven\Notas\Tela as Notas;
 
@@ -34,5 +35,17 @@ final class Tela extends Base
     public function exclui(): bool
     {
         return true;
+    }
+
+    public function comandosDaLista(Contexto $contexto, string $aba): array
+    {
+        return $aba === '' ? array(Locacao::declaracao()) : array();
+    }
+
+    public function comando(string $nome, Contexto $contexto, array $dados): ?array
+    {
+        return $nome === Locacao::NOME
+            ? Locacao::executar($contexto, array_map('strval', (array) ($dados['chaves'] ?? array())), is_scalar($dados['locacao'] ?? null) ? trim((string) $dados['locacao']) : '')
+            : null;
     }
 }

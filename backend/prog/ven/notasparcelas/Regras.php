@@ -78,7 +78,7 @@ final class Regras extends Base
             return false;
         }
         $numero = (int) $parcela['T118_Numero_Parcela'];
-        $passos = array('UPDATE T118 SET T118_Prazos_Dias = DATEDIFF(T118_Data_Vencimento, ' . Literal::texto(Pagamento::base($contexto, $nota)) . ') WHERE T118_Id = ' . Literal::texto($id));
+        $passos = array(DaNota::aindaAberta((string) $parcela['T118_T007_Id']), 'UPDATE T118 SET T118_Prazos_Dias = DATEDIFF(T118_Data_Vencimento, ' . Literal::texto(Pagamento::base($contexto, $nota)) . ') WHERE T118_Id = ' . Literal::texto($id));
         $seguintes = array_values(array_filter($todas, static fn (array $p): bool => (int) $p['T118_Numero_Parcela'] > $numero));
         $resto = self::resto($contexto, $nota, $todas, $numero, (float) $parcela['T118_Valor_Parcela']);
         // As seguintes já fecham o total (só mudou o vencimento ou o portador): ficam como foram acertadas.

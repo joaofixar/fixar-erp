@@ -6,6 +6,7 @@ use Fx\Dominio\Fiscal\CabecalhoDaNota;
 use Fx\Dominio\Fiscal\ItensDaNota;
 use Fx\Dominio\Fiscal\ObservacaoDaNota;
 use Fx\Framework\Contexto;
+use Fx\Framework\Literal;
 use Fx\Framework\Pedido;
 use Fx\Framework\Tela\Regras as Base;
 
@@ -25,9 +26,9 @@ final class Regras extends Base
 
     /**
      * Por que a nota não muda mais, ou null (incluirProduto, VEN003.php:10437; configuracoes/T007.php:103).
-     * Nesta tela só se edita a NF-e (modelo 55).
+     * Nesta tela só se edita a NF-e (modelo 55). $devolucao: finalizar e escolher a locação valem também na devolução gerada.
      */
-    public static function trava(Contexto $contexto, string $nota): ?string
+    public static function trava(Contexto $contexto, string $nota, bool $devolucao = false): ?string
     {
         // Autorizada no portal mesmo que o protocolo não tenha voltado (configuracoes/T007.php).
         $linhas = !ctype_digit($nota) ? array() : $contexto->banco?->consultar(
@@ -58,9 +59,19 @@ final class Regras extends Base
             (string) $n['T007_Flag_Analise_Credito'] === '1' => 'Esta nota está aguardando a liberação do crédito.',
             (string) $n['T007_Flag_Analise_Credito'] === '2' => 'Esta nota já foi liberada pela análise de crédito, não pode ser alterada.',
             // A devolução gerada amarra o item ao de origem (GeracaoDaDevolucao): mexer aqui soltaria os dois.
-            (int) ($n['Devolvidos'] ?? 0) > 0 => 'A nota de devolução ainda se altera em Notas Fiscais, no sistema antigo.',
+            !$devolucao && (int) ($n['Devolvidos'] ?? 0) > 0 => 'A nota de devolução ainda se altera em Notas Fiscais, no sistema antigo.',
             default => null,
         };
+    }
+
+    /**
+     * O primeiro comando de toda gravação na nota: trava a linha e falha, desfazendo o resto, se ela foi finalizada
+     * depois que trava() a leu aberta.
+     */
+    public static function aindaAberta(string $nota): string
+    {
+        return 'BEGIN NOT ATOMIC DECLARE travada VARCHAR(1); SELECT T007_Flag_Travar_Nota INTO travada FROM T007 WHERE T007_Id = ' . Literal::texto($nota) . ' FOR UPDATE;'
+            . " IF travada = 'S' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'nota finalizada'; END IF; END";
     }
 
     /**
@@ -168,7 +179,7 @@ final class Regras extends Base
     {
         $copias = $contexto->banco === null ? false : CabecalhoDaNota::atualizar($contexto->banco, $id, $contexto->empresa);
         $totais = $contexto->banco === null ? '' : ItensDaNota::totalizar($contexto->banco, $id);
-        return $copias === false || is_string($totais) ? false : array($copias, ...$totais);
+        return $copias === false || is_string($totais) ? false : array(self::aindaAberta($id), $copias, ...$totais);
     }
 
     private static function valor(array $campos, string $campo): string

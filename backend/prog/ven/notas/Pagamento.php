@@ -36,6 +36,7 @@ final class Pagamento
                     array('id' => 'portador', 'rotulo' => 'Portador', 'tipo' => 'escolha', 'opcoes' => array('' => '...') + (self::portadores($contexto) ?? array()),
                         'valor' => (int) ($n['T007_D027_Id'] ?? 0) > 0 ? (string) $n['T007_D027_Id'] : ''),
                 )),
+            Finalizacao::declaracao($contexto, $nota, $motivo),
         );
     }
 
@@ -53,7 +54,7 @@ final class Pagamento
             $campo = array(self::CONDICAO => 'condicao', self::PORTADOR => 'portador')[$passos] ?? null;
             return array('ok' => false) + ($campo === null ? array('geral' => $passos) : array('erros' => array($campo => $passos)));
         }
-        if ($contexto->banco === null || Apoio::gravar($contexto->banco, $passos)[1] === null) {
+        if ($contexto->banco === null || Apoio::gravar($contexto->banco, array(Regras::aindaAberta($nota), ...$passos))[1] === null) {
             return array('ok' => false, 'geral' => Acoes::FALHA);
         }
         return array('ok' => true, 'chave' => $nota, 'mensagem' => $nome === self::ALIQUOTAS ? 'Alíquotas e totais atualizados.' : 'Parcelas gravadas.');

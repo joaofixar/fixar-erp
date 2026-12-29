@@ -255,7 +255,7 @@ final class GeracaoDaNota
                 return $erro;
             }
             if ($operacao === 'S' && (string) ($item['D006_Flag_Venda_Compra_Outros'] ?? '') === 'V') {
-                $erro = self::stDeCompra($banco, $item, $linha);
+                $erro = self::stDeCompra($banco, (string) $item['T006_D009_Id'], (float) $item['T006_Quantidade'], $linha);
                 if ($erro !== null) {
                     return $erro;
                 }
@@ -439,18 +439,17 @@ final class GeracaoDaNota
      * O ST pago na compra que esta venda consome (CAD002::populaT290, CAD002.php:11629, que o gatilho do
      * T008 chamava): os lotes da T289 com saldo, do mais antigo, até a quantidade do item.
      */
-    private static function stDeCompra(Conexao $banco, array $item, string $linha): ?string
+    public static function stDeCompra(Conexao $banco, string $produto, float $falta, string $linha): ?string
     {
         $lotes = $banco->consultar(
             'SELECT T289_Id, T289_Quantidade_Saldo, T289_Flag_Operacao, T289_Valor_Base_ICMS_Substituicao_Unitario,'
             . ' T289_Valor_ICMS_Substituicao_Unitario, T289_Base_ICMS_Substituto_Unitario, T289_Valor_ICMS_Substituto_Unitario'
             . ' FROM T289 WHERE T289_D009_Id = ? AND T289_Quantidade_Saldo > 0 AND T289_Data_Lancamento <= CURDATE() ORDER BY T289_Data_Lancamento, T289_Id',
-            array((string) $item['T006_D009_Id'])
+            array($produto)
         );
         if ($lotes === false) {
             return self::FALHA;
         }
-        $falta = (float) $item['T006_Quantidade'];
         foreach ($lotes as $l) {
             if ($falta <= 0) {
                 break;
@@ -461,7 +460,7 @@ final class GeracaoDaNota
                 array('INSERT INTO T290 (T290_D009_Id, T290_T008_Id, T290_Quantidade, T290_T289_Id, T290_Flag_Operacao, T290_Data_Lancamento,'
                     . ' T290_Valor_Base_ICMS_Substituicao, T290_Valor_ICMS_Substituicao, T290_Base_ICMS_Substituto, T290_Valor_ICMS_Substituto)'
                     . " VALUES (?, ?, ?, ?, 'S', CURDATE(), ?, ?, ?, ?)",
-                    array((string) $item['T006_D009_Id'], $linha, self::n($usa, 6), (string) $l['T289_Id'],
+                    array($produto, $linha, self::n($usa, 6), (string) $l['T289_Id'],
                         self::n((float) $l['T289_Valor_Base_ICMS_Substituicao_Unitario'] * $usa, 6), self::n((float) $l['T289_Valor_ICMS_Substituicao_Unitario'] * $usa, 6),
                         self::n((float) $l['T289_Base_ICMS_Substituto_Unitario'] * $usa, 6), self::n((float) $l['T289_Valor_ICMS_Substituto_Unitario'] * $usa, 6))),
                 array('UPDATE T289 SET T289_Quantidade_Saldo = ? WHERE T289_Id = ?', array(self::n((float) $l['T289_Quantidade_Saldo'] - $usa, 6), (string) $l['T289_Id'])),
@@ -478,9 +477,9 @@ final class GeracaoDaNota
     /**
      * Depois dos totais (gerarNFTotalizar e gatilho do T007): frete calculado pela tabela da
      * transportadora, informações adicionais de cada item e a observação da nota com o texto das
-     * CFOP, trocando [CAMPO] e [FORMULA], e a trava da nota.
+     * CFOP, trocando [CAMPO] e [FORMULA], e a trava da nota. Sem $textoDoCfop, a observação fica como está.
      */
-    private static function depoisDeTotalizar(Conexao $banco, string $nota): ?string
+    public static function depoisDeTotalizar(Conexao $banco, string $nota, bool $textoDoCfop = true): ?string
     {
         $frete = $banco->consultar(
             'SELECT T007_Valor_Total AS total, T007_Total_Peso AS peso, T007_Total_Cubagem AS cubagem, D022_Taxa_Frete, D022_Valor_Frete_Peso,'
@@ -532,12 +531,12 @@ final class GeracaoDaNota
             return self::FALHA;
         }
         $observacao = (string) ($cabecalho[0]['T007_Observacao_Nota_Fiscal_1'] ?? '');
-        foreach ($cfops as $c) {
+        foreach ($textoDoCfop ? $cfops : array() as $c) {
             if (trim((string) ($c['D006_Observacao'] ?? '')) !== '') {
                 $observacao .= $c['D006_Observacao'] . ';';
             }
         }
-        $observacao = ObservacaoDaNota::trocar($observacao, $cabecalho[0]);
+        $observacao = $textoDoCfop ? ObservacaoDaNota::trocar($observacao, $cabecalho[0]) : $observacao;
         if ($banco->executar("UPDATE T007 SET T007_Observacao_Nota_Fiscal_1 = ?, T007_Flag_Travar_Nota = 'S' WHERE T007_Id = ?", array($observacao, $nota)) === false) {
             return self::FALHA;
         }
