@@ -14,12 +14,13 @@ use Fx\Framework\Tela\Regras as Base;
  * e pedido ligado à D.I. travam em vez de sumir ou ficar soltos (Servico\Exclusao); os itens do XML (T310) saem junto.
  * O arquivo do XML em disco fica para o ticket 09.
  *
- * shortcut: gravar não recalcula impostos e custo (o updateAfter de configuracoes/T075.php); entra com o Calcular
- * do ticket 05.
+ * Gravar não recalcula impostos e custo (no Hardness, o updateAfter de configuracoes/T075.php): a ficha avisa que o
+ * cálculo ficou velho e o Calcular refaz.
  */
 final class Regras extends Base
 {
     public const SO_NUMERO = 'Informe só números.';
+    public const SEM_DI = 'D.I. não encontrada.';
     public const FALHA = 'Não foi possível ler a situação da D.I.';
 
     /** As notas da D.I. que valem, na consulta sobre a T075. */
@@ -34,6 +35,19 @@ final class Regras extends Base
         }
         $linhas = $contexto->banco->consultar('SELECT T075_Id FROM T075 WHERE T075_Id = ? AND T075_C004_Id = ?', array($id, $contexto->empresa));
         return is_array($linhas) && $linhas !== array();
+    }
+
+    /**
+     * O item e a despesa são de uma D.I. da empresa. Pela rota própria deles, ela vem do navegador; na alteração pode
+     * não vir, e vazia tiraria o registro da D.I.
+     */
+    public static function semDi(Contexto $contexto, Pedido $pedido, string $campo): ?string
+    {
+        $di = $pedido->campos[$campo] ?? null;
+        if ($di === null && (string) $pedido->acaoId !== '') {
+            return null;
+        }
+        return (new self())->pertence($contexto, (string) $di) ? null : self::SEM_DI;
     }
 
     /** As colunas são inteiras: o banco trocaria o texto por 0 sem avisar. */

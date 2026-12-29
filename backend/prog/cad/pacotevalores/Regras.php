@@ -2,6 +2,7 @@
 
 namespace Fx\Prog\Cad\Pacotevalores;
 
+use Fx\Dominio\Comex\OrdemDasDespesas;
 use Fx\Framework\Contexto;
 use Fx\Framework\Literal;
 use Fx\Framework\Pedido;
@@ -57,11 +58,7 @@ final class Regras extends Base
     /** O incluído vai para o fim do pacote (cad017/form.php:483-490). */
     public function depoisDeIncluir(Contexto $contexto, string $id): array
     {
-        $linhas = $contexto->banco?->consultar(
-            'SELECT IFNULL(MAX(D192_Ordem), 0) + 1 AS proxima FROM D192 WHERE D192_D190_Id = (SELECT D192_D190_Id FROM D192 WHERE D192_Id = ?) AND D192_Id <> ?',
-            array($id, $id)
-        );
-        $proxima = max(1, (int) ($linhas[0]['proxima'] ?? 1));
+        $proxima = OrdemDasDespesas::proxima($contexto, 'D192', 'D192_D190_Id', $id);
         return array('UPDATE D192 SET D192_Ordem = ' . $proxima . ' WHERE D192_Id = ' . Literal::texto($id));
     }
 
@@ -76,29 +73,13 @@ final class Regras extends Base
         if (!is_array($linhas) || !isset($linhas[0])) {
             return array();
         }
-        return $this->renumerar($contexto, (string) ($linhas[0]['pacote'] ?? ''), $id, (int) ($linhas[0]['ordem'] ?? 0));
+        return OrdemDasDespesas::renumerar($contexto, 'D192', 'D192_D190_Id', (string) ($linhas[0]['pacote'] ?? ''), $id, (int) ($linhas[0]['ordem'] ?? 0));
     }
 
     /** O excluído sai da sequência: os outros ficam 1, 2, 3... (o deleteBefore da D192 com 0). */
     public function depoisDeExcluir(Contexto $contexto, string $id, array $registro): array
     {
-        return $this->renumerar($contexto, (string) ($registro['D192_D190_Id'] ?? ''), $id, 0);
-    }
-
-    /** @return list<string> */
-    private function renumerar(Contexto $contexto, string $pacote, string $id, int $pular): array
-    {
-        $outros = $contexto->banco?->consultar('SELECT D192_Id AS id FROM D192 WHERE D192_D190_Id = ? AND D192_Id <> ? ORDER BY D192_Ordem', array($pacote, $id));
-        $comandos = array();
-        $ordem = 1;
-        foreach (is_array($outros) ? $outros : array() as $linha) {
-            if ($ordem === $pular) {
-                $ordem++;
-            }
-            $comandos[] = 'UPDATE D192 SET D192_Ordem = ' . $ordem . ' WHERE D192_Id = ' . Literal::texto((string) ($linha['id'] ?? ''));
-            $ordem++;
-        }
-        return $comandos;
+        return OrdemDasDespesas::renumerar($contexto, 'D192', 'D192_D190_Id', (string) ($registro['D192_D190_Id'] ?? ''), $id, null);
     }
 
     private static function positivo(mixed $valor): bool
