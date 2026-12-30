@@ -15,7 +15,7 @@ final class Carteiro
     /**
      * @param array{endereco: string, nome: string, usuario: string, senha: string, servidor: string, porta: int, seguranca: string} $caixa
      * @param array{para: list<string>, cc: list<string>, cco: list<string>, assunto: string, html: string, texto: string,
-     *     anexos: list<array{nome: string, conteudo: string, tipo: string}>} $mensagem
+     *     anexos: list<array{nome: string, conteudo: string, tipo: string}>, cabecalhos?: array<string, string>} $mensagem
      */
     public static function smtp(array $caixa, array $mensagem): ?string
     {
@@ -47,6 +47,9 @@ final class Carteiro
             $mail->AltBody = $mensagem['texto'];
             foreach ($mensagem['anexos'] as $anexo) {
                 $mail->addStringAttachment($anexo['conteudo'], $anexo['nome'], PHPMailer::ENCODING_BASE64, $anexo['tipo']);
+            }
+            foreach ($mensagem['cabecalhos'] ?? array() as $nome => $valor) {
+                $mail->addCustomHeader($nome, $valor);
             }
             $mail->send();
             return null;

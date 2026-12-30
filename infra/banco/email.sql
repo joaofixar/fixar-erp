@@ -19,7 +19,16 @@ CREATE TABLE IF NOT EXISTS fx_email_envio (
   enviado tinyint(1) NOT NULL DEFAULT 0,
   erro varchar(500) NOT NULL DEFAULT '',
   criado_em datetime NOT NULL DEFAULT current_timestamp(),
+  lido tinyint(1) NOT NULL DEFAULT 1,
+  lixeira tinyint(1) NOT NULL DEFAULT 0,
   PRIMARY KEY (id),
   KEY documento (modelo, documento_id, id),
-  KEY empresa (empresa, criado_em)
+  KEY empresa (empresa, criado_em),
+  KEY usuario (usuario, lixeira)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Base que já tem a tabela: as marcas da caixa de e-mails (est/emails) e o índice dela. O envio de antes fica lido.
+ALTER TABLE fx_email_envio
+  ADD COLUMN IF NOT EXISTS lido tinyint(1) NOT NULL DEFAULT 1,
+  ADD COLUMN IF NOT EXISTS lixeira tinyint(1) NOT NULL DEFAULT 0,
+  ADD KEY IF NOT EXISTS usuario (usuario, lixeira);

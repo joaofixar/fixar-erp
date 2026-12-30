@@ -32,7 +32,7 @@ $normal = static fn (string $sql): string => trim((string) preg_replace('/\s+/',
 foreach (Estrutura::TABELAS as $ddl) {
     exigir(str_contains($normal($arquivo), $normal($ddl) . ';'), 'infra/banco/email.sql tem o mesmo DDL: ' . substr($ddl, 0, 60));
 }
-exigir(substr_count($arquivo, 'CREATE TABLE') === count(Estrutura::TABELAS), 'nenhuma tabela a mais no arquivo');
+exigir(substr_count($arquivo, ';') === count(Estrutura::TABELAS), 'nenhum comando a mais no arquivo');
 foreach (array('docker-compose.yml', 'infra/docker/db/Dockerfile', 'infra/docker/db/subir.sh', 'infra/banco/subir-com-rotinas.sh') as $subida) {
     exigir(str_contains((string) file_get_contents($raiz . '/' . $subida), 'email'), $subida . ' aplica o histórico de e-mails');
 }

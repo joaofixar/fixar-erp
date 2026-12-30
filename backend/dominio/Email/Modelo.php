@@ -22,13 +22,14 @@ use Fx\Framework\Contexto;
  *  - resumo: rótulo e valor, a faixa de dados do documento no corpo;
  *  - itens: a tabela opcional (colunas, índices das colunas numéricas, linhas);
  *  - anexos: os nomes dos arquivos que vão junto (gerados só no envio);
- *  - avisos: o que a janela precisa dizer antes de enviar (o PDF ainda não existe etc.).
+ *  - avisos: o que a janela precisa dizer antes de enviar (o PDF ainda não existe etc.);
+ *  - cabecalhos: opcional, os da mensagem que o carteiro leva (o fio, na resposta).
  *
  * @phpstan-type Rascunho array{documento: string, titulo: string, cliente: string, empresa: string,
  *     para: list<string>, cc: list<string>, assunto: string, texto: string,
  *     resumo: list<array{rotulo: string, valor: string}>,
  *     itens: array{colunas: list<string>, numericas: list<int>, linhas: list<list<string>>}|null,
- *     anexos: list<string>, avisos: list<string>}
+ *     anexos: list<string>, avisos: list<string>, cabecalhos?: array<string, string>}
  * @phpstan-type Anexo array{nome: string, conteudo: string, tipo: string}
  */
 interface Modelo

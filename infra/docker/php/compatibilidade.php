@@ -3,32 +3,51 @@
 error_reporting(E_ALL & ~E_DEPRECATED & ~E_NOTICE & ~E_WARNING);
 ini_set('display_errors', '0');
 
-// As contas do fornecedor (root, hard_*) não entram por nenhuma porta (.scratch/porta-e-acesso,
-// etapa 1). O login antigo do Hardness deixa um hard_* com qualquer senha entrar como o usuário 63
-// quando o domínio configurado não é o do fornecedor, e o nosso não é. Recusamos aqui, antes de
-// qualquer código, porque o arquivo é carregado em todo pedido e a correção porta a porta voltaria
-// na próxima publicação do fornecedor. A porta nova (/fx/entrar.php) já recusa e manda o login em
-// JSON, então o login não chega por $_POST nem $_GET e ela não passa por esta regra.
+// As contas do fornecedor (root, hard_*) não entram por nenhuma porta (docs/adr/0075). A regra fica
+// aqui, e não em cada porta, porque a próxima publicação do fornecedor desfaria a correção. A porta
+// nova recebe o login em JSON e tem a recusa dela.
 (static function (): void {
-    // 'login': a maioria das portas; 'Login': o diálogo de dentro do Hardness; 'l': o login antigo
-    // (sai na etapa 3). Não lemos $_COOKIE para um cookie de mesmo nome não recusar outra tela.
-    foreach (array('login', 'Login', 'l') as $campo) {
-        $bruto = $_POST[$campo] ?? $_GET[$campo] ?? null;
-        if (!is_string($bruto)) {
-            continue;
+    $recusar = static function (string $login): never {
+        $ip = (string) ($_SERVER['HTTP_X_FORWARDED_FOR'] ?? $_SERVER['REMOTE_ADDR'] ?? '');
+        // Em JSON a quebra de linha sai escapada: o pedido não forja outra linha do log.
+        error_log('fx acesso: conta do fornecedor recusada ' . json_encode(
+            array('login' => substr($login, 0, 60), 'ip' => substr($ip, 0, 200)),
+            JSON_INVALID_UTF8_SUBSTITUTE
+        ));
+        http_response_code(403);
+        header('Content-Type: text/plain; charset=utf-8');
+        echo 'Acesso negado.';
+        exit;
+    };
+
+    // Cada porta tem o seu nome de campo, e os diálogos do Hardness mandam form[campo]. O cookie
+    // entra porque o $_REQUEST, de onde o Hardness lê, também o recebe.
+    $campos = array('login', 'Login', 'l', 'C035_Login', 'balanco_qr_login', 'tablet_separacao_qr_login');
+    $pedido = array($_GET, $_POST, $_COOKIE);
+    array_walk_recursive($pedido, static function ($valor, $campo) use ($campos, $recusar): void {
+        if (!in_array($campo, $campos, true)) {
+            return;
         }
-        $valor = strtolower(trim($bruto));
-        if ($valor === 'root' || strncmp($valor, 'hard_', 5) === 0) {
-            error_log(sprintf(
-                'fx acesso: conta do fornecedor recusada login=%s ip=%s',
-                $valor,
-                (string) ($_SERVER['HTTP_X_FORWARDED_FOR'] ?? $_SERVER['REMOTE_ADDR'] ?? '')
-            ));
-            http_response_code(403);
-            header('Content-Type: text/plain; charset=utf-8');
-            echo 'Acesso negado.';
-            exit;
+        $login = strtolower(trim((string) $valor));
+        if ($login === 'root' || strncmp($login, 'hard_', 5) === 0) {
+            $recusar($login);
         }
+    });
+
+    // Esta porta não tem a trava da conta 63 que as outras têm, e só depois de ela rodar se sabe de quem é
+    // o login: a página fica retida, e a sessão da 63 é desfeita antes de o PHP gravá-la.
+    if (isset($_REQUEST['login']) && str_ends_with($_SERVER['SCRIPT_FILENAME'] ?? '', '/mobile/tablet_nao_usar/login.php')) {
+        ob_start();
+        register_shutdown_function(static function () use ($recusar): void {
+            if ((int) ($_SESSION['Usuario_Atual'] ?? 0) !== 63) {
+                return;
+            }
+            $_SESSION = array();
+            while (ob_get_level() > 0) {
+                ob_end_clean();
+            }
+            $recusar(is_string($_REQUEST['login']) ? $_REQUEST['login'] : '');
+        });
     }
 })();
 
