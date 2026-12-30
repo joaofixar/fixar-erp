@@ -9,7 +9,7 @@ use Fx\Framework\Servico\Gravacao;
 use Fx\Framework\Servico\Json;
 
 /**
- * Marcar como lida ou não lida e mandar para a lixeira, nas mensagens selecionadas dos dois históricos
+ * Marcar como lida ou não lida, mandar para a lixeira e restaurar, nas mensagens selecionadas dos dois históricos
  * (marcaSelecionadosComoLidos e marcaSelecionadosComoNaoLidos, src/hardness3/prog/etc/etc006/grid_func-ajax.php:212-222;
  * excluirMarcados, sistema/comunicacaoEmail.php:665-671), e apagar o spam.
  */
@@ -20,6 +20,7 @@ final class Marcacao
         'lidas' => array('T139_Flag_Lido = 1', 'lido = 1'),
         'naolidas' => array('T139_Flag_Lido = 0', 'lido = 0'),
         'lixeira' => array('T139_Flag_Excluir = 1', 'lixeira = 1'),
+        'restaurar' => array('T139_Flag_Excluir = 0', 'lixeira = 0'),
     );
     private const FALHA = 'Não foi possível gravar a marcação dos e-mails.';
 
@@ -67,15 +68,16 @@ final class Marcacao
         }
         [$gravaT139, $gravaFramework] = self::GRAVA[$nome];
         $passos = array();
-        if ($antigas !== array()) {
-            $passos[] = array("UPDATE T139 SET {$gravaT139} WHERE T139_C007_Id = ? AND T139_Id IN (" . $marcas($antigas) . ')', $daT139);
-            if ($nome === 'lixeira') {
-                // O Hardness apaga a T139 da lixeira depois de 2 dias (scripts/crontab/scripts-emails.php:9-26): sem isto o par voltaria aos enviados.
-                $passos[] = array('UPDATE fx_email_envio e JOIN T139 g ON ' . Grade::PAR_NA_T139 . ' SET e.lixeira = 1 WHERE g.T139_C007_Id = ? AND g.T139_Id IN (' . $marcas($antigas) . ')', $daT139);
-            }
+        if ($antigas !== array() && str_starts_with($gravaFramework, 'lixeira')) {
+            // O Hardness apaga a T139 da lixeira depois de 2 dias (scripts/crontab/scripts-emails.php:9-26): sem isto o par apareceria do lado errado.
+            $passos[] = array('UPDATE fx_email_envio e JOIN T139 g ON ' . Grade::PAR_NA_T139 . " SET e.{$gravaFramework} WHERE g.T139_C007_Id = ? AND g.T139_Id IN (" . $marcas($antigas) . ')', $daT139);
         }
         if ($envios !== array()) {
             $passos[] = array("UPDATE fx_email_envio SET {$gravaFramework} WHERE usuario = ? AND id IN (" . $marcas($envios) . ')', $doFramework);
+        }
+        if ($antigas !== array()) {
+            // Por último: a T139 é MyISAM e não volta no ROLLBACK.
+            $passos[] = array("UPDATE T139 SET {$gravaT139} WHERE T139_C007_Id = ? AND T139_Id IN (" . $marcas($antigas) . ')', $daT139);
         }
         return self::gravar($banco, $passos);
     }
@@ -109,7 +111,7 @@ final class Marcacao
             $passos[] = array('DELETE FROM T259 WHERE T259_Id IN (' . implode(', ', array_fill(0, count($tarefas), '?'))
                 . ') AND NOT EXISTS (SELECT 1 FROM D085 WHERE D085_T259_Id = T259_Id)', array_column($tarefas, 'D085_T259_Id'));
         }
-        // Por último: a T139 é MyISAM e não volta no ROLLBACK.
+        // Por último, como na marcação.
         $passos[] = array('DELETE FROM T139 WHERE ' . $onde, array($contexto->usuario, ...$ids));
         return self::gravar($banco, $passos);
     }

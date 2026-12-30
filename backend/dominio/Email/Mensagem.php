@@ -8,7 +8,8 @@ use Fx\Framework\Contexto;
 
 /**
  * A mensagem que não nasce de um documento: a nova e a resposta da caixa de e-mails (prog/est/emails). Fica fora de
- * Modelos::LISTA de propósito: a janela do documento abre por modelo e id, e esta não tem id.
+ * Modelos::LISTA de propósito: a janela do documento abre por modelo e id. Na resposta, o id é o do documento da
+ * mensagem respondida, e só serve aos filtros da caixa.
  */
 final class Mensagem implements Modelo
 {

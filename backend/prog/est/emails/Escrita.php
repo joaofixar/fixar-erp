@@ -25,6 +25,9 @@ final class Escrita
     /** Em bytes. O texto do histórico é um TEXT (64 KB), e estourá-lo deixaria o enviado fora da lista. */
     private const TETO_DA_CITACAO = 30000;
 
+    /** O código do documento (Grade::DOCUMENTO) => a coluna do id na T139. */
+    private const ID_NA_T139 = array('VEN' => 'T139_T003_Id', 'PED' => 'T139_T005_Id', 'NFE' => 'T139_T007_Id', 'COT' => 'T139_T218_Id', 'OC' => 'T139_T224_Id', 'DI' => 'T139_T075_Id');
+
     /** @var \Closure(array, array): ?string|null manda; devolve o erro ou null. Os testes trocam. */
     public static ?\Closure $carteiro = null;
 
@@ -69,12 +72,19 @@ final class Escrita
         $enviada = true;
         $cabecalhos = array();
         if (ctype_digit($id)) {
-            $linhas = $contexto->banco?->consultar('SELECT T139_Pasta, T139_Estrutura FROM T139 WHERE T139_Id = ? AND T139_C007_Id = ?', array($id, $contexto->usuario));
+            $linhas = $contexto->banco?->consultar('SELECT T139_Pasta, T139_Estrutura, ' . implode(', ', self::ID_NA_T139) . ' FROM T139 WHERE T139_Id = ? AND T139_C007_Id = ?', array($id, $contexto->usuario));
             if (!is_array($linhas) || $linhas === array()) {
                 return array('ok' => false, 'geral' => self::FALHA);
             }
             $enviada = $linhas[0]['T139_Pasta'] === 'S';
             $cabecalhos = self::fio((string) $linhas[0]['T139_Estrutura']);
+            $documento = $linhas[0][self::ID_NA_T139[strstr($email['documento'], ' ', true)] ?? ''] ?? 0;
+        } else {
+            $linhas = $contexto->banco?->consultar('SELECT documento_id FROM fx_email_envio WHERE id = ? AND usuario = ?', array(substr($id, 1), $contexto->usuario));
+            if (!is_array($linhas) || $linhas === array()) {
+                return array('ok' => false, 'geral' => self::FALHA);
+            }
+            $documento = $linhas[0]['documento_id'] ?? 0;
         }
         $titulo = trim($email['titulo']);
         return self::enviar(
@@ -84,6 +94,7 @@ final class Escrita
             preg_match('/^re:/i', $titulo) === 1 ? $titulo : 'Re: ' . $titulo,
             self::citacao($email),
             $email['documento'],
+            (int) $documento,
             $cabecalhos
         );
     }
@@ -94,7 +105,7 @@ final class Escrita
      * @param list<string> $para
      * @param array<string, string> $cabecalhos
      */
-    private static function enviar(Contexto $contexto, array $dados, array $para = array(), string $assunto = '', string $citacao = '', string $documento = '', array $cabecalhos = array()): array
+    private static function enviar(Contexto $contexto, array $dados, array $para = array(), string $assunto = '', string $citacao = '', string $documento = '', int $documentoId = 0, array $cabecalhos = array()): array
     {
         if (!self::temCaixa($contexto)) {
             return array('ok' => false, 'geral' => TelaDeEnvio::SEM_CAIXA);
@@ -105,7 +116,7 @@ final class Escrita
         }
         $assunto = $campo('assunto') !== '' ? $campo('assunto') : $assunto;
         $texto = $campo('mensagem') . $citacao;
-        $feito = Envio::enviar($contexto, new Mensagem($para, $assunto, $texto, $documento, $cabecalhos), 0, array(
+        $feito = Envio::enviar($contexto, new Mensagem($para, $assunto, $texto, $documento, $cabecalhos), $documentoId, array(
             'para' => $campo('para') !== '' ? $campo('para') : implode('; ', $para),
             'cc' => $campo('cc'),
             'assunto' => $assunto,

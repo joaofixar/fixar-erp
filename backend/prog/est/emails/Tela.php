@@ -15,7 +15,7 @@ use Fx\Framework\Tela\Base;
  *  GET  consulta/leitura/?id=   cabeçalho, corpo, aviso de corpo indisponível e anexos, sem marcar;
  *  POST comando/abrir/          chave: a mesma leitura, com o corpo que falta buscado no servidor, e a mensagem fica lida;
  *  POST comando/anexo/          chave e anexo (o id em anexos): o arquivo gravado, ou o do servidor;
- *  POST comando/lidas/, naolidas/ e lixeira/   chaves: as mensagens marcadas na lista;
+ *  POST comando/lidas/, naolidas/, lixeira/ e restaurar/   chaves: as mensagens marcadas na lista;
  *  POST comando/buscar/         as mensagens novas do servidor;
  *  POST comando/apagarspam/     chaves: apaga de vez o spam marcado;
  *  POST comando/novo/           para, cc, assunto, mensagem: e-mail novo pela caixa do usuário;
@@ -77,7 +77,9 @@ final class Tela extends Base
         );
         if ($aba === 'spam') {
             $comandos[] = array('nome' => 'apagarspam', 'rotulo' => 'Apagar spam', 'onde' => 'selecao', 'perigo' => true, 'descricao' => 'Os e-mails marcados saem de vez, sem passar pela lixeira.');
-        } elseif ($aba !== 'lixeira') {
+        } elseif ($aba === 'lixeira') {
+            $comandos[] = array('nome' => 'restaurar', 'rotulo' => 'Restaurar', 'onde' => 'selecao');
+        } else {
             $comandos[] = array('nome' => 'lixeira', 'rotulo' => 'Mandar para a lixeira', 'onde' => 'selecao', 'perigo' => true);
         }
         return $comandos;

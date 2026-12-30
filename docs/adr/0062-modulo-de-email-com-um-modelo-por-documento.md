@@ -35,6 +35,14 @@ pelo sistema, no tema do FX (16/12/2026).
   banco (`infra/banco/email.sql`) e, se faltar, na primeira gravação (`Estrutura`). A linha do tempo
   do orçamento e do pedido mostra os envios. `lido` e `lixeira` são as marcas da caixa de
   e-mails (`est/emails`), só para o dono do envio: o histórico do documento não olha para elas.
+- `Mensagem` é o envio que não nasce de um documento: o e-mail novo e a resposta da caixa de e-mails
+  (`est/emails`, C029 13). Fica fora de `Modelos::LISTA`, porque a janela do documento abre por modelo e
+  id. Usa o mesmo `Envio` e o mesmo histórico, com o modelo `mensagem`. A resposta guarda o código e o id
+  do documento da mensagem respondida: os filtros da caixa (cliente, orçamento, pedido) a acham, e a ficha
+  do documento não a conta como envio dele. O e-mail novo não tem documento nem cliente.
+- A caixa de e-mails (`est/emails`) junta a `T139` e o `fx_email_envio` do usuário: enviados e lixeira
+  sempre; recebidos e spam só com `recebimentoEmail` = S. Marcar, mandar para a lixeira e restaurar gravam
+  nos dois históricos. A `T139` é MyISAM e não volta no ROLLBACK, por isso é sempre a última a ser gravada.
 - A tela `etc/email` (sem menu) serve a janela comum `JanelaDeEmail`
   (`frontend/src/desktop/livres/etc/email.tsx`): rascunho, prévia e enviar. Confere a C029 do
   modelo e, para o vendedor de fato, a carteira. O orçamento e o pedido abrem a janela pelo menu Imprimir.
@@ -44,9 +52,11 @@ pelo sistema, no tema do FX (16/12/2026).
 
 ## Consequências
 
-- O envio do framework não grava a `T139`: o histórico do Hardness não mostra esses envios.
-  Quem precisa do histórico olha o documento na tela nova.
+- O envio do framework não grava a `T139`: o histórico do Hardness não mostra esses envios. Quem precisa
+  do histórico olha o documento ou a caixa de e-mails na tela nova. A exceção é a cotação, a ordem de
+  compra e a D.I., que gravam nos dois; a caixa mostra cada um uma vez.
+- A busca das mensagens novas depende de um leitor IMAP, que a imagem ainda não tem: com o recebimento
+  ligado, o botão diz isso, e a caixa mostra o que já está na `T139`.
 - O envio é síncrono (até 20 s de espera do SMTP). Fila fica para quando houver envio automático
   em volume.
-- Fora por enquanto: ordem de compra (entra quando a tela de compras migrar), boleto e cobrança
-  do financeiro, caixa de entrada, envio automático da NF-e após a autorização.
+- Fora por enquanto: boleto e cobrança do financeiro, envio automático da NF-e após a autorização.

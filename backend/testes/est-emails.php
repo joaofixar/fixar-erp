@@ -137,7 +137,7 @@ $banco = new BancoFalso();
 [, $lixeira] = pedirJson('est', 'emails', 'lista/lixeira', 'pagina=1', permissoes: array(13), banco: $banco);
 $sql = $banco->ultima('LIMIT');
 exigir(str_contains($sql, 'UNION ALL') && str_contains($sql, 'e.usuario = 7') && str_contains($sql, 'e.lixeira = 1'), 'a lixeira tem os envios do framework que a pessoa excluiu: ' . $sql);
-exigir(array_column($lixeira['comandos'] ?? array(), 'nome') === array('novo', 'responder', 'lidas', 'naolidas'), 'os comandos da lixeira: ' . json_encode($lixeira['comandos'] ?? null));
+exigir(array_column($lixeira['comandos'] ?? array(), 'nome') === array('novo', 'responder', 'lidas', 'naolidas', 'restaurar'), 'os comandos da lixeira: ' . json_encode($lixeira['comandos'] ?? null));
 $banco = new BancoFalso();
 [, $lista] = pedirJson('est', 'emails', '', 'pagina=1', permissoes: array(13), banco: $banco);
 exigir(str_contains($banco->ultima('LIMIT'), 'e.lixeira = 0'), 'o excluido sai dos enviados: ' . $banco->ultima('LIMIT'));
@@ -159,26 +159,33 @@ foreach (array('lidas' => '1', 'naolidas' => '0') as $nome => $valor) {
     [$status, $feito] = $comando($banco, $nome, $marcadas);
     exigir($status === 200 && $feito['ok'] === true, $nome . ': ' . json_encode($feito));
     exigir($banco->passos === array(
-        "UPDATE T139 SET T139_Flag_Lido = {$valor} WHERE T139_C007_Id = '7' AND T139_Id IN ('900', '901')",
         "UPDATE fx_email_envio SET lido = {$valor} WHERE usuario = '7' AND id IN ('12')",
+        "UPDATE T139 SET T139_Flag_Lido = {$valor} WHERE T139_C007_Id = '7' AND T139_Id IN ('900', '901')",
         'COMMIT',
     ), $nome . ' grava: ' . json_encode($banco->passos));
 }
-$banco = $donas();
-[, $feito] = $comando($banco, 'lixeira', $marcadas);
-$passos = implode("\n", $banco->passos);
-exigir($feito['ok'] === true && str_contains($passos, "UPDATE T139 SET T139_Flag_Excluir = 1 WHERE T139_C007_Id = '7' AND T139_Id IN ('900', '901')")
-    && str_contains($passos, "UPDATE fx_email_envio SET lixeira = 1 WHERE usuario = '7' AND id IN ('12')") && end($banco->passos) === 'COMMIT', 'a lixeira grava: ' . $passos);
-// A cotação, a ordem e a D.I. têm a mesma mensagem nos dois: quando o Hardness apaga a da T139
-// (scripts/crontab/scripts-emails.php), a nossa não pode voltar aos enviados.
-exigir(str_contains($passos, 'UPDATE fx_email_envio e JOIN T139 g ON') && str_contains($passos, "g.T139_Id IN ('900', '901')"), 'o par da T139 vai junto: ' . $passos);
+// Restaurar é o caminho de volta. A cotação, a ordem e a D.I. têm a mesma mensagem nos dois: quando o Hardness apaga
+// a da T139 (scripts/crontab/scripts-emails.php), a nossa tem de estar do mesmo lado. A T139 (MyISAM) é sempre a última.
+foreach (array('lixeira' => '1', 'restaurar' => '0') as $nome => $valor) {
+    $banco = $donas();
+    [$status, $feito] = $comando($banco, $nome, $marcadas);
+    exigir($status === 200 && ($feito['ok'] ?? false) === true && count($banco->passos) === 4, $nome . ' grava: ' . $status . ' ' . json_encode($banco->passos));
+    exigir(str_contains($banco->passos[0], 'UPDATE fx_email_envio e JOIN T139 g ON') && str_contains($banco->passos[0], "SET e.lixeira = {$valor}") && str_contains($banco->passos[0], "g.T139_C007_Id = '7' AND g.T139_Id IN ('900', '901')"), $nome . ', o par da T139 vai junto: ' . $banco->passos[0]);
+    exigir(array_slice($banco->passos, 1) === array(
+        "UPDATE fx_email_envio SET lixeira = {$valor} WHERE usuario = '7' AND id IN ('12')",
+        "UPDATE T139 SET T139_Flag_Excluir = {$valor} WHERE T139_C007_Id = '7' AND T139_Id IN ('900', '901')",
+        'COMMIT',
+    ), $nome . ', dos dois historicos: ' . json_encode($banco->passos));
+}
 
 // Recusas: mensagem de outro usuário no meio (com ou sem a aba no envio), chave torta, nada marcado e sem a 13.
 foreach (array(array('900', '901', '902'), array('-12', '-13'), array('900 OR 1=1'), array('')) as $chaves) {
     foreach (array('', 'inexistente') as $aba) {
-        $banco = $donas();
-        [, $feito] = $comando($banco, 'lixeira', array('chaves' => $chaves, 'aba' => $aba));
-        exigir(($feito['ok'] ?? true) === false && $banco->passos === array(), 'recusa ' . json_encode($chaves) . ': ' . json_encode($feito));
+        foreach (array('lixeira', 'restaurar') as $nome) {
+            $banco = $donas();
+            [, $feito] = $comando($banco, $nome, array('chaves' => $chaves, 'aba' => $aba));
+            exigir(($feito['ok'] ?? true) === false && $banco->passos === array(), $nome . ' recusa ' . json_encode($chaves) . ': ' . json_encode($feito));
+        }
     }
 }
 [, $feito] = $comando($donas(), 'lidas', array('aba' => 'inexistente'));
@@ -186,10 +193,15 @@ exigir(($feito['ok'] ?? true) === false, 'nada marcado: ' . json_encode($feito))
 $banco = $donas();
 [$status] = $comando($banco, 'lixeira', $marcadas, array());
 exigir($status === 403 && $banco->passos === array(), 'sem a 13 nao exclui: ' . $status);
-$banco = $donas();
-$banco->recusar = array('UPDATE fx_email_envio SET');
-[, $feito] = $comando($banco, 'lidas', $marcadas);
-exigir($feito['ok'] === false && end($banco->passos) === 'ROLLBACK', 'a falha desfaz tudo: ' . json_encode($banco->passos));
+[$status] = $comando($banco, 'restaurar', $marcadas, array());
+exigir($status === 403 && $banco->passos === array(), 'sem a 13 nao restaura: ' . $status);
+// A T139 não volta no ROLLBACK: a falha na outra tabela não pode achar a T139 já marcada.
+foreach (array('lidas', 'naolidas', 'lixeira', 'restaurar') as $nome) {
+    $banco = $donas();
+    $banco->recusar = array('UPDATE fx_email_envio SET');
+    [, $feito] = $comando($banco, $nome, $marcadas);
+    exigir($feito['ok'] === false && end($banco->passos) === 'ROLLBACK' && !str_contains(implode("\n", $banco->passos), 'UPDATE T139'), $nome . ', a falha nao deixa marcacao parcial: ' . json_encode($banco->passos));
+}
 
 // Baixar o anexo: {dados}/anexosEmail/{T139_Id}-{número} (etc006/form.php:1110-1115 e form_func-ajax.php:25).
 $pasta = sys_get_temp_dir() . '/fx-emails-' . bin2hex(random_bytes(6));
@@ -289,6 +301,29 @@ $comandar('responder', $comMensagem($recebido), array('para' => 'outro@acme.test
 exigir($enviados[2][1]['para'] === array('outro@acme.test') && $enviados[2][1]['assunto'] === 'Tabela', 'o digitado vale: ' . json_encode($enviados[2][1]));
 $comandar('responder', $comCaixa()->quando('FROM fx_email_envio', array($envio)), array('chaves' => array('-12')) + $resposta);
 exigir($enviados[3][1]['para'] === array('ana@acme.test') && $enviados[3][1]['assunto'] === 'Re: Orçamento 174688', 'o envio do framework: ' . json_encode($enviados[3][1]));
+
+
+// A resposta guarda o id do documento da mensagem respondida, para os filtros da lista a acharem; o modelo segue
+// 'mensagem', e a ficha do documento não a conta como envio dele. A NF-e tem o número no código, e não o id.
+$daNota = array('Documento' => 'NFE 555', 'T139_T007_Id' => '88') + $recebido;
+foreach (array(
+    array($comMensagem($daNota), '900', "'mensagem', '88', 'NFE 555'"),
+    array($comMensagem(array('Documento' => 'VEN 174688', 'T139_T003_Id' => '174688') + $recebido), '900', "'mensagem', '174688', 'VEN 174688'"),
+    array($comMensagem(array('Documento' => '') + $recebido), '900', "'mensagem', '0', ''"),
+    array($comCaixa()->quando('SELECT documento_id', array(array('documento_id' => '174688')))->quando('FROM fx_email_envio', array($envio)), '-12', "'mensagem', '174688', 'VEN 174688'"),
+) as [$banco, $chave, $gravado]) {
+    $comandar('responder', $banco, array('chaves' => array($chave)) + $resposta);
+    exigir(str_contains(implode("\n", $banco->passos), $gravado), 'a resposta guarda o documento: ' . $gravado . ' em ' . json_encode($banco->passos));
+}
+foreach (array('', 'lista/lixeira') as $lista) {
+    $banco = new BancoFalso();
+    pedirJson('est', 'emails', $lista, 'pagina=1&T139_T003_Id=174688', permissoes: array(13), banco: $banco);
+    $sql = $banco->ultima('LIMIT');
+    foreach (array('VEN' => 'T003', 'PED' => 'T005', 'NFE' => 'T007', 'COT' => 'T218', 'OC' => 'T224', 'DI' => 'T075') as $codigo => $tabela) {
+        exigir(str_contains($sql, "LEFT JOIN {$tabela} ON e.documento LIKE '{$codigo} %' AND {$tabela}_Id = e.documento_id"), 'o cliente vem do documento, tambem na resposta: ' . $sql);
+    }
+    exigir(str_contains($sql, "IF(e.documento LIKE 'VEN %', e.documento_id, NULL)") && str_contains($sql, "IF(e.documento LIKE 'PED %', e.documento_id, NULL)"), 'orcamento e pedido, tambem na resposta: ' . $sql);
+}
 
 $enviados = array();
 foreach (array(

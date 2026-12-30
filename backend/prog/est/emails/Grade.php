@@ -39,7 +39,8 @@ final class Grade implements Parte
 
     /**
      * Os dois históricos com os nomes da T139. O id do envio do framework vai negativo, para não se
-     * confundir com o da T139. O envio com par na T139 (PAR_NA_T139) aparece uma vez, pela linha dela.
+     * confundir com o da T139. O envio com par na T139 (PAR_NA_T139) aparece uma vez, pela linha dela. O documento sai do
+     * código, e não do modelo: a resposta (modelo mensagem) guarda o documento da mensagem respondida.
      */
     private static function mensagens(Contexto $contexto, string $daT139, string $doFramework): string
     {
@@ -52,14 +53,14 @@ final class Grade implements Parte
             . ' FROM T139 LEFT JOIN T007 ON T007_Id = T139_T007_Id'
             . ' WHERE ' . $daT139 . ' AND T139_C007_Id = ' . $usuario
             . ' UNION ALL SELECT -CAST(e.id AS SIGNED), e.lido, COALESCE(T003_D024_Id, T005_D024_Id, T007_D024_Id, T218_D024_Id, T224_D024_Id, T075_D024_Id),'
-            . " e.remetente, e.para, e.assunto, e.criado_em, e.usuario, IF(e.modelo = 'orcamento', e.documento_id, NULL), IF(e.modelo = 'pedido', e.documento_id, NULL), e.documento"
+            . " e.remetente, e.para, e.assunto, e.criado_em, e.usuario, IF(e.documento LIKE 'VEN %', e.documento_id, NULL), IF(e.documento LIKE 'PED %', e.documento_id, NULL), e.documento"
             . ' FROM fx_email_envio e'
-            . " LEFT JOIN T003 ON e.modelo = 'orcamento' AND T003_Id = e.documento_id"
-            . " LEFT JOIN T005 ON e.modelo = 'pedido' AND T005_Id = e.documento_id"
-            . " LEFT JOIN T007 ON e.modelo = 'nfe' AND T007_Id = e.documento_id"
-            . " LEFT JOIN T218 ON e.modelo = 'cotacao' AND T218_Id = e.documento_id"
-            . " LEFT JOIN T224 ON e.modelo = 'ordem' AND T224_Id = e.documento_id"
-            . " LEFT JOIN T075 ON e.modelo = 'di' AND T075_Id = e.documento_id"
+            . " LEFT JOIN T003 ON e.documento LIKE 'VEN %' AND T003_Id = e.documento_id"
+            . " LEFT JOIN T005 ON e.documento LIKE 'PED %' AND T005_Id = e.documento_id"
+            . " LEFT JOIN T007 ON e.documento LIKE 'NFE %' AND T007_Id = e.documento_id"
+            . " LEFT JOIN T218 ON e.documento LIKE 'COT %' AND T218_Id = e.documento_id"
+            . " LEFT JOIN T224 ON e.documento LIKE 'OC %' AND T224_Id = e.documento_id"
+            . " LEFT JOIN T075 ON e.documento LIKE 'DI %' AND T075_Id = e.documento_id"
             . ' WHERE e.enviado = 1 AND ' . $doFramework . ' AND e.usuario = ' . $usuario
             . ' AND NOT EXISTS (SELECT 1 FROM T139 g WHERE ' . self::PAR_NA_T139 . ')';
     }
