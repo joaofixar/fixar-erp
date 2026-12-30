@@ -96,6 +96,7 @@ final class Envio
             'html' => Layout::html($rascunho, $texto, $caixa['assinatura']),
             'texto' => Layout::texto($rascunho, $texto, $caixa['assinatura']),
             'anexos' => $anexos,
+            'cabecalhos' => $rascunho['cabecalhos'] ?? array(),
         );
         $erro = ($carteiro ?? Carteiro::smtp(...))($caixa, $mensagem);
         Historico::registrar($banco, array(

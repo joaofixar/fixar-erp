@@ -15,7 +15,9 @@ use Fx\Framework\Tela\Base;
  *  GET  consulta/leitura/?id=   cabeçalho, corpo, aviso de corpo indisponível e anexos, sem marcar;
  *  POST comando/abrir/          chave: a mesma leitura, e a mensagem fica lida;
  *  POST comando/anexo/          chave e anexo (o id em anexos): o arquivo gravado;
- *  POST comando/lidas/, naolidas/ e lixeira/   chaves: as mensagens marcadas na lista.
+ *  POST comando/lidas/, naolidas/ e lixeira/   chaves: as mensagens marcadas na lista;
+ *  POST comando/novo/           para, cc, assunto, mensagem: e-mail novo pela caixa do usuário;
+ *  POST comando/responder/      chaves (uma só) e os mesmos campos; em branco, o padrão da resposta.
  */
 final class Tela extends Base
 {
@@ -55,6 +57,7 @@ final class Tela extends Base
     public function comandosDaLista(Contexto $contexto, string $aba): array
     {
         $comandos = array(
+            ...Escrita::comandos($contexto),
             array('nome' => 'lidas', 'rotulo' => 'Marcar como lidas', 'onde' => 'selecao'),
             array('nome' => 'naolidas', 'rotulo' => 'Marcar como não lidas', 'onde' => 'selecao'),
         );
@@ -70,6 +73,8 @@ final class Tela extends Base
         return match ($nome) {
             'abrir' => Leitura::abrir($contexto, $chave),
             'anexo' => Leitura::anexo($contexto, $chave, is_string($dados['anexo'] ?? null) ? $dados['anexo'] : ''),
+            'novo' => Escrita::novo($contexto, $dados),
+            'responder' => Escrita::responder($contexto, $dados),
             default => Marcacao::aplicar($contexto, $nome, $dados['chaves'] ?? null),
         };
     }

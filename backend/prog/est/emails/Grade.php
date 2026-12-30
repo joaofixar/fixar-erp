@@ -10,7 +10,7 @@ use Fx\Framework\Tela\Parte;
 
 /**
  * Os e-mails da T139 nas grades do etc006 (src/hardness3/prog/etc/etc006/grid.php:34-55 e 106-206).
- * Ficam de fora: o ícone de anexo, a linha em negrito do não lido e os botões de enviar e associar.
+ * Ficam de fora: o ícone de anexo, a linha em negrito do não lido e o botão de associar.
  * Os enviados e a lixeira juntam os envios do framework (fx_email_envio, docs/adr/0062).
  */
 final class Grade implements Parte

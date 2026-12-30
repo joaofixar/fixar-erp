@@ -36,7 +36,7 @@ No merge, o menu de Estoque ficou o desta branch (Estoque, Expedição, Notas Re
 Nas telas, duas coisas ainda prendem o Hardness, além das 40 entradas do menu:
 
 1. A página logada ainda é a dele. `frontend/src/shell/legado.ts` é a ponte: empresa, usuário e cada tela antiga abrem por ali. O arquivo sai quando a última tela migrar (ADR 0034).
-2. O acesso próprio já existe, mas login, menu e permissão continuam lendo o legado até `acessos.php virar` (ADR 0061).
+2. A tela de login já é a nova, em `/login`, e as contas do fornecedor não entram por nenhuma porta (ADR 0075). Os dados de acesso ainda são do legado: o acesso próprio existe, mas login, menu e permissão continuam lendo as tabelas dele até `acessos.php virar` (ADR 0061).
 
 Fora das telas, rotinas agendadas, REST API, webhooks, MCP, integrações e coletor ainda rodam no código do Hardness. O ADR 0021 deixa essa parte como está até a operação pedir outra coisa ou o Hardness ser desligado.
 
@@ -92,7 +92,6 @@ As escritas já têm comando no código: gerar e editar cotação e OC, PDF, e-m
 
 O que as telas ainda mandam fazer no Hardness:
 
-- Enviar e-mail pela aba Email (`est/emails/Regras.php`).
 - Lançar e baixar título pela aba Pagar da faixa (`est/pagar/Regras.php`). O Contas a Pagar novo já existe; a mensagem é que ainda aponta para o antigo.
 - Alterar o preço negociado de item de cotação ligado a orçamento ou pedido de venda (`est/cotacaoprodutos/Regras.php`).
 - Alterar o frete de cotação com esses itens (`est/cotacoes/Regras.php`).
