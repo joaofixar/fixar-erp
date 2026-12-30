@@ -3,6 +3,7 @@
 namespace Fx\Prog\Est\Emails;
 
 use Fx\Dominio\Email\Estrutura;
+use Fx\Framework\Banco\Conexao;
 use Fx\Framework\Contexto;
 use Fx\Framework\Servico\Gravacao;
 use Fx\Framework\Servico\Json;
@@ -10,7 +11,7 @@ use Fx\Framework\Servico\Json;
 /**
  * Marcar como lida ou não lida e mandar para a lixeira, nas mensagens selecionadas dos dois históricos
  * (marcaSelecionadosComoLidos e marcaSelecionadosComoNaoLidos, src/hardness3/prog/etc/etc006/grid_func-ajax.php:212-222;
- * excluirMarcados, sistema/comunicacaoEmail.php:665-671).
+ * excluirMarcados, sistema/comunicacaoEmail.php:665-671), e apagar o spam.
  */
 final class Marcacao
 {
@@ -76,6 +77,46 @@ final class Marcacao
         if ($envios !== array()) {
             $passos[] = array("UPDATE fx_email_envio SET {$gravaFramework} WHERE usuario = ? AND id IN (" . $marcas($envios) . ')', $doFramework);
         }
+        return self::gravar($banco, $passos);
+    }
+
+    /**
+     * Apaga de vez o spam marcado, com a agenda dele e a tarefa que fica sem agenda (excluirSpamsMarcados,
+     * comunicacaoEmail.php:673-699). No servidor de e-mail a mensagem fica, como no Hardness.
+     */
+    public static function apagarSpam(Contexto $contexto, mixed $chaves): array
+    {
+        if (!is_array($chaves) || $chaves === array()) {
+            return self::recusa(Json::SEM_SELECAO);
+        }
+        $ids = array_values(array_unique(array_filter($chaves, static fn (mixed $chave): bool => is_string($chave) && preg_match('/^[1-9]\d*$/D', $chave) === 1)));
+        if (count($ids) !== count($chaves)) {
+            return self::recusa(Gravacao::FORA_DA_TELA);
+        }
+        $banco = $contexto->banco;
+        $marcas = implode(', ', array_fill(0, count($ids), '?'));
+        $onde = "T139_C007_Id = ? AND T139_Pasta = 'E' AND T139_Flag_Spam = 'S' AND T139_Flag_Excluir = 0 AND T139_Id IN ({$marcas})";
+        $achadas = $banco?->consultar('SELECT T139_Id FROM T139 WHERE ' . $onde, array($contexto->usuario, ...$ids));
+        $tarefas = $banco?->consultar("SELECT DISTINCT D085_T259_Id FROM D085 WHERE D085_T139_Id IN ({$marcas}) AND D085_T259_Id > 0", $ids);
+        if (!is_array($achadas) || !is_array($tarefas)) {
+            return self::recusa(self::FALHA);
+        }
+        if (count($achadas) !== count($ids)) {
+            return self::recusa(Gravacao::FORA_DA_TELA);
+        }
+        $passos = array(array("DELETE FROM D085 WHERE D085_T139_Id IN ({$marcas})", $ids));
+        if ($tarefas !== array()) {
+            $passos[] = array('DELETE FROM T259 WHERE T259_Id IN (' . implode(', ', array_fill(0, count($tarefas), '?'))
+                . ') AND NOT EXISTS (SELECT 1 FROM D085 WHERE D085_T259_Id = T259_Id)', array_column($tarefas, 'D085_T259_Id'));
+        }
+        // Por último: a T139 é MyISAM e não volta no ROLLBACK.
+        $passos[] = array('DELETE FROM T139 WHERE ' . $onde, array($contexto->usuario, ...$ids));
+        return self::gravar($banco, $passos);
+    }
+
+    /** @param list<array{0: string, 1: list<mixed>}> $passos */
+    private static function gravar(Conexao $banco, array $passos): array
+    {
         if (!$banco->iniciar()) {
             return self::recusa(self::FALHA);
         }
@@ -85,7 +126,7 @@ final class Marcacao
                 return self::recusa(self::FALHA);
             }
         }
-        return $banco->confirmar() ? array('ok' => true) : self::recusa(self::FALHA);
+        return $banco->confirmar() ? array('ok' => true, 'chave' => '') : self::recusa(self::FALHA);
     }
 
     private static function recusa(string $frase): array

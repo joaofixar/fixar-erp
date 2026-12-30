@@ -9,19 +9,21 @@ use Fx\Framework\Tela\Base;
 
 /**
  * A caixa de e-mails do usuário (etc006TabLeitura), também na faixa do S.R.M.: os enviados, a lixeira e a leitura
- * de cada um. Recebidos e spam só existem com recebimentoEmail = S (src/hardness3/prog/etc/etc006/tab.php:24-27),
- * que ainda abre no Hardness.
+ * de cada um. Recebidos, spam e os comandos deles só existem com recebimentoEmail = S
+ * (src/hardness3/prog/etc/etc006/tab.php:24-27).
  *
  *  GET  consulta/leitura/?id=   cabeçalho, corpo, aviso de corpo indisponível e anexos, sem marcar;
- *  POST comando/abrir/          chave: a mesma leitura, e a mensagem fica lida;
- *  POST comando/anexo/          chave e anexo (o id em anexos): o arquivo gravado;
+ *  POST comando/abrir/          chave: a mesma leitura, com o corpo que falta buscado no servidor, e a mensagem fica lida;
+ *  POST comando/anexo/          chave e anexo (o id em anexos): o arquivo gravado, ou o do servidor;
  *  POST comando/lidas/, naolidas/ e lixeira/   chaves: as mensagens marcadas na lista;
+ *  POST comando/buscar/         as mensagens novas do servidor;
+ *  POST comando/apagarspam/     chaves: apaga de vez o spam marcado;
  *  POST comando/novo/           para, cc, assunto, mensagem: e-mail novo pela caixa do usuário;
  *  POST comando/responder/      chaves (uma só) e os mesmos campos; em branco, o padrão da resposta.
  */
 final class Tela extends Base
 {
-    public const ABAS = array('lixeira' => 'Lixeira');
+    public const ABAS = array('recebidos' => 'Recebidos', 'spam' => 'Spam', 'lixeira' => 'Lixeira');
 
     public function permissao(): ?int
     {
@@ -46,7 +48,17 @@ final class Tela extends Base
 
     public function gradeDaAba(string $nome, Contexto $contexto): ?Definicao
     {
-        return isset(self::ABAS[$nome]) ? Grade::lixeira($contexto) : null;
+        return !$this->abaLigada($nome, $contexto) ? null : match ($nome) {
+            'recebidos' => Grade::recebidos($contexto, spam: false),
+            'spam' => Grade::recebidos($contexto, spam: true),
+            'lixeira' => Grade::lixeira($contexto),
+            default => null,
+        };
+    }
+
+    public function abaLigada(string $nome, Contexto $contexto): bool
+    {
+        return !in_array($nome, array('recebidos', 'spam'), true) || Recebimento::ligado($contexto);
     }
 
     public function consulta(string $nome, Contexto $contexto, array $dados): ?array
@@ -57,11 +69,15 @@ final class Tela extends Base
     public function comandosDaLista(Contexto $contexto, string $aba): array
     {
         $comandos = array(
-            ...Escrita::comandos($contexto),
+            ...(in_array($aba, array('recebidos', 'spam'), true) ? array(Recebimento::comando()) : array()),
+            // No spam não se escreve (etc006/grid.php:379).
+            ...($aba === 'spam' ? array() : Escrita::comandos($contexto)),
             array('nome' => 'lidas', 'rotulo' => 'Marcar como lidas', 'onde' => 'selecao'),
             array('nome' => 'naolidas', 'rotulo' => 'Marcar como não lidas', 'onde' => 'selecao'),
         );
-        if ($aba === '') {
+        if ($aba === 'spam') {
+            $comandos[] = array('nome' => 'apagarspam', 'rotulo' => 'Apagar spam', 'onde' => 'selecao', 'perigo' => true, 'descricao' => 'Os e-mails marcados saem de vez, sem passar pela lixeira.');
+        } elseif ($aba !== 'lixeira') {
             $comandos[] = array('nome' => 'lixeira', 'rotulo' => 'Mandar para a lixeira', 'onde' => 'selecao', 'perigo' => true);
         }
         return $comandos;
@@ -75,6 +91,8 @@ final class Tela extends Base
             'anexo' => Leitura::anexo($contexto, $chave, is_string($dados['anexo'] ?? null) ? $dados['anexo'] : ''),
             'novo' => Escrita::novo($contexto, $dados),
             'responder' => Escrita::responder($contexto, $dados),
+            'buscar' => Recebimento::ligado($contexto) ? Recebimento::buscar($contexto) : null,
+            'apagarspam' => Recebimento::ligado($contexto) ? Marcacao::apagarSpam($contexto, $dados['chaves'] ?? null) : null,
             default => Marcacao::aplicar($contexto, $nome, $dados['chaves'] ?? null),
         };
     }

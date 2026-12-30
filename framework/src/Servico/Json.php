@@ -541,6 +541,9 @@ final class Json
         if ($aba === '' && $abas !== array()) {
             $dados['abas'][] = array('id' => '', 'rotulo' => $tela->nome());
             foreach ($abas as $nome => $titulo) {
+                if (!$tela->abaLigada((string) $nome, $contexto)) {
+                    continue;
+                }
                 if (is_string($titulo)) {
                     $dados['abas'][] = array('id' => (string) $nome, 'rotulo' => $titulo);
                     continue;

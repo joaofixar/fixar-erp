@@ -9,7 +9,7 @@ use Fx\Framework\Contexto;
  * Um e-mail da T139: o cabeçalho (sistema/comunicacaoEmail.php:635-641), o corpo guardado em
  * T139_Mensagem_Corpo (402-412) e os nomes dos anexos (448-493). O corpo é HTML de fora: o front o mostra
  * isolado (iframe com sandbox). Na caixa do usuário, o id negativo é um envio do framework (Grade::enviados).
- * Fica de fora buscar o corpo no servidor de e-mail quando a T139 não o tem.
+ * Com o recebimento ligado, abrir e baixar buscam no servidor o que falta (Recebimento).
  */
 final class Leitura
 {
@@ -42,6 +42,14 @@ final class Leitura
         if (!isset($lida['email'])) {
             return array('ok' => false, 'geral' => $lida['erro'] ?? self::NAO_ACHADO);
         }
+        if ($lida['email']['corpo'] === '' && ctype_digit($id) && Recebimento::ligado($contexto)) {
+            $motivo = Recebimento::completar($contexto, $id);
+            $lida = $motivo === '' ? self::doUsuario($contexto, array('id' => $id)) : $lida;
+            if (!isset($lida['email'])) {
+                return array('ok' => false, 'geral' => $lida['erro'] ?? self::NAO_ACHADO);
+            }
+            $lida['email']['aviso'] = trim($lida['email']['aviso'] . ' ' . $motivo);
+        }
         $marcou = ctype_digit($id)
             ? $contexto->banco->executar('UPDATE T139 SET T139_Flag_Lido = 1 WHERE T139_Id = ? AND T139_C007_Id = ?', array($id, $contexto->usuario))
             : Estrutura::executar($contexto->banco, 'UPDATE fx_email_envio SET lido = 1 WHERE id = ? AND usuario = ?', array(substr($id, 1), $contexto->usuario));
@@ -53,7 +61,8 @@ final class Leitura
 
     /**
      * O anexo gravado em {dados}/anexosEmail/{T139_Id}-{número} (etc006/form.php:1110-1115 e form_func-ajax.php:25).
-     * O número tem de estar nos anexos da mensagem do usuário. O recebido e o envio do framework só têm o nome.
+     * O número tem de estar nos anexos da mensagem do usuário. O do recebido está no servidor de e-mail; do envio
+     * do framework só há o nome.
      */
     public static function anexo(Contexto $contexto, string $id, string $numero): array
     {
@@ -64,8 +73,14 @@ final class Leitura
         $nome = array_column($lida['email']['anexos'], 'nome', 'id')[$numero] ?? null;
         $caminho = $contexto->dados . '/anexosEmail/' . $id . '-' . $numero;
         $conteudo = $nome !== null && ctype_digit($id) && ctype_digit($numero) && $contexto->dados !== '' && is_file($caminho) ? file_get_contents($caminho) : false;
+        $motivo = '';
+        if ($conteudo === false && $nome !== null && ctype_digit($id) && Recebimento::ligado($contexto)) {
+            $doServidor = Recebimento::anexo($contexto, $id, $numero);
+            $conteudo = $doServidor['conteudo'] ?? false;
+            $motivo = $doServidor['motivo'] ?? '';
+        }
         if ($conteudo === false) {
-            return array('ok' => false, 'geral' => self::SEM_ARQUIVO);
+            return array('ok' => false, 'geral' => trim(self::SEM_ARQUIVO . ' ' . $motivo));
         }
         return array('ok' => true, 'chave' => $id, 'arquivo' => array('nome' => $nome, 'tipo' => 'application/octet-stream', 'conteudo' => $conteudo));
     }
@@ -146,11 +161,40 @@ final class Leitura
         $email = array_combine(array('titulo', 'de', 'para', 'cc', 'cco', 'data', 'documento'), array_map('strval', $cabecalho));
         $lista = array();
         foreach ($anexos as $numero => $nome) {
-            if (trim($nome) !== '') {
+            $nome = self::nomeDoAnexo($nome);
+            if ($nome !== '') {
                 $lista[] = array('id' => (string) $numero, 'nome' => $nome);
             }
         }
         return array('email' => $email + array('corpo' => $corpo, 'aviso' => trim($corpo) === '' ? self::SEM_CORPO : '', 'anexos' => $lista));
+    }
+
+    /** O nome vem de quem mandou: sem caractere de controle nem separador de pasta. */
+    public static function nomeDoAnexo(string $nome): string
+    {
+        return trim(str_replace(array('/', '\\'), '-', preg_replace('/[\x00-\x1F\x7F]/', '', $nome) ?? ''));
+    }
+
+    public static function ehParte(mixed $parte): bool
+    {
+        return is_string($parte) && preg_match('/^[1-9]\d{0,3}(\.[1-9]\d{0,3})*$/D', $parte) === 1;
+    }
+
+    /**
+     * A parte MIME do anexo $numero: a que o Recebimento gravou, ou a posição na estrutura do Hardness
+     * (comunicacaoEmail.php:508-548). null se não há.
+     */
+    public static function parte(string $estrutura, string $numero): ?string
+    {
+        if (!ctype_digit($numero)) {
+            return null;
+        }
+        $lida = @unserialize($estrutura, array('allowed_classes' => array('stdClass')));
+        if ($lida instanceof \stdClass) {
+            return (array) ($lida->parts ?? array()) === array() ? '1' : (string) ((int) $numero + 2);
+        }
+        $parte = is_array($lida) && is_array($lida['partes'] ?? null) ? ($lida['partes'][$numero] ?? null) : null;
+        return self::ehParte($parte) ? $parte : null;
     }
 
     /**

@@ -128,6 +128,12 @@ abstract class Base
         return true;
     }
 
+    /** A configuração da empresa mostra a aba $nome de abasDaLista()? Desligada, ela some; gradeDaAba() a recusa. */
+    public function abaLigada(string $nome, Contexto $contexto): bool
+    {
+        return true;
+    }
+
     /** Segundos que cada consulta da tela pode levar no banco; 0 é sem limite. Passou, a lista pede um filtro menor. */
     public function tempoLimite(): int
     {

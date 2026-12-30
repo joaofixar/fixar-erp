@@ -72,12 +72,24 @@ final class Grade implements Parte
             ->definicao();
     }
 
+    /** Os recebidos (etc006GridInbox) ou o spam (etc006GridSpam) do usuário (grid.php:106-120 e 207-220). */
+    public static function recebidos(Contexto $contexto, bool $spam): Definicao
+    {
+        return self::colunas(Construtor::de('T139'), self::TAREFA_DO_EMAIL, comDe: true, comPara: false)
+            ->onde("T139_Pasta = 'E'")
+            ->onde('T139_Flag_Excluir = 0')
+            ->onde("T139_Flag_Spam = '" . ($spam ? 'S' : 'N') . "'")
+            ->onde('T139_C007_Id = ' . (int) $contexto->usuario)
+            ->ordenar('T139_Data_Hora DESC, T139_Id DESC')
+            ->definicao();
+    }
+
     /**
      * As colunas e os filtros que as grades têm em comum (grid.php:34-55 e 337-356). Nos enviados não há
-     * a coluna nem o filtro De (grid.php:61-63 e 360-361). $tarefa é o JOIN da D085, que muda na visão do
+     * a coluna nem o filtro De, e nos recebidos não há os de Para (grid.php:58-63 e 358-361). $tarefa é o JOIN da D085, que muda na visão do
      * fornecedor.
      */
-    public static function colunas(Construtor $grade, string $tarefa, bool $comDe): Construtor
+    public static function colunas(Construtor $grade, string $tarefa, bool $comDe, bool $comPara = true): Construtor
     {
         $grade
             ->juntar('LEFT JOIN D024 ON D024_Id=T139_D024_Id')
@@ -91,8 +103,10 @@ final class Grade implements Parte
         if ($comDe) {
             $grade->coluna('T139_De', 'De');
         }
+        if ($comPara) {
+            $grade->coluna('T139_Para', 'Para');
+        }
         $grade
-            ->coluna('T139_Para', 'Para')
             ->coluna('T139_Titulo', 'Título', array('titulo' => true))
             ->coluna('D024_Nome_Fantasia', 'Cliente/Fornecedor')
             ->coluna('T139_Data_Hora', 'Data/Hora', array('estreita' => true))
@@ -102,8 +116,10 @@ final class Grade implements Parte
         if ($comDe) {
             $grade->filtro('T139_De', 'De');
         }
+        if ($comPara) {
+            $grade->filtro('T139_Para', 'Para');
+        }
         return $grade
-            ->filtro('T139_Para', 'Para')
             ->filtro('T139_Titulo', 'Título')
             ->filtro('T139_Data_Hora', 'Data', 'data')
             ->filtro('T139_T003_Id', 'Orçamento', 'numero')
