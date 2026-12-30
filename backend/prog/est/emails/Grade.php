@@ -10,21 +10,52 @@ use Fx\Framework\Tela\Parte;
 /**
  * Os e-mails da T139 nas grades do etc006 (src/hardness3/prog/etc/etc006/grid.php:34-55 e 106-206).
  * Ficam de fora: marcar, o ícone de anexo, a linha em negrito do não lido e os botões de enviar,
- * associar, excluir e marcar como lido.
+ * associar, excluir e marcar como lido. Os enviados juntam os envios do framework (fx_email_envio, docs/adr/0062).
  */
 final class Grade implements Parte
 {
     /** A tarefa ligada ao e-mail (grid.php:131). */
     public const TAREFA_DO_EMAIL = 'LEFT JOIN D085 ON D085_T139_Id=T139_Id';
 
-    /** Os enviados do usuário (etc006GridSent, grid.php:123-136). */
+    /** O documento do e-mail pelo código de transação, como o envio do framework o grava. Pede a T007 da nota. */
+    public const DOCUMENTO = "CASE WHEN T139_T003_Id > 0 THEN CONCAT('VEN ', T139_T003_Id) WHEN T139_T005_Id > 0 THEN CONCAT('PED ', T139_T005_Id)"
+        . " WHEN T007_Numero_Nota_Fiscal > 0 THEN CONCAT('NFE ', T007_Numero_Nota_Fiscal) WHEN T139_T218_Id > 0 THEN CONCAT('COT ', T139_T218_Id)"
+        . " WHEN T139_T224_Id > 0 THEN CONCAT('OC ', T139_T224_Id) WHEN T139_T075_Id > 0 THEN CONCAT('DI ', T139_T075_Id) ELSE '' END AS Documento";
+
+    /** Os enviados do usuário (etc006GridSent, grid.php:123-136) e os envios dele pelo framework. */
     public function definicao(Contexto $contexto): Definicao
     {
-        return self::colunas(Construtor::de('T139'), self::TAREFA_DO_EMAIL, comDe: false)
-            ->onde("T139_Pasta = 'S'")
-            ->onde('T139_Flag_Excluir = 0')
-            ->onde('T139_C007_Id = ' . (int) $contexto->usuario)
+        $grade = Construtor::de('(' . self::enviados((int) $contexto->usuario) . ') T139')
+            ->coluna('Documento', 'Documento', array('estreita' => true));
+        return self::colunas($grade, self::TAREFA_DO_EMAIL, comDe: false)
+            ->ordenar('T139_Data_Hora DESC, T139_Id DESC')
             ->definicao();
+    }
+
+    /**
+     * Os dois históricos com os nomes da T139. O id do envio do framework vai negativo, para não se
+     * confundir com o da T139. A cotação, a ordem e a D.I. gravam também na T139 na mesma hora: vale essa linha,
+     * que vai para a lixeira.
+     * shortcut: a fx_email_envio não tem índice por usuário; criar quando a leitura inteira pesar.
+     */
+    private static function enviados(int $usuario): string
+    {
+        return 'SELECT T139_Id, T139_Flag_Lido, T139_D024_Id, T139_Para, T139_Titulo, T139_Data_Hora, T139_C007_Id, T139_T003_Id, T139_T005_Id, ' . self::DOCUMENTO
+            . ' FROM T139 LEFT JOIN T007 ON T007_Id = T139_T007_Id'
+            . " WHERE T139_Pasta = 'S' AND T139_Flag_Excluir = 0 AND T139_C007_Id = " . $usuario
+            . ' UNION ALL SELECT -CAST(e.id AS SIGNED), 1, COALESCE(T003_D024_Id, T005_D024_Id, T007_D024_Id, T218_D024_Id, T224_D024_Id, T075_D024_Id),'
+            . " e.para, e.assunto, e.criado_em, e.usuario, IF(e.modelo = 'orcamento', e.documento_id, NULL), IF(e.modelo = 'pedido', e.documento_id, NULL), e.documento"
+            . ' FROM fx_email_envio e'
+            . " LEFT JOIN T003 ON e.modelo = 'orcamento' AND T003_Id = e.documento_id"
+            . " LEFT JOIN T005 ON e.modelo = 'pedido' AND T005_Id = e.documento_id"
+            . " LEFT JOIN T007 ON e.modelo = 'nfe' AND T007_Id = e.documento_id"
+            . " LEFT JOIN T218 ON e.modelo = 'cotacao' AND T218_Id = e.documento_id"
+            . " LEFT JOIN T224 ON e.modelo = 'ordem' AND T224_Id = e.documento_id"
+            . " LEFT JOIN T075 ON e.modelo = 'di' AND T075_Id = e.documento_id"
+            . ' WHERE e.enviado = 1 AND e.usuario = ' . $usuario
+            . " AND (e.modelo NOT IN ('cotacao', 'ordem', 'di') OR NOT EXISTS (SELECT 1 FROM T139 g WHERE g.T139_C007_Id = e.usuario"
+            . ' AND g.T139_Data_Hora BETWEEN e.criado_em AND e.criado_em + INTERVAL 10 SECOND'
+            . " AND e.documento_id = CASE e.modelo WHEN 'cotacao' THEN g.T139_T218_Id WHEN 'ordem' THEN g.T139_T224_Id ELSE g.T139_T075_Id END))";
     }
 
     /** A lixeira do usuário (etc006GridDump, grid.php:138-153). */

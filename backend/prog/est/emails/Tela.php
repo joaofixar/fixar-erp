@@ -4,12 +4,16 @@ namespace Fx\Prog\Est\Emails;
 
 use Fx\Framework\Contexto;
 use Fx\Framework\Definicao;
+use Fx\Framework\Grade\Celula;
 use Fx\Framework\Tela\Base;
 
 /**
- * E-mail do S.R.M. (crm001ContentEmail > etc006TabLeitura), só leitura: os e-mails enviados e a lixeira do
- * usuário, e a leitura de cada um. A caixa de entrada e o spam ficam de fora: o legado os marca como
- * obsoletos (src/hardness3/prog/etc/etc006/grid.php:105 e 206).
+ * A caixa de e-mails do usuário (etc006TabLeitura), também na faixa do S.R.M.: os enviados, a lixeira e a leitura
+ * de cada um. Recebidos e spam só existem com recebimentoEmail = S (src/hardness3/prog/etc/etc006/tab.php:24-27),
+ * que ainda abre no Hardness.
+ *
+ *  GET  consulta/leitura/?id=   cabeçalho, corpo, aviso de corpo indisponível e anexos, sem marcar;
+ *  POST comando/abrir/          chave: a mesma leitura, e a mensagem fica lida.
  */
 final class Tela extends Base
 {
@@ -17,7 +21,7 @@ final class Tela extends Base
 
     public function permissao(): ?int
     {
-        // srm001/tab.php:63-65.
+        // Vendas > Emails (backend/menu/entradas.php) e srm001/tab.php:63-65.
         return 13;
     }
 
@@ -44,5 +48,36 @@ final class Tela extends Base
     public function consulta(string $nome, Contexto $contexto, array $dados): ?array
     {
         return $nome === 'leitura' ? Leitura::doUsuario($contexto, $dados) : null;
+    }
+
+    public function comando(string $nome, Contexto $contexto, array $dados): ?array
+    {
+        return $nome === 'abrir' ? Leitura::abrir($contexto, (string) ($dados['chave'] ?? '')) : null;
+    }
+
+    /** A mensagem em texto. Não marca como lido: andar na lista não é abrir. */
+    public function inspetor(Contexto $contexto, string $chave, string $aba): ?array
+    {
+        $email = Leitura::doUsuario($contexto, array('id' => $chave))['email'] ?? null;
+        if ($email === null) {
+            return null;
+        }
+        $secao = static fn (string $titulo, array $valores): array => array('titulo' => $titulo, 'linhas' => array_map(
+            static fn (string $rotulo, string $valor): array => array('rotulo' => $rotulo, 'valor' => $valor),
+            array_map('strval', array_keys($valores)),
+            array_values($valores)
+        ));
+        $secoes = array($secao('Mensagem', array_filter(array(
+            'De' => $email['de'], 'Para' => $email['para'], 'Cc' => $email['cc'], 'Cco' => $email['cco'], 'Data' => Celula::texto(array('colunaValor' => 'data'), $email), 'Documento' => $email['documento'],
+        ), static fn (string $valor): bool => $valor !== '')));
+        if ($email['anexos'] !== array()) {
+            $nomes = array_column($email['anexos'], 'nome');
+            $secoes[] = $secao('Anexos', array_combine(range(1, count($nomes)), $nomes));
+        }
+        $linhas = $email['aviso'] !== '' ? array($email['aviso']) : Leitura::linhas($email['corpo']);
+        return array('secoes' => $secoes, 'tabelas' => array(array(
+            'id' => 'conteudo', 'titulo' => 'Conteúdo', 'colunas' => array(array('rotulo' => 'Mensagem')),
+            'linhas' => array_map(static fn (string $linha): array => array($linha), $linhas),
+        )));
     }
 }
