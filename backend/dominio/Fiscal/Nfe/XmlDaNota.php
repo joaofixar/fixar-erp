@@ -14,7 +14,7 @@ use stdClass;
  * vêm calculados na nota (GeracaoDaNota + rotinas do banco); aqui só se escolhe o grupo de cada
  * imposto e se formata. A biblioteca soma os totais a partir dos itens.
  *
- * Fica de fora, recusado com aviso: NFC-e (65), nota de importação (DI), exportação com
+ * Fica de fora, recusado com aviso: NFC-e (65), devolução e complementar de importação, exportação com
  * registro, medicamento, combustível e rastreabilidade. Notas referenciadas só por chave (refNFe).
  */
 final class XmlDaNota
@@ -74,9 +74,13 @@ final class XmlDaNota
             return 'A nota não tem itens.';
         }
         $devolucao = (string) $n['T007_Flag_Finalidade_NFe'] === '4';
+        $entradaNormal = (string) $n['T007_Flag_Entrada_Saida'] === 'E' && (string) $n['T007_Flag_Finalidade_NFe'] === '1';
+        $importacao = false;
         foreach ($itens as $i) {
+            $importado = self::importado($i);
+            $importacao = $importacao || $importado;
             $fora = match (true) {
-                trim((string) ($i['T008_Numero_Documento_Importacao'] ?? '')) !== '' => 'importação (DI)',
+                $importado && !$entradaNormal => 'devolução ou complementar de importação (DI)',
                 trim((string) ($i['T008_Numero_Drawback_Exportacao'] ?? '')) !== '' => 'exportação com registro',
                 trim((string) ($i['T008A_Codigo_Produto_ANVISA'] ?? '')) !== '' => 'medicamento',
                 trim((string) ($i['T008A_Codigo_Produto_ANP'] ?? '')) !== '' => 'combustível',
@@ -198,10 +202,11 @@ final class XmlDaNota
                 'nro' => (string) $n['T007_Cliente_Endereco_Numero'],
                 'xCpl' => trim((string) $n['T007_Cliente_Complemento']) ?: null,
                 'xBairro' => (string) $n['T007_Cliente_Bairro'],
-                'cMun' => (string) $n['T007_Cliente_Codigo_Cidade_IBGE'],
-                'xMun' => (string) $n['T007_Cliente_Cidade'],
-                'UF' => (string) $n['T007_Cliente_Estado'],
-                'CEP' => self::digitos((string) $n['T007_Cliente_CEP']) ?: null,
+                // O exportador pode não ter cidade nem UF no cadastro; o código postal de fora só cabe no CEP com 8 dígitos.
+                'cMun' => (string) $n['T007_Cliente_Codigo_Cidade_IBGE'] ?: ($tipo === 'I' ? '9999999' : ''),
+                'xMun' => (string) $n['T007_Cliente_Cidade'] ?: ($tipo === 'I' ? 'EXTERIOR' : ''),
+                'UF' => (string) $n['T007_Cliente_Estado'] ?: ($tipo === 'I' ? 'EX' : ''),
+                'CEP' => $tipo === 'I' && strlen(self::digitos((string) $n['T007_Cliente_CEP'])) !== 8 ? null : (self::digitos((string) $n['T007_Cliente_CEP']) ?: null),
                 'cPais' => (string) $n['T007_Cliente_Codigo_Pais'],
                 'xPais' => (string) $n['T007_Cliente_Pais'],
                 'fone' => self::digitos((string) $n['T007_Cliente_Telefone']) ?: null,
@@ -224,6 +229,9 @@ final class XmlDaNota
                 return $erro;
             }
             self::ipiPisCofins($mk, $item, $i);
+            if (self::importado($i)) {
+                self::importacao($mk, $item, $i);
+            }
             if ($partilha && (float) $i['T008_Valor_Base_Partilha_ICMS'] > 0) {
                 $mk->tagICMSUFDest(self::std(array(
                     'item' => $item,
@@ -303,8 +311,13 @@ final class XmlDaNota
         // A biblioteca soma os itens; o Hardness mandava o total da nota e a Sefaz recusava a diferença. Sem conferir, a
         // devolução com desconto só no cabeçalho sairia autorizada por outro valor.
         $xml = self::comTotalDesonerado($xml);
+        if ($importacao) {
+            $xml = self::semImpostoDeImportacaoNoTotal($xml);
+        }
         preg_match('#<vNF>([\d.]+)</vNF>#', $xml, $m);
-        if ($devolucao && self::v($m[1] ?? 0) !== self::v($n['T007_Valor_Total'])) {
+        // Na D.I., a despesa acessória vem rateada com mais casas: cada item pode sobrar um centavo.
+        $folga = $importacao ? 0.01 * count($itens) : 0.0;
+        if (($devolucao || $importacao) && self::v(abs((float) ($m[1] ?? 0) - (float) $n['T007_Valor_Total'])) > $folga) {
             return 'O total da nota (' . number_format((float) $n['T007_Valor_Total'], 2, ',', '.') . ') não bate com a soma dos itens ('
                 . number_format((float) ($m[1] ?? 0), 2, ',', '.') . '). Confira o desconto, o frete, as despesas e o ST dos itens.';
         }
@@ -332,6 +345,59 @@ final class XmlDaNota
             $vNF -= $valor($item, 'indDeduzDeson') === 1.0 ? $valor($item, 'vICMSDeson') : 0;
         }
         return (string) preg_replace('#<vNF>[^<]*</vNF>#', '<vNF>' . number_format($vNF, 2, '.', '') . '</vNF>', $xml);
+    }
+
+    private static function importado(array $i): bool
+    {
+        return trim((string) ($i['T008_Numero_Documento_Importacao'] ?? '')) !== '';
+    }
+
+    /**
+     * O preço do item da D.I. já inclui o II, e o T007_Valor_Total não o soma de novo (T007_Valor_Total.sql). A sped-nfe
+     * soma, e a Sefaz não confere o vNF da importação: sairia autorizada com o II em dobro.
+     */
+    private static function semImpostoDeImportacaoNoTotal(string $xml): string
+    {
+        $valor = static fn (string $tag): float => preg_match('#<ICMSTot>.*?<' . $tag . '>([\d.]+)</' . $tag . '>#s', $xml, $m) === 1 ? (float) $m[1] : 0.0;
+        return (string) preg_replace('#<vNF>[^<]*</vNF>#', '<vNF>' . number_format($valor('vNF') - $valor('vII'), 2, '.', '') . '</vNF>', $xml);
+    }
+
+    /** A D.I., a adição e o Imposto de Importação do item (nfe4.class.php:2330-2429 e 4057-4078). */
+    private static function importacao(Make $mk, int $item, array $i): void
+    {
+        $di = trim((string) $i['T008_Numero_Documento_Importacao']);
+        $intermedio = trim((string) $i['T008_Flag_Tipo_Intermedio_DI']);
+        $mk->tagDI(self::std(array(
+            'item' => $item,
+            'nDI' => $di,
+            'dDI' => (string) $i['T008_Data_Registro_Documento_Importacao'],
+            'xLocDesemb' => trim((string) $i['T008_Local_Desembaraco']),
+            'UFDesemb' => (string) $i['T008_UF_Desembaraco'],
+            'dDesemb' => (string) $i['T008_Data_Desembaraco'],
+            'tpViaTransp' => trim((string) $i['T008_Flag_Transporte_DI']),
+            'vAFRMM' => self::v($i['T008_Valor_Total_AFRMM']),
+            'tpIntermedio' => $intermedio,
+            'CNPJ' => $intermedio !== '1' ? (self::digitos((string) $i['T008_CNPJ_Importador']) ?: null) : null,
+            'UFTerceiro' => $intermedio !== '1' ? (trim((string) $i['T008_UF_Importador']) ?: null) : null,
+            'cExportador' => (string) $i['T008_Codigo_Exportador'],
+        )));
+        $mk->tagadi(self::std(array(
+            'item' => $item,
+            'nDI' => $di,
+            // A DUIMP não tem adição.
+            'nAdicao' => (int) $i['T008_Numero_Adicao'] > 0 ? (int) $i['T008_Numero_Adicao'] : null,
+            'nSeqAdic' => (int) $i['T008_Numero_Sequencia_Adicao'],
+            'cFabricante' => (string) $i['T008_Codigo_Fabricante'],
+            'vDescDI' => (float) $i['T008_Valor_Desconto_Item_Adicao'] > 0 ? self::v($i['T008_Valor_Desconto_Item_Adicao']) : null,
+            'nDraw' => trim((string) $i['T008_Numero_Drawback_Importacao']) ?: null,
+        )));
+        $mk->tagII(self::std(array(
+            'item' => $item,
+            'vBC' => self::v($i['T008_Valor_Total_Base_Imposto_Importacao']),
+            'vDespAdu' => self::v($i['T008_Valor_Total_Despesas_Aduaneira']),
+            'vII' => self::v($i['T008_Valor_Total_Imposto_Importacao']),
+            'vIOF' => self::v($i['T008_Valor_Total_IOF']),
+        )));
     }
 
     /**

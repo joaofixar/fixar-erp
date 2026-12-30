@@ -1,7 +1,8 @@
 <?php
 
 // O XML da NF-e de devolução (finalidade 4): a referência por item e o IPI devolvido (nfe4.class.php:4722-4816), montado e
-// validado contra o esquema oficial, sem banco. As recusas rodam sempre; o XML, onde a sped-nfe do composer.lock está instalada (o CI).
+// validado contra o esquema oficial, sem banco. No fim, a nota de entrada da D.I. (nfe4.class.php:2330-2429 e 4057-4078).
+// As recusas rodam sempre; o XML, onde a sped-nfe do composer.lock está instalada (o CI).
 
 if (PHP_SAPI !== 'cli') {
     exit(1);
@@ -56,6 +57,12 @@ $recusa('sem ler as referências', $banco(cabecalho: static fn (): bool => false
 // Crédito e débito com referência por item têm regra própria no Hardness: continuam com o emissor antigo.
 $r = XmlDaNota::montar($banco(array('T007_Flag_Finalidade_NFe' => '6')), '900', RESPONSAVEL);
 exigir(is_string($r) && str_contains($r, XmlDaNota::NAO_ATENDE), 'a nota de débito fica com o emissor antigo: ' . json_encode($r));
+
+// A devolução e a complementar de importação não foram conferidas: continuam com o emissor antigo.
+foreach (array('4', '2') as $finalidade) {
+    $r = XmlDaNota::montar($banco(array('T007_Flag_Finalidade_NFe' => $finalidade), array(array('T008_Numero_Documento_Importacao' => '2600012345'))), '900', RESPONSAVEL);
+    exigir(is_string($r) && str_contains($r, XmlDaNota::NAO_ATENDE), 'importação de finalidade ' . $finalidade . ' fica com o emissor antigo: ' . json_encode($r));
+}
 
 if (!method_exists(Make::class, 'tagDFeReferenciado')) {
     echo "ok (sem a sped-nfe do composer.lock: o XML não foi montado)\n";
@@ -117,5 +124,34 @@ foreach (array('<finNFe>4</finNFe>', '<impostoDevol><pDevol>100.00</pDevol><IPI>
     exigir(str_contains($xml, $trecho), 'o XML sem ' . $trecho . ': ' . $xml);
 }
 exigir(substr_count($xml, '<impostoDevol>') === 1 && !str_contains($xml, '<NFref>') && !str_contains($xml, '<IBSCBS>'), 'o IPI só no item que o tem, sem grupo da Reforma: ' . $xml);
+
+// A nota da D.I.: exportador sem cidade, sem UF e com código postal de fora. O preço (131,75) já inclui o II de 10,00.
+$importada = array('T007_Flag_Finalidade_NFe' => '1', 'T007_Flag_Entrada_Saida' => 'E', 'T007_Flag_Destino_Operacao' => '3', 'D024_Flag_Pessoa_Fisica_Juridica' => 'I', 'T007_Cliente_Razao' => 'EXPORTADOR',
+    'T007_Cliente_CNPJ_CPF' => '', 'T007_Cliente_Inscricao_Estadual' => '', 'T007_Cliente_Codigo_Cidade_IBGE' => '', 'T007_Cliente_Cidade' => '', 'T007_Cliente_Estado' => '', 'T007_Cliente_CEP' => '518000',
+    'T007_Cliente_Codigo_Pais' => '1600', 'T007_Cliente_Pais' => 'CHINA', 'T007_Valor_Total' => '144.76');
+$doItem = array('T008_Codigo_CFOP' => '3.102', 'T008_Flag_Situacao_Tributaria' => '100', 'T008A_Chave_Acesso_DFe_Referenciado' => '', 'T008A_Item_DFe_Referenciado' => '', 'T008_Valor_IPI_Devolucao' => '0',
+    'T008_Quantidade' => '5', 'T008_Valor_Preco_Sem_Desconto_Unitario' => '26.35', 'T008_Valor_Total_Preco_Sem_Desconto' => '131.75', 'T008_Valor_Total_Despesas_Acessorias' => '3.0049',
+    'T008_Situacao_Tributaria_IPI' => '00', 'T008_Aliquota_IPI' => '7.6', 'T008_Valor_Base_IPI' => '131.75', 'T008_Valor_IPI' => '10.01', 'T008_Valor_Total_Base_Imposto_Importacao' => '100', 'T008_Valor_Total_Imposto_Importacao' => '10',
+    'T008_Numero_Documento_Importacao' => '2600012345', 'T008_Data_Registro_Documento_Importacao' => '2026-12-01', 'T008_Local_Desembaraco' => 'SANTOS', 'T008_UF_Desembaraco' => 'SP', 'T008_Data_Desembaraco' => '2026-12-01',
+    'T008_Flag_Transporte_DI' => '1', 'T008_Flag_Tipo_Intermedio_DI' => '1', 'T008_CNPJ_Importador' => '44.555.666/0001-00', 'T008_UF_Importador' => 'SP', 'T008_Codigo_Exportador' => '55', 'T008_Codigo_Fabricante' => '55',
+    'T008_Numero_Adicao' => '2', 'T008_Numero_Sequencia_Adicao' => '1');
+$xml = $transmitir($banco($importada, array($doItem)));
+foreach (array('<tpNF>0</tpNF><idDest>3</idDest>', '<idEstrangeiro/>', '<cMun>9999999</cMun><xMun>EXTERIOR</xMun><UF>EX</UF><cPais>1600</cPais>',
+    '<DI><nDI>2600012345</nDI><dDI>2026-12-01</dDI><xLocDesemb>SANTOS</xLocDesemb><UFDesemb>SP</UFDesemb><dDesemb>2026-12-01</dDesemb><tpViaTransp>1</tpViaTransp><vAFRMM>0.00</vAFRMM><tpIntermedio>1</tpIntermedio>'
+    . '<cExportador>55</cExportador><adi><nAdicao>2</nAdicao><nSeqAdic>1</nSeqAdic><cFabricante>55</cFabricante></adi></DI>',
+    '<II><vBC>100.00</vBC><vDespAdu>0.00</vDespAdu><vII>10.00</vII><vIOF>0.00</vIOF></II>', '<vII>10.00</vII><vIPI>10.01</vIPI>', '<vNF>144.76</vNF>') as $trecho) {
+    exigir(str_contains($xml, $trecho), 'a nota da D.I. sem ' . $trecho . ': ' . $xml);
+}
+// Por conta e ordem leva o adquirente; a DUIMP não tem adição.
+$xml = $transmitir($banco($importada, array(array('T008_Flag_Tipo_Intermedio_DI' => '2', 'T008_Numero_Adicao' => '0', 'T008_Numero_Drawback_Importacao' => '20260001234') + $doItem)));
+exigir(str_contains($xml, '<tpIntermedio>2</tpIntermedio><CNPJ>44555666000100</CNPJ><UFTerceiro>SP</UFTerceiro>') && str_contains($xml, '<adi><nSeqAdic>1</nSeqAdic><cFabricante>55</cFabricante><nDraw>20260001234</nDraw></adi>'),
+    'por conta e ordem, DUIMP e drawback: ' . $xml);
+// O rateio da despesa pode sobrar um centavo por item; mais que isso é erro.
+$transmitir($banco(array('T007_Valor_Total' => '144.77') + $importada, array($doItem)));
+$recusa('o II em dobro no total da nota', $banco(array('T007_Valor_Total' => '154.76') + $importada, array($doItem)), 'não bate com a soma dos itens (144,76)');
+// Com a Reforma ligada, o vItem e o vNFTot são os da rotina do banco, que soma o II (Calcular_T008A_Valor_Total_Reforma.sql), como no Hardness; o vNF segue sem ele.
+$xml = $transmitir($banco(array('C004_Flag_Tipo_Preenchimento_Reforma_Tributaria' => '1') + $importada, array(array('T008A_Situacao_Tributaria_CBS_IBS' => '000', 'T008A_Classificacao_Tributaria_CBS_IBS' => '000001',
+    'T008A_Valor_Total_Reforma' => '154.76') + $doItem)));
+exigir(str_contains($xml, '<vItem>154.76</vItem>') && str_contains($xml, '<vNFTot>154.76</vNFTot>') && str_contains($xml, '<vNF>144.76</vNF>'), 'a D.I. com a Reforma: ' . $xml);
 
 echo "ok\n";

@@ -7,7 +7,7 @@
 //   php /backend/ferramentas/fila-nfe.php [pasta dos dados da base]
 //
 // Saída 0: atendeu uma nota ou a fila está vazia. Saída 3: a primeira nota da fila é de um tipo
-// que o sistema novo ainda não monta (NFC-e, importação...): fica na fila para o emissor do legado.
+// que o sistema novo ainda não monta (NFC-e, exportação com registro...): fica na fila para o emissor do legado.
 
 if (PHP_SAPI !== 'cli') {
     exit(1);
