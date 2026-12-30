@@ -13,7 +13,9 @@ use Fx\Framework\Tela\Base;
  * que ainda abre no Hardness.
  *
  *  GET  consulta/leitura/?id=   cabeçalho, corpo, aviso de corpo indisponível e anexos, sem marcar;
- *  POST comando/abrir/          chave: a mesma leitura, e a mensagem fica lida.
+ *  POST comando/abrir/          chave: a mesma leitura, e a mensagem fica lida;
+ *  POST comando/novo/           para, cc, assunto, mensagem: e-mail novo pela caixa do usuário;
+ *  POST comando/responder/      chaves (uma só) e os mesmos campos; em branco, o padrão da resposta.
  */
 final class Tela extends Base
 {
@@ -52,7 +54,17 @@ final class Tela extends Base
 
     public function comando(string $nome, Contexto $contexto, array $dados): ?array
     {
-        return $nome === 'abrir' ? Leitura::abrir($contexto, (string) ($dados['chave'] ?? '')) : null;
+        return match ($nome) {
+            'abrir' => Leitura::abrir($contexto, (string) ($dados['chave'] ?? '')),
+            'novo' => Escrita::novo($contexto, $dados),
+            'responder' => Escrita::responder($contexto, $dados),
+            default => null,
+        };
+    }
+
+    public function comandosDaLista(Contexto $contexto, string $aba): array
+    {
+        return Escrita::comandos($contexto);
     }
 
     /** A mensagem em texto. Não marca como lido: andar na lista não é abrir. */

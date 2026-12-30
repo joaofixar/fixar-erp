@@ -13,6 +13,10 @@ if (PHP_SAPI !== 'cli') {
 require_once dirname(__DIR__) . '/autoload.php';
 require_once dirname(__DIR__, 2) . '/framework/testes/apoio/teste-de-tela.php';
 
+use Fx\Dominio\Email\Envio;
+use Fx\Prog\Est\Emails\Escrita;
+use Fx\Prog\Etc\Email\Tela as TelaDeEnvio;
+
 [$status] = pedirJson('est', 'emails', '', 'pagina=1', permissoes: array());
 exigir($status === 403, 'sem a C029 13 nao le: ' . $status);
 
@@ -125,6 +129,89 @@ exigir($status === 200 && array_column($inspetor['secoes'], 'titulo') === array(
 exigir(array_column($inspetor['secoes'][0]['linhas'], 'valor', 'rotulo')['Data'] === '03/11/2026 10:00', 'a data como na lista');
 exigir($inspetor['tabelas'][0]['linhas'] === array(array('Segue & anexo'), array('Obrigado')), 'o conteudo em texto: ' . json_encode($inspetor['tabelas']));
 exigir($banco->passos === array(), 'andar na lista nao marca como lido');
+
+// E-mail novo: sai pela caixa do usuário e fica em fx_email_envio, que a lista de enviados lê. O envio é injetado.
+$enviados = array();
+$recusaDoServidor = null;
+Escrita::$carteiro = static function (array $caixa, array $mensagem) use (&$enviados, &$recusaDoServidor): ?string {
+    $enviados[] = array($caixa, $mensagem);
+    return $recusaDoServidor;
+};
+$comCaixa = static fn (): BancoFalso => (new BancoFalso())
+    ->quando('FROM C004', array(array('C004_Nome_Abreviado' => 'FIXAR', 'C004_Nome_Empresa' => 'FIXAR LTDA')))
+    ->quando('C007_Email_SMTP_Senha', array(array('C007_Email' => 'eu@fixar.com', 'C007_Primeiro_Nome' => 'Bia', 'C007_Email_SMTP_Usuario' => '', 'C007_Email_SMTP_Senha' => 'x', 'C007_Email_Assinatura' => '<p>Bia</p>')));
+$comandar = static fn (string $nome, BancoFalso $banco, array $post, array $permissoes = array(13)): array => pedirJson('est', 'emails', 'comando/' . $nome, post: $post + array('chave' => ''), envio: true, permissoes: $permissoes, banco: $banco);
+$mensagemNova = array('para' => 'ana@acme.test', 'cc' => 'caio@acme.test', 'assunto' => 'Visita', 'mensagem' => 'Passo aí <amanhã>.');
+$banco = $comCaixa();
+[$status, $feito] = $comandar('novo', $banco, $mensagemNova);
+exigir($status === 200 && $feito === array('ok' => true, 'chave' => '', 'mensagem' => 'Visita: e-mail enviado para ana@acme.test.'), 'e-mail novo: ' . $status . ' ' . json_encode($feito));
+exigir($enviados[0][0]['endereco'] === 'eu@fixar.com' && $enviados[0][0]['servidor'] !== '' && $enviados[0][1]['para'] === array('ana@acme.test') && $enviados[0][1]['cc'] === array('caio@acme.test'), 'a caixa do usuario: ' . json_encode($enviados));
+exigir(str_contains($enviados[0][1]['html'], 'Passo aí &lt;amanhã&gt;.') && str_contains($enviados[0][1]['html'], '<p>Bia</p>') && str_contains($enviados[0][1]['html'], 'FIXAR'), 'o corpo no layout: ' . $enviados[0][1]['html']);
+exigir(count($banco->passos) === 1 && str_contains($banco->passos[0], "INSERT INTO fx_email_envio") && str_contains($banco->passos[0], "'mensagem', '0', '', 'eu@fixar.com', 'ana@acme.test'") && str_contains($banco->passos[0], "'1', ''"), 'o aceito entra como enviado, e so no historico do framework: ' . json_encode($banco->passos));
+
+// As recusas não enviam nem gravam.
+$enviados = array();
+foreach (array(
+    array('novo', array(), new BancoFalso(), array('geral' => TelaDeEnvio::SEM_CAIXA)),
+    array('novo', array('para' => ''), $comCaixa(), array('erros' => array('para' => Envio::SEM_PARA))),
+    array('novo', array('para' => 'ana'), $comCaixa(), array('erros' => array('para' => Envio::INVALIDO . 'ana'))),
+    array('novo', array('assunto' => ' '), $comCaixa(), array('erros' => array('assunto' => Envio::SEM_ASSUNTO))),
+    array('novo', array('mensagem' => ' '), $comCaixa(), array('erros' => array('mensagem' => Escrita::SEM_MENSAGEM))),
+) as [$nome, $troca, $banco, $recusa]) {
+    [, $feito] = $comandar($nome, $banco, $troca + $mensagemNova);
+    exigir($feito === array('ok' => false) + $recusa && $enviados === array() && $banco->passos === array(), 'recusa: ' . json_encode(array($troca, $feito)));
+}
+[$status] = $comandar('novo', $comCaixa(), $mensagemNova, array());
+exigir($status === 403 && $enviados === array(), 'sem a 13 nao envia: ' . $status);
+
+// A falha do servidor aparece, e o histórico a guarda como recusada: a lista só traz enviado = 1.
+$recusaDoServidor = 'SMTP Error: Could not authenticate.';
+$banco = $comCaixa();
+[, $feito] = $comandar('novo', $banco, $mensagemNova);
+exigir($feito === array('ok' => false, 'geral' => Envio::NAO_SAIU . $recusaDoServidor), 'a falha aparece: ' . json_encode($feito));
+exigir(count($banco->passos) === 1 && str_contains($banco->passos[0], "'0', 'SMTP Error: Could not authenticate.'"), 'a falha nao entra como enviado: ' . json_encode($banco->passos));
+$recusaDoServidor = null;
+
+// Responder: vai a quem escreveu, com Re:, no mesmo fio, e o corpo de fora entra como texto, sem as marcas dele.
+$recebido = array('T139_Pasta' => 'E', 'T139_Titulo' => 'Preço', 'T139_De' => '"Silva, Ana" <ana@acme.test>', 'T139_Para' => 'eu@fixar.com', 'T139_Mensagem_Corpo' => '<p onclick="x()">Qual o <b>preço</b>?</p><script>mau()</script><img src="https://rastro.test/a.gif">',
+    'T139_Estrutura' => serialize((object) array('hardnessThreadHeaders' => array('message_id' => '<m2@acme.test>', 'references' => '<m1@fixar.com>', 'in_reply_to' => '<m1@fixar.com>')))) + $email;
+$comMensagem = static fn (array $linha): BancoFalso => $comCaixa()->quando('SELECT T139_Pasta', array($linha))->quando('T139_Mensagem_Corpo', array($linha));
+$resposta = array('chaves' => array('900'), 'para' => '', 'cc' => '', 'assunto' => '', 'mensagem' => 'Dez reais.');
+$enviados = array();
+$banco = $comMensagem($recebido);
+[$status, $feito] = $comandar('responder', $banco, $resposta);
+exigir($status === 200 && $feito['ok'] === true && $enviados[0][1]['para'] === array('ana@acme.test') && $enviados[0][1]['assunto'] === 'Re: Preço', 'responder: ' . $status . ' ' . json_encode($feito));
+exigir($enviados[0][1]['cabecalhos'] === array('In-Reply-To' => '<m2@acme.test>', 'References' => '<m1@fixar.com> <m2@acme.test>'), 'no mesmo fio: ' . json_encode($enviados[0][1]['cabecalhos'] ?? null));
+$html = $enviados[0][1]['html'];
+exigir(str_contains($html, 'Dez reais.') && str_contains($html, 'escreveu em 03/11/2026 10:00') && str_contains($html, 'Qual o preço?'), 'a mensagem original vai citada: ' . $html);
+exigir(!str_contains($html, 'onclick') && !str_contains($html, 'mau()') && !str_contains($html, 'rastro.test') && !str_contains($html, '<script'), 'o HTML de fora nao segue: ' . $html);
+exigir(count($banco->passos) === 1 && str_contains($banco->passos[0], 'INSERT INTO fx_email_envio') && str_contains($banco->passos[0], "'1', ''"), 'a resposta aceita entra nos enviados: ' . json_encode($banco->passos));
+exigir(str_contains($banco->ultima('T139_Mensagem_Corpo'), "T139_C007_Id = '7'"), 'so mensagem da propria caixa: ' . $banco->ultima('T139_Mensagem_Corpo'));
+
+// A que a própria pessoa enviou é respondida para o destinatário, sem repetir o Re:; o digitado vale.
+$comandar('responder', $comMensagem(array('T139_Pasta' => 'S', 'T139_Titulo' => 'RE: Preço') + $email), $resposta);
+exigir($enviados[1][1]['para'] === array('compras@aco.com') && $enviados[1][1]['assunto'] === 'RE: Preço' && $enviados[1][1]['cabecalhos'] === array(), 'a propria mensagem enviada: ' . json_encode($enviados[1][1]));
+$comandar('responder', $comMensagem($recebido), array('para' => 'outro@acme.test', 'assunto' => 'Tabela') + $resposta);
+exigir($enviados[2][1]['para'] === array('outro@acme.test') && $enviados[2][1]['assunto'] === 'Tabela', 'o digitado vale: ' . json_encode($enviados[2][1]));
+$comandar('responder', $comCaixa()->quando('FROM fx_email_envio', array($envio)), array('chaves' => array('-12')) + $resposta);
+exigir($enviados[3][1]['para'] === array('ana@acme.test') && $enviados[3][1]['assunto'] === 'Re: Orçamento 174688', 'o envio do framework: ' . json_encode($enviados[3][1]));
+
+$enviados = array();
+foreach (array(
+    array($comCaixa(), array(), array('geral' => Escrita::NAO_ACHADA)),
+    array($comMensagem($recebido), array('chaves' => array('900', '901')), array('geral' => Escrita::UMA_SO)),
+    array($comMensagem(array('T139_De' => 'Whatsapp: +5511') + $recebido), array(), array('erros' => array('para' => Envio::SEM_PARA))),
+    array((new BancoFalso())->quando('SELECT T139_Pasta', array($recebido))->quando('T139_Mensagem_Corpo', array($recebido)), array(), array('geral' => TelaDeEnvio::SEM_CAIXA)),
+) as [$banco, $troca, $recusa]) {
+    [, $feito] = $comandar('responder', $banco, $troca + $resposta);
+    exigir($feito === array('ok' => false) + $recusa && $enviados === array() && $banco->passos === array(), 'recusa da resposta: ' . json_encode(array($troca, $feito)));
+}
+
+// Os botões, com o motivo quando falta a caixa.
+[, $lista] = pedirJson('est', 'emails', '', 'pagina=1', permissoes: array(13), banco: $comCaixa());
+exigir(array_column($lista['comandos'], 'onde', 'nome') === array('novo' => 'lista', 'responder' => 'selecao') && $lista['comandos'][0]['permitido'] === array('permitido' => true), 'os botoes: ' . json_encode($lista['comandos']));
+[, $lista] = pedirJson('est', 'emails', 'lista/lixeira', 'pagina=1', permissoes: array(13), banco: new BancoFalso());
+exigir(array_column($lista['comandos'], 'nome') === array('novo', 'responder') && $lista['comandos'][1]['permitido'] === array('permitido' => false, 'motivo' => TelaDeEnvio::SEM_CAIXA), 'sem caixa, o motivo: ' . json_encode($lista['comandos']));
 
 // O menu Emails continua no Hardness até a troca.
 $menu = array_values(array_filter(require dirname(__DIR__) . '/menu/entradas.php', static fn (array $entrada): bool => ($entrada['codigo'] ?? '') === 'EML'));
