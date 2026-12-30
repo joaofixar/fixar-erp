@@ -51,6 +51,7 @@ final class Formulario implements Parte
             ->areaDeTexto('T224_Observacao_Comercial', 'Observação comercial interna')
             ->areaDeTexto('T224_Observacao_Nota_Fiscal', 'Observação da nota fiscal')
             ->areaDeTexto('T224_Observacao_1', 'Observação do almoxarifado')
+            ->areaDeTexto('T224_Observacao_Pagamento', 'Observação do pagamento')
             // est016FormTotais (form.php:1807-2109): os totais que a T224_Gravar_Totalizacao_3 grava, só leitura.
             // O frete e as despesas acessórias, que lá se repetem, ficam no cabeçalho.
             ->secao('Totais', true)

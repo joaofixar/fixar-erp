@@ -66,7 +66,7 @@ final class Modelo2
             ->coluna('D009_Quantidade_Comprar_Calculada', 'Sugestão', Grade::numero(2))
             ->coluna('D049_Quantidade_Embalagem_Compra', 'Embalagem', Grade::numero(2))
             ->coluna('D049_Quantidade_Minima_Compra', 'Compra mínima', Grade::numero(2))
-            ->coluna('D009_Quantidade_Comprar', 'Qtde comprar', Grade::numero(2))
+            ->coluna('D009_Quantidade_Comprar', 'Qtde comprar', array('colunaEditar' => true) + Grade::numero(2))
             ->coluna(Grade::COTAR, 'Cotar', array('estreita' => true))
             ->coluna('D009_Meses_MMF', 'Meses MMF', Grade::numero(2))
             // grid.php:3415-3426. O Código cliente filtra a D083, que o legado não junta: fica de fora.

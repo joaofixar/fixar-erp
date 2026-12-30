@@ -47,6 +47,7 @@ final class Tela extends Base
         }
         return array(
             array('nome' => 'pagar', 'rotulo' => 'Gerar contas a pagar'),
+            array('nome' => 'pisCofins', 'rotulo' => 'Atualizar PIS e COFINS'),
             array('nome' => 'cancelar', 'rotulo' => 'Cancelar'),
             array('nome' => 'excluir', 'rotulo' => 'Excluir', 'perigo' => true),
             array('nome' => 'abrir', 'rotulo' => 'Abrir XML', 'arquivo' => true),
@@ -78,6 +79,7 @@ final class Tela extends Base
         $id = (string) ($dados['chave'] ?? '');
         return match ($nome) {
             'pagar' => Escrita::pagar($contexto, $id),
+            'pisCofins' => Escrita::pisCofins($contexto, $id),
             'cancelar' => Escrita::cancelar($contexto, $id),
             'excluir' => Escrita::excluir($contexto, $id),
             'abrir' => Importar::abrir($contexto, $id),

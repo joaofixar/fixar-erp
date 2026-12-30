@@ -27,7 +27,7 @@ $comando = static fn (string $nome, array $post, ?BancoFalso $b = null, array $p
 // A barra da ficha traz os cinco comandos; a simulação é o rótulo de cada número de parcelas (form.php:3060-3075).
 [$status, $ficha] = pedirJson('est', 'cotacoes', 'form', 'acaoId=700', permissoes: array(170), banco: $banco());
 $comandos = array_column($ficha['comandos'] ?? array(), null, 'nome');
-exigir($status === 200 && array_keys($comandos) === array('ipv', 'desconto', 'descontoReais', 'valorTotal', 'parcelas', 'gerarOc', 'importar', 'imprimir', 'email', 'whatsapp', 'analise', 'cancelar', 'mudarEmpresa', 'srm'), 'os comandos da ficha: ' . json_encode(array_keys($comandos)));
+exigir($status === 200 && array_keys($comandos) === array('ipv', 'desconto', 'descontoReais', 'valorTotal', 'parcelas', 'adicionarParcela', 'gerarOc', 'importar', 'imprimir', 'email', 'whatsapp', 'analise', 'cancelar', 'mudarEmpresa', 'srm'), 'os comandos da ficha: ' . json_encode(array_keys($comandos)));
 $simulacao = array_column(array_column($comandos['parcelas']['campos'], null, 'id')['parcelas']['opcoes'], 'rotulo', 'valor');
 exigir($simulacao['0'] === 'A COMBINAR' && $simulacao['3'] === '03 x - 33,33 = 100,00' && $simulacao['4'] === '04 x - 27,00* = 108,00' && count($simulacao) === 25, 'a simulacao (90 + 10 de servicos, juros simples 2% depois de 3): ' . json_encode($simulacao));
 exigir(!isset(array_column($comandos['parcelas']['campos'], null, 'id')['frete']), 'frete na primeira parcela so com a C031');
@@ -41,7 +41,7 @@ exigir(($resposta['ok'] ?? true) === false, 'cotacao de fora: ' . json_encode($r
 // IPV 1,5: preço = custo x 1,5 nos itens sem preço especial e sem OC (EST015.php:2200-2219).
 [, $resposta, $b] = $comando('ipv', array('ipv' => '1,5'));
 exigir(($resposta['ok'] ?? false) === true, 'aplica o ipv: ' . json_encode($resposta));
-exigir(str_contains($b->passos[0] ?? '', 'SET T219_Valor_Preco_Unitario = T219_Valor_Custo_Unitario * 1.5,') && str_ends_with($b->passos[0], 'WHERE T219_Id = 81') && in_array("CALL T219_Gravar_Totalizacao('82')", $b->passos, true) && in_array("CALL T218_Gravar_Totalizacao_3('700')", $b->passos, true), 'passos do ipv: ' . json_encode($b->passos));
+exigir(str_contains($b->passos[0] ?? '', 'SET T219_Valor_Preco_Unitario = T219_Valor_Custo_Unitario * 1.5,') && str_ends_with($b->passos[0], 'WHERE T219_Id = 81') && in_array(Fx\Prog\Est\Cotacaoprodutos\Itens::totalizar('82'), $b->passos, true) && in_array("CALL T218_Gravar_Totalizacao_3('700')", $b->passos, true), 'passos do ipv: ' . json_encode($b->passos));
 [, $resposta] = $comando('ipv', array('ipv' => '0'));
 exigir(isset($resposta['erros']['ipv']), 'ipv zero: ' . json_encode($resposta));
 [, $resposta] = $comando('ipv', array('ipv' => '2'), $banco(array('FROM T219 LEFT JOIN T225' => array())));

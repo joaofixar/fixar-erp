@@ -14,9 +14,10 @@ use Fx\Prog\Est\Cotacaoemergencia\Grade as Orcamento;
  * produção (est009/grid_func-ajax.php:418, 574, 623, 687, 751, 844 e 859; EST015.php:8836 e 9050;
  * EST009.php:55; est017/grid_func-ajax.php:12 e EST017.php:15).
  *
- * shortcut: o GET_LOCK do grupo, a CFOP, as alíquotas, o CAD002 e os processos T262 da OP ficam de
- * fora: depois de recuperar a loja ou gerar a OP, o saldo só muda no processo automático do Hardness.
- * A transferência grava o cabeçalho e o item (EST016.php:5511 e 5650), sem o loop de alíquota.
+ * A CFOP, as alíquotas e o total vêm depois de gerar (Fiscal).
+ *
+ * shortcut: o GET_LOCK do grupo, o CAD002 e os processos T262 da OP ficam de fora: depois de recuperar
+ * a loja ou gerar a OP, o saldo só muda no processo automático do Hardness.
  */
 final class Escrita
 {
@@ -77,7 +78,7 @@ final class Escrita
         if ($contexto->banco === null || !ctype_digit($cotacao)) {
             return array('ok' => false, 'geral' => self::SEM_COTACAO);
         }
-        $existe = $contexto->banco->consultar("SELECT 'fx_emerg_existe' AS fx_origem, T218_Id, T218_D024_Id FROM T218 WHERE T218_Id = " . $cotacao);
+        $existe = $contexto->banco->consultar("SELECT 'fx_emerg_existe' AS fx_origem, T218_Id, T218_D024_Id FROM T218 WHERE T218_Id = " . $cotacao . ' AND T218_C004_Id = ' . $contexto->empresa);
         if ($existe === false) {
             return array('ok' => false, 'geral' => self::LEITURA);
         }
@@ -95,7 +96,8 @@ final class Escrita
         if (!$contexto->banco->iniciar()) {
             return array('ok' => false, 'geral' => self::NENHUM_COTAR);
         }
-        $erro = self::itens($contexto, $cotacao, $origem, $linhas, $fornecedor, true);
+        $novos = array();
+        $erro = self::itens($contexto, $cotacao, $origem, $linhas, $fornecedor, true, $novos);
         if ($erro !== null) {
             $contexto->banco->desfazer();
             return array('ok' => false, 'geral' => $erro);
@@ -104,7 +106,7 @@ final class Escrita
             $contexto->banco->desfazer();
             return array('ok' => false, 'geral' => self::NENHUM_COTAR);
         }
-        return array('ok' => true, 'chave' => $cotacao);
+        return self::gerado($cotacao, Fiscal::daCotacao($contexto, array($cotacao => $novos)));
     }
 
     /** @return array{ok: bool, geral?: string, confirmar?: string, chave?: string} */
@@ -145,6 +147,7 @@ final class Escrita
         $ipi = $contexto->configuracao('comprasCalcularIPI') === 'S' ? 'S' : 'N';
         $icms = $contexto->configuracao('comprasCalcularICMS') === 'S' ? 'S' : 'N';
         $primeira = '';
+        $geradas = array();
         foreach ($grupos as $indice => $grupo) {
             $contato = self::contato($contexto, (int) $grupo['id']);
             if ($contato === false) {
@@ -168,7 +171,8 @@ final class Escrita
                 return array('ok' => false, 'geral' => self::NENHUM);
             }
             $primeira = $primeira === '' ? $cotacao : $primeira;
-            $erro = self::itens($contexto, $cotacao, $origem, $linhas[$indice], (int) $grupo['id'], false);
+            $geradas[$cotacao] = array();
+            $erro = self::itens($contexto, $cotacao, $origem, $linhas[$indice], (int) $grupo['id'], false, $geradas[$cotacao]);
             if ($erro !== null) {
                 $banco->desfazer();
                 return array('ok' => false, 'geral' => $erro);
@@ -178,7 +182,13 @@ final class Escrita
             $banco->desfazer();
             return array('ok' => false, 'geral' => self::NENHUM);
         }
-        return array('ok' => true, 'chave' => $primeira);
+        return self::gerado($primeira, Fiscal::daCotacao($contexto, $geradas));
+    }
+
+    /** @return array{ok: true, chave: string, mensagem?: string} */
+    public static function gerado(string $chave, string $aviso): array
+    {
+        return array('ok' => true, 'chave' => $chave) + ($aviso === '' ? array() : array('mensagem' => $aviso));
     }
 
     /** @return array{ok: bool, geral?: string, confirmar?: string, chave?: string, abrir?: array{chave: string, titulo: string, rota: string}} */
@@ -217,6 +227,20 @@ final class Escrita
         }
         if ($linhas === array()) {
             return array('ok' => false, 'geral' => self::SEM_QUANTIDADE);
+        }
+        return self::ordemDeTransferencia($contexto, $linhas, $empresa);
+    }
+
+    /**
+     * EST016::gerarOT (EST016.php:5404-5770), da empresa de origem para a da sessão.
+     *
+     * @param non-empty-list<array<string, mixed>> $linhas D049_Id, D001_Codigo_Produto, Falta e, do pedido, T006_Id
+     * @return array{ok: bool, geral?: string, chave?: string, mensagem?: string, abrir?: array{chave: string, titulo: string, rota: string}}
+     */
+    public static function ordemDeTransferencia(Contexto $contexto, array $linhas, string $empresa): array
+    {
+        if ($contexto->banco === null || !ctype_digit($empresa)) {
+            return array('ok' => false, 'geral' => self::SEM_ORIGEM);
         }
         $faltas = array();
         foreach ($linhas as $linha) {
@@ -270,6 +294,7 @@ final class Escrita
             $contexto->banco->desfazer();
             return array('ok' => false, 'geral' => self::SEM_QUANTIDADE);
         }
+        $novos = array();
         foreach ($linhas as $linha) {
             $local = $contexto->banco->consultar(
                 "SELECT 'fx_ot_local' AS fx_origem, D009_Id, D001_Codigo_Produto, D001_Descricao_Produto, D001_D037_Id,"
@@ -277,9 +302,9 @@ final class Escrita
                 . ' LEFT JOIN D009 ON D009_D049_Id = D049_Id LEFT JOIN D001 ON D001_Id = D049_D001_Id'
                 . ' WHERE D049_Id = ' . (int) ($linha['D049_Id'] ?? 0) . ' AND D009_C004_Id = ' . $contexto->empresa
             );
-            $pedido = (string) ($linha['T006_Id'] ?? '');
+            $pedido = $linha['T006_Id'] ?? null;
             $produto = $local[0] ?? array();
-            if ($produto === array() || !ctype_digit($pedido)) {
+            if ($produto === array() || ($pedido !== null && !ctype_digit((string) $pedido))) {
                 $contexto->banco->desfazer();
                 return array('ok' => false, 'geral' => $local === array()
                     ? 'O item ' . (string) ($linha['D049_Id'] ?? '') . ' não foi encontrado na empresa ' . $contexto->empresa . '. Por favor, contate o suporte.'
@@ -298,7 +323,7 @@ final class Escrita
             ));
             // O pedido é que aponta para o item da OC (EST016.php:5740); a T225 não guarda o pedido.
             // O legado ainda grava D009_D001_Id em T225_D005_Id (5654), que não é NCM: aqui não vai.
-            if ($item === false || $contexto->banco->executar(
+            if ($item === false || $pedido !== null && $contexto->banco->executar(
                 'UPDATE T006 SET T006_T225_Id = ' . (int) $item . ", T006_Flag_Gerar_Cotacao = 'N' WHERE T006_Id = " . $pedido
             ) === false || $contexto->banco->executar(
                 "UPDATE D009 SET D009_Flag_Cotar = 'N', D009_C007_Id_Comprar = 0, D009_Quantidade_Comprar = 0 WHERE D009_Id = " . (int) ($produto['D009_Id'] ?? 0)
@@ -306,14 +331,13 @@ final class Escrita
                 $contexto->banco->desfazer();
                 return array('ok' => false, 'geral' => self::SEM_QUANTIDADE);
             }
+            $novos[] = $item;
         }
         if (!$contexto->banco->confirmar()) {
             $contexto->banco->desfazer();
             return array('ok' => false, 'geral' => self::SEM_QUANTIDADE);
         }
-        return array(
-            'ok' => true,
-            'chave' => $ordem,
+        return self::gerado($ordem, Fiscal::daOrdem($contexto, array($ordem => $novos))) + array(
             'abrir' => array('chave' => $ordem, 'titulo' => 'Ordem de compra', 'rota' => '/fx/est/ordens/'),
         );
     }
@@ -613,8 +637,12 @@ final class Escrita
         return $ativo === false ? false : (string) ($ativo[0]['D013_Id'] ?? '0');
     }
 
-    /** @param list<array<string, string>> $linhas @return string|null null quando gravou; a mensagem quando não */
-    private static function itens(Contexto $contexto, string $cotacao, string $origem, array $linhas, int $fornecedor, bool $manual): ?string
+    /**
+     * @param list<array<string, string>> $linhas
+     * @param list<string> $novos recebe os itens gravados
+     * @return string|null null quando gravou; a mensagem quando não
+     */
+    private static function itens(Contexto $contexto, string $cotacao, string $origem, array $linhas, int $fornecedor, bool $manual, array &$novos): ?string
     {
         $banco = $contexto->banco;
         $falha = $manual ? self::NENHUM_COTAR : self::NENHUM;
@@ -641,18 +669,22 @@ final class Escrita
                 }
                 foreach ($componentes as $componente) {
                     $quantidade = (float) ($linha['Qtde_Comprar'] ?? 0) * (float) ($componente['D074_Quantidade'] ?? 0);
-                    if (self::item($banco, $cotacao, $origem, $componente, (string) $quantidade, (string) ($linha['T006_Id'] ?? ''), $item) === false) {
+                    $novo = self::item($banco, $cotacao, $origem, $componente, (string) $quantidade, (string) ($linha['T006_Id'] ?? ''), $item);
+                    if ($novo === false) {
                         return $falha;
                     }
+                    $novos[] = $novo;
                     $item++;
                 }
                 continue;
             }
             $quantidade = $origem === 'pedido' ? (string) ($linha['Qtde_Comprar'] ?? '') : (string) ($linha['quantidade'] ?? '');
             $ligacao = $origem === 'pedido' ? (string) ($linha['T006_Id'] ?? '') : (string) ($linha['T004_Id'] ?? '');
-            if (self::item($banco, $cotacao, $origem, $linha, $quantidade, $ligacao, $item) === false) {
+            $novo = self::item($banco, $cotacao, $origem, $linha, $quantidade, $ligacao, $item);
+            if ($novo === false) {
                 return $falha;
             }
+            $novos[] = $novo;
             $item++;
         }
         return null;

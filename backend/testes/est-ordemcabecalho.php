@@ -19,7 +19,7 @@ exigir($status === 200 && array_column($ficha['campos'], 'id') === array(
     'T224_Flag_Destino_Produto', 'T224_D024_Id', 'T224_Data_Emissao', 'T224_Flag_ACP', 'T224_D013_Id', 'T224_D006_Id', 'T224_C007_Id_Vendedor_Interno',
     'T224_Data_Entrega', 'T224_Prazo_Entrega', 'T224_Prazos_Pagamentos', 'T224_Flag_Frete', 'T224_D022_Id', 'T224_Valor_Frete', 'T224_D036_Id',
     'T224_Valor_Despesas_Acessorias', 'T224_Flag_Transporte_Coleta', 'T224_D109_Id', 'T224_Hora_Coleta', 'T224_Observacao', 'T224_Observacao_Comercial',
-    'T224_Observacao_Nota_Fiscal', 'T224_Observacao_1', 'T224_Valor_Total_Produtos_Sem_Desconto', 'T224_Valor_Desconto', 'T224_Valor_Total_Servicos',
+    'T224_Observacao_Nota_Fiscal', 'T224_Observacao_1', 'T224_Observacao_Pagamento', 'T224_Valor_Total_Produtos_Sem_Desconto', 'T224_Valor_Desconto', 'T224_Valor_Total_Servicos',
     'T224_Valor_ICMS_Substituicao_Retencao', 'T224_Valor_Total_IPI', 'T224_Valor_Total_ICMS', 'T224_Valor_Total_Agregados', 'T224_Valor_Troca',
     'T224_IPV', 'T224_Peso_Liquido', 'T224_Valor_Total',
 ), 'os campos do layout (form.php:87) e os totais (form.php:1807): ' . $status . ' ' . json_encode(array_column($ficha['campos'] ?? array(), 'id')));
@@ -29,7 +29,7 @@ $cabecalho = array(
     'T224_D006_Id' => '12', 'T224_C007_Id_Vendedor_Interno' => '7', 'T224_Data_Entrega' => '', 'T224_Prazo_Entrega' => '10 dias',
     'T224_Prazos_Pagamentos' => 'ignorado', 'T224_Flag_Frete' => '0', 'T224_D022_Id' => '', 'T224_Valor_Frete' => '0,00', 'T224_D036_Id' => '',
     'T224_Valor_Despesas_Acessorias' => '0,00', 'T224_Flag_Transporte_Coleta' => '', 'T224_D109_Id' => '', 'T224_Hora_Coleta' => '',
-    'T224_Observacao' => 'urgente', 'T224_Observacao_Comercial' => '', 'T224_Observacao_Nota_Fiscal' => '', 'T224_Observacao_1' => '',
+    'T224_Observacao' => 'urgente', 'T224_Observacao_Comercial' => '', 'T224_Observacao_Nota_Fiscal' => '', 'T224_Observacao_1' => '', 'T224_Observacao_Pagamento' => '',
 );
 
 // Incluir: a empresa e o pagamento do fornecedor, a totalização e os prazos (form.php:5465-5503; T224.php:25-28).

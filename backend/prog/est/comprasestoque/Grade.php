@@ -10,7 +10,7 @@ use Fx\Framework\Tela\Parte;
 /**
  * M1 (est009GridComprasEstoque, src/hardness3/prog/est/est009/grid.php:11-765) e M4
  * (est009GridComprasEstoqueEmpresas, 766-1093): os produtos do estoque com a sugestão de compra. O M4 é o
- * M1 de todas as empresas ativas. Ficam de fora a foto, a coluna de fornecedores e o ícone de custo, que o
+ * M1 de todas as empresas ativas, e nele a quantidade a comprar só se consulta. Ficam de fora a foto, a coluna de fornecedores e o ícone de custo, que o
  * legado monta por callback, a cor da linha e o clique que abre o produto em todas as empresas.
  */
 final class Grade implements Parte
@@ -117,7 +117,7 @@ final class Grade implements Parte
         $grade
             ->coluna('D009_Quantidade_Comprar_Calculada', 'Sugestão', self::numero(2))
             ->coluna('D009_Quantidade_Compra_Emergencia', 'Emergência', self::numero(2))
-            ->coluna('D009_Quantidade_Comprar', 'Qtde comprar', self::numero(2) + ($internacional ? array('colunaEditar' => true) : array()));
+            ->coluna('D009_Quantidade_Comprar', 'Qtde comprar', self::numero(2) + ($empresa ? array() : array('colunaEditar' => true)));
         // A internacional gera das linhas marcadas, sem a marca de cotar.
         if (!$internacional) {
             $grade->coluna(self::COTAR, 'Cotar', array('estreita' => true));

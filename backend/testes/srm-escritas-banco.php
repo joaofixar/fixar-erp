@@ -1,8 +1,8 @@
 <?php
 
 // As gravações do S.R.M. contra um MariaDB de verdade, com os gatilhos e as rotinas do Hardness: cotação de
-// estoque e de emergência, a OC, a OT, a loja, a OP, o CFOP e as alíquotas da OC, o CT-e com o contas a pagar e
-// a conta do lançamento na projeção. Em cada uma, a falha no meio desfaz tudo.
+// estoque e de emergência, a OC, a OT, a loja, a OP, a montagem, as parcelas, a importação entre OCs, o CFOP e as alíquotas,
+// o CT-e com o contas a pagar e a conta do lançamento na projeção. Em cada uma, a falha no meio desfaz tudo.
 // Só roda com FX_BANCO_TESTE apontando para o socket de uma base de teste (descartável).
 
 if (PHP_SAPI !== 'cli') {
@@ -113,7 +113,7 @@ $limpar = static function () use ($cru, $ids): void {
         'T186' => 'T001_Id IN (SELECT T001_Id FROM T001 WHERE T001_C004_Id IN (' . $empresas . '))', 'T001' => 'C004_Id IN (' . $empresas . ')',
         'T006' => 'C004_Id IN (' . $empresas . ')', 'T005' => 'C004_Id IN (' . $empresas . ')', 'T004' => 'C004_Id IN (' . $empresas . ')', 'T003' => 'C004_Id IN (' . $empresas . ')',
         'T066' => 'D009_Id IN (' . $produtos . ')', 'D004' => 'C004_Id = ' . ID, 'D146' => 'Id = ' . ID, 'T241' => 'D001_Id IN (' . $produtos . ')', 'D083' => 'D001_Id IN (' . $produtos . ')', 'D074' => 'D001_Id IN (' . $produtos . ')',
-        'D041' => 'D049_Id IN (' . $produtos . ')', 'D009A' => 'D009_Id IN (' . $produtos . ')', 'D009' => 'Id IN (' . $produtos . ')', 'D049' => 'Id IN (' . $produtos . ')', 'D001A' => 'D001_Id IN (' . $produtos . ')', 'D001' => 'Id IN (' . $produtos . ')',
+        'T071' => 'D009_Id IN (' . $produtos . ')', 'T048' => 'C004_Id IN (' . $empresas . ')', 'T047' => 'C004_Id IN (' . $empresas . ')', 'D042' => 'D049_Id IN (' . $produtos . ')', 'D041' => 'D049_Id IN (' . $produtos . ')', 'D009A' => 'D009_Id IN (' . $produtos . ')', 'D009' => 'Id IN (' . $produtos . ')', 'D049' => 'Id IN (' . $produtos . ')', 'D001A' => 'D001_Id IN (' . $produtos . ')', 'D001' => 'Id IN (' . $produtos . ')',
         'T085' => 'T084_Id IN (' . $ctes . ')', 'T084A' => 'T084_Id IN (' . $ctes . ')', 'T084' => 'Id IN (' . $ctes . ')', 'T013' => 'C004_Id = ' . ID, 'T015' => 'C004_Id = ' . ID, 'T019' => 'C004_Id = ' . ID, 'T018' => 'C004_Id = ' . ID,
         'D022' => "Cnpj = '99.888.777/0001-66'", 'D024' => 'Id IN (' . $pessoas . ')', 'D145' => 'Id = ' . ID, 'D149' => 'Id = ' . ID, 'D006' => 'Id IN (' . COMPRA . ', ' . VENDA . ', ' . FRETE . ')', 'D059' => 'Id = ' . ID,
         'D014' => 'Id IN (' . ID . ', ' . ORIGEM . ')', 'D073' => 'Id = ' . ID, 'D005' => 'Id = ' . ID, 'D037' => 'Id = ' . ID, 'D053' => 'C004_Id = ' . ID, 'D020' => 'Id = ' . ID, 'D018' => 'Id = ' . ID, 'C007' => 'Id = ' . ID, 'C004' => 'Id IN (' . $empresas . ')',
@@ -145,7 +145,7 @@ $confere = static function (array $linha, array $esperado, string $caso): void {
         exigir(is_int($valor) || is_float($valor) ? $veio !== null && abs((float) $veio - $valor) < 0.0001 : $veio === $valor, $caso . ', ' . $coluna . ': veio ' . json_encode($veio) . ', esperado ' . json_encode($valor));
     }
 };
-$foto = static fn (): string => json_encode($todos('CHECKSUM TABLE T218, T218A, T219, T224, T224A, T225, T225A, T226, T228, T001, T186, T255, T255A, T256, T256A, T261, T006, T004, D009, D009A,'
+$foto = static fn (): string => json_encode($todos('CHECKSUM TABLE T218, T218A, T219, T219A, T220, T047, T048, T071, T224, T224A, T225, T225A, T226, T228, T001, T186, T255, T255A, T256, T256A, T261, T006, T004, D009, D009A,'
     . ' T066, T241, T084, T084A, T085, T015, T018, T019, D022, D024, T162'));
 
 $C031 = array_fill_keys(array('desabilitarCompraEmergencia', 'desabilitarCotacaoEmergencia', 'desabilitarProducaoEmergencia'), 'N')
@@ -219,8 +219,9 @@ $desfaz('cotação de estoque', array('fx_cotar_itens' => 2, 'INSERT INTO T219' 
 $passa('cotação de estoque', $cotar());
 $cotacoes = $todos('SELECT * FROM T218 JOIN T218A ON T218A_T218_Id = T218_Id JOIN T219 ON T219_T218_Id = T218_Id WHERE T218_C004_Id = ' . ID . ' ORDER BY T218_D024_Id');
 exigir(count($cotacoes) === 2 && $cotacoes[0]['T218_Grupo'] === $cotacoes[1]['T218_Grupo'] && $cotacoes[0]['T218_Id'] !== $cotacoes[1]['T218_Id'], 'duas cotações, um grupo: ' . count($cotacoes));
+// O custo da tabela (D041) dura até a totalização, que o refaz a partir do preço, ainda zero: no Hardness é igual.
 $confere($cotacoes[0], array('T218_D024_Id' => F1, 'T218_C007_Id_Vendedor_Interno' => ID, 'T218_Data_Emissao' => date('Y-m-d'), 'T218_Flag_Acp' => '6', 'T218_Flag_Calcular_ICMS' => 'S', 'T219_D009_Id' => P1,
-    'T219_Quantidade' => 12, 'T219_Valor_Custo_Unitario' => 8.5, 'T219_Codigo_Substituto' => substr(LONGO, 0, 25), 'T219_Descricao_Produto' => 'Peça de aço ' . P1, 'T219_D005_Id' => ID, 'T219_D037_Id' => ID, 'T219_Item' => 1), 'a cotação do F1');
+    'T219_Quantidade' => 12, 'T219_Valor_Custo_Unitario' => 0, 'T219_Codigo_Substituto' => substr(LONGO, 0, 25), 'T219_Descricao_Produto' => 'Peça de aço ' . P1, 'T219_D005_Id' => ID, 'T219_D037_Id' => ID, 'T219_Item' => 1), 'a cotação do F1');
 $confere($cotacoes[1], array('T218_D024_Id' => F2, 'T219_D009_Id' => P2, 'T219_Quantidade' => 7.5, 'T219_Valor_Custo_Unitario' => 0, 'T219_D005_Id' => 0, 'T219_D037_Id' => 0), 'a cotação do F2, com o produto incompleto');
 $confere($um('SELECT D009_Flag_Cotar, D009_C007_Id_Comprar FROM D009 WHERE D009_Id = ' . P1), array('D009_Flag_Cotar' => 'N', 'D009_C007_Id_Comprar' => 0), 'a marca sai');
 
@@ -238,7 +239,7 @@ $emergencia = static fn (?Conexao $por = null): array => $pede('comprasemergenci
 $desfaz('cotação de emergência', array('fx_ped_comp' => 1, 'INSERT INTO T219' => 3, 'INSERT INTO T218A' => 2), $emergencia);
 $passa('cotação de emergência', $emergencia());
 $itemDe = static fn (int $t006): array => $um('SELECT * FROM T219 JOIN T218 ON T218_Id = T219_T218_Id WHERE T219_T006_Id = ' . $t006);
-$confere($itemDe(990201), array('T218_D024_Id' => F1, 'T219_D009_Id' => P1, 'T219_Quantidade' => 8, 'T219_Valor_Custo_Unitario' => 20, 'T219_Codigo_Substituto' => substr(LONGO, 0, 25)), 'o que falta do pedido');
+$confere($itemDe(990201), array('T218_D024_Id' => F1, 'T219_D009_Id' => P1, 'T219_Quantidade' => 8, 'T219_Valor_Custo_Unitario' => 0, 'T219_Codigo_Substituto' => substr(LONGO, 0, 25)), 'o que falta do pedido');
 $confere($itemDe(990202), array('T218_D024_Id' => F2, 'T219_D009_Id' => P2, 'T219_Quantidade' => 3), 'o do outro fornecedor');
 $confere($itemDe(990203), array('T218_D024_Id' => F1, 'T219_D009_Id' => P4, 'T219_Quantidade' => 10, 'T219_Valor_Custo_Unitario' => 0), 'o produzido cota o componente');
 exigir($itemDe(990201)['T218_Id'] === $itemDe(990203)['T218_Id'], 'os dois do F1 na mesma cotação');
@@ -248,6 +249,9 @@ $pedido(990204, P1, 4);
 $pedido(990205, P1, 6);
 $marcar(array(990204));
 $manual = static fn (?Conexao $por = null): array => $pede('comprasemergencia', 'comando/cotacaoManual', array('confirmado' => 'S', 'cotacao' => $cotacoes[0]['T218_Id']), $por);
+$por('T218', array('Id' => ORIGEM, 'C004_Id' => ORIGEM, 'D024_Id' => F1));
+$deOutra = $pede('comprasemergencia', 'comando/cotacaoManual', array('confirmado' => 'S', 'cotacao' => (string) ORIGEM));
+exigir(($deOutra['ok'] ?? null) === false && $um('SELECT COUNT(*) AS n FROM T219 WHERE T219_T218_Id = ' . ORIGEM)['n'] == 0, 'a manual não entra na cotação de outra empresa: ' . json_encode($deOutra));
 $desfaz('cotação manual', array('INSERT INTO T219' => 1), $manual);
 $passa('cotação manual', $manual());
 $confere($itemDe(990204), array('T218_Id' => (int) $cotacoes[0]['T218_Id'], 'T219_Quantidade' => 4), 'a manual');
@@ -259,7 +263,7 @@ $marcar(array(ID), 'cotacaoemergencia');
 $orcamento = static fn (?Conexao $por = null): array => $pede('cotacaoemergencia', 'comando/cotacaoAutomatica', array('confirmado' => 'S'), $por);
 $desfaz('cotação do orçamento', array('INSERT INTO T219' => 1), $orcamento);
 $passa('cotação do orçamento', $orcamento());
-$confere($um('SELECT * FROM T219 WHERE T219_T004_Id = ' . ID), array('T219_D009_Id' => P2, 'T219_Quantidade' => 2, 'T219_Valor_Custo_Unitario' => 15, 'T219_Flag_Origem_Produto' => '0', 'T219_D005_Id' => 0), 'o item do orçamento');
+$confere($um('SELECT * FROM T219 WHERE T219_T004_Id = ' . ID), array('T219_D009_Id' => P2, 'T219_Quantidade' => 2, 'T219_Valor_Custo_Unitario' => 0, 'T219_Flag_Origem_Produto' => '0', 'T219_D005_Id' => 0), 'o item do orçamento');
 
 // 3. A OC, uma por fornecedor. O comprador já escolheu o fornecedor e preencheu o preço e o fiscal na cotação.
 $escolher = static function (int $t006, float $preco) use ($roda): void {
@@ -430,5 +434,91 @@ $passa('trocar a conta', $trocar());
 $confere($um('SELECT * FROM T019 JOIN T018 ON T018_Id = T019_T018_Id WHERE T019_Id = ' . $lancamento), array('T019_D014_Id' => ORIGEM, 'T019_D032_Id' => 990142, 'T018_D014_Id' => ORIGEM, 'T018_C004_Id' => ID, 'T018_Ano' => $ano, 'T018_Mes' => $mes,
     'T018_Valor' => 0, 'T018_Valor_Pago' => 250, 'T018_Valor_Recebido' => 0, 'T018_Valor_Pagar' => 0, 'T018_Valor_Saldo' => -250), 'a projeção da conta nova');
 $confere($um('SELECT * FROM T018 WHERE T018_C004_Id = ' . ID . ' AND T018_D014_Id = ' . ID), array('T018_Valor' => 1000), 'a conta antiga fica');
+
+// 10. O fiscal do que foi gerado: o item da cotação do F1 já nasce com CFOP e alíquotas; o do F2, sem NCM, também fica gravado.
+$fiscal = $um('SELECT * FROM T219 WHERE T219_Id = ' . (int) $cotacoes[0]['T219_Id']);
+$confere($fiscal, array('T219_D006_Id' => COMPRA, 'T219_Aliquota_ICMS' => 12, 'T219_Aliquota_PIS' => 2, 'T219_Aliquota_COFINS' => 9), 'o fiscal da cotação de estoque');
+
+// 11. Do estoque para uma cotação que já existe, com a quantidade digitada na lista.
+$comprar = static function (int $produto, string $quantidade) use ($pede, $passa): void {
+    $passa('quantidade a comprar', $pede('comprasestoque', 'celula', array('chave' => (string) $produto, 'campo' => 'D009_Quantidade_Comprar', 'valor' => $quantidade)));
+    $passa('marcar', $pede('comprasestoque', 'comando/marcar', array('campo' => 'cotar', 'valor' => 'S', 'chaves' => array((string) $produto))));
+};
+$comprar(P1, '3,50');
+exigir(isset($pede('comprasestoque', 'comando/naCotacao', array('confirmado' => 'S', 'cotacao' => (string) ORIGEM))['erros']['cotacao']), 'a cotação de outra empresa não recebe');
+$nova = (string) $por('T218', array('C004_Id' => ID, 'D024_Id' => F1, 'Data_Emissao' => date('Y-m-d'), 'Valor_Total' => 100, 'Flag_Calcular_ICMS' => 'S', 'Flag_Revenda_Consumidor' => 'R'));
+$incluir = static fn (?Conexao $por = null): array => $pede('comprasestoque', 'comando/naCotacao', array('confirmado' => 'S', 'cotacao' => $nova), $por);
+$desfaz('incluir na cotação', array('INSERT INTO T219' => 1, 'UPDATE D009 SET D009_Flag_Cotar' => 1), $incluir);
+exigir(!isset($passa('incluir na cotação', $incluir())['mensagem']), 'sem aviso do fiscal');
+$confere($um('SELECT * FROM T219 WHERE T219_T218_Id = ' . $nova), array('T219_D009_Id' => P1, 'T219_Quantidade' => 3.5, 'T219_Flag_Origem_Produto' => '0', 'T219_D006_Id' => COMPRA, 'T219_Item' => 1), 'o item incluído na cotação');
+
+// 12. A OT do estoque: sem quantidade não sai; a que sai não aponta para pedido nenhum.
+$comprar(P2, '0,00');
+exigir(str_contains((string) ($pede('comprasestoque', 'comando/transferencia', array('confirmado' => 'S', 'empresa' => (string) ORIGEM))['geral'] ?? ''), 'Quantidade Comprar'), 'sem quantidade não transfere');
+$comprar(P2, '6,00');
+$transferirEstoque = static fn (?Conexao $por = null): array => $pede('comprasestoque', 'comando/transferencia', array('confirmado' => 'S', 'empresa' => (string) ORIGEM), $por);
+$desfaz('OT do estoque', array('INSERT INTO T225 ' => 1, 'UPDATE D009' => 1), $transferirEstoque);
+$otEstoque = $passa('OT do estoque', $transferirEstoque())['chave'];
+$confere($um('SELECT * FROM T224 JOIN T225 ON T225_T224_Id = T224_Id WHERE T224_Id = ' . (int) $otEstoque), array('T224_Flag_Tipo' => '2', 'T224_D024_Id' => F2, 'T225_D009_Id' => P2, 'T225_Quantidade' => 6, 'T225_D006_Id' => COMPRA), 'a OT do estoque');
+
+// 13. As montagens, do estoque e do pedido.
+$por('D042', array('D049_Id' => P3, 'D049_Id_Itens' => P4, 'C004_Id' => ID, 'Quantidade' => 2));
+$comprar(P3, '4,00');
+$montar = static fn (?Conexao $por = null): array => $pede('comprasestoque', 'comando/montagem', array('confirmado' => 'S'), $por);
+$desfaz('montagem do estoque', array('INSERT INTO T048' => 1, 'INSERT INTO T071' => 1, 'UPDATE D009' => 1), $montar);
+$passa('montagem do estoque', $montar());
+$montagem = $um("SELECT * FROM T047 JOIN T048 ON T048_T047_Id = T047_Id JOIN T071 ON T071_T048_Id = T048_Id JOIN D009 ON D009_Id = T048_D049_Id WHERE T047_Observacao = 'MONTAGEM ESTOQUE' AND T047_C004_Id = " . ID);
+$confere($montagem, array('T047_C007_Id' => ID, 'T048_D049_Id' => P3, 'T048_Quantidade' => 4, 'T048_Codigo_Produto' => 'FX-' . P3, 'T071_D009_Id' => P4, 'T071_Quantidade' => 2, 'D009_Flag_Cotar' => 'N', 'D009_Quantidade_Comprar' => 0), 'a montagem');
+$roda("UPDATE D049 SET D049_Flag_Tipo = 'MT' WHERE D049_Id = " . P3);
+// Dos 10, 1 já está no estoque e 4 estão na montagem de cima: faltam 5.
+$pedido(990209, P3, 10, array('Quantidade_Estoque' => 1, 'Flag_Gerar_Cotacao' => 'S', 'C007_Id_Comprador' => ID));
+$emergenciaMontar = static fn (?Conexao $por = null): array => $pede('montagensemergencia', 'comando/montagem', array('confirmado' => 'S'), $por, 'est', array('desabilitarMontagemEmergencia' => 'N'));
+$resposta = $emergenciaMontar();
+exigir(($resposta['ok'] ?? null) === true, 'montagem da emergência: ' . json_encode($resposta, JSON_UNESCAPED_UNICODE) . ' ' . $banco->erro());
+$confere($um("SELECT * FROM T047 JOIN T048 ON T048_T047_Id = T047_Id WHERE T047_Observacao = 'Montagem de emergência' AND T047_C004_Id = " . ID), array('T048_D049_Id' => P3, 'T048_Quantidade' => 5), 'a montagem do pedido');
+
+// 14. As parcelas da cotação: a primeira com o total, a segunda 30 dias depois, e a alteração que refaz o resto.
+$roda('UPDATE T218 SET T218_Valor_Total = 100 WHERE T218_Id = ' . $nova);
+$C029 = static fn (string $tela, string $caminho, array $post, ?Conexao $por = null): array => pedirJson('est', $tela, $caminho, post: $post, envio: true, permissoes: array(22, 170, 171), banco: $por ?? $banco, hardness: array('empresaAtual' => ID, 'C031' => $C031), usuario: ID)[1];
+$parcela = static fn (array $dados, ?Conexao $por = null): array => $C029('cotacoes', 'comando/adicionarParcela', $dados + array('chave' => $nova), $por);
+$passa('a primeira parcela', $parcela(array('primeiroTipo' => 'Prazo', 'primeiro' => '10', 'portador' => '')));
+$passa('a segunda parcela', $parcela(array('diasTipo' => 'I', 'dias' => '30')));
+$passa('a terceira parcela', $parcela(array('diasTipo' => 'F', 'dias' => '31')));
+$parcelas = static fn (): array => $todos('SELECT * FROM T220 WHERE T220_T218_Id = ' . $nova . ' ORDER BY T220_Numero_Parcela');
+$dia = static fn (string $quando): string => date('Y-m-d', strtotime($quando));
+[$p1, $p2, $p3] = $parcelas();
+$confere($p1, array('T220_Prazos_Dias' => 10, 'T220_Data_Vencimento' => $dia('+10 days'), 'T220_Valor_Parcela' => 100), 'a parcela 1');
+$confere($p2, array('T220_Numero_Parcela' => 2, 'T220_Prazos_Dias' => 40, 'T220_Data_Vencimento' => $dia('+40 days'), 'T220_Valor_Parcela' => 0), 'a parcela 2');
+exigir($p3['T220_Data_Vencimento'] === date('Y-m-t', strtotime(substr($p2['T220_Data_Vencimento'], 0, 8) . '01 +1 month')), 'o dia 31 cai no fim do mês seguinte: ' . $p3['T220_Data_Vencimento']);
+$mudar = static fn (array $p, string $campo, string $valor, ?Conexao $por = null): array => $C029('cotacoes', 'filha/parcelas/' . $nova . '/celula', array('chave' => $p['T220_Id'], 'campo' => $campo, 'valor' => $valor), $por);
+$desfaz('o valor da parcela', array('UPDATE T220 SET T220_Valor_Parcela' => 2), static fn (?Conexao $por = null): array => $mudar($p1, 'T220_Valor_Parcela', '33,33', $por));
+$passa('o valor da parcela', $mudar($p1, 'T220_Valor_Parcela', '33,33'));
+exigir(array_map('floatval', array_column($parcelas(), 'T220_Valor_Parcela')) === array(33.33, 33.33, 33.34), 'o resto vai para as seguintes: ' . json_encode(array_column($parcelas(), 'T220_Valor_Parcela')));
+exigir(($mudar($p1, 'T220_Valor_Parcela', '100,01')['ok'] ?? null) === false, 'não gera parcela negativa');
+$passa('o prazo da parcela', $mudar($p2, 'T220_Prazos_Dias', '45'));
+$confere($parcelas()[1], array('T220_Data_Vencimento' => $dia('+45 days')), 'o prazo refaz o vencimento');
+$passa('o vencimento da parcela', $mudar($p2, 'T220_Data_Vencimento', date('d/m/Y', strtotime('+90 days'))));
+$confere($parcelas()[1], array('T220_Prazos_Dias' => 90), 'o vencimento refaz o prazo');
+
+// 15. Importar os itens de outra OC.
+$oc = static fn (array $mais = array()): string => (string) $por('T224', $mais + array('C004_Id' => ID, 'D024_Id' => F1, 'D006_Id' => COMPRA, 'Data_Emissao' => date('Y-m-d'), 'Flag_Status' => '0', 'Flag_Tipo' => '1'));
+$destino = $oc();
+$origemOc = $oc();
+$por('T225', array('T224_Id' => $origemOc, 'C004_Id' => ID, 'D009_Id' => P1, 'Codigo_Produto' => 'FX-' . P1, 'Quantidade' => 2, 'Valor_Preco_Unitario' => 5, 'Valor_Preco_Sem_Desconto_Unitario' => 5, 'D006_Id' => COMPRA));
+$importarOc = static fn (string $de, string $confirmado = 'S', ?Conexao $por = null): array => $C029('ordens', 'comando/importar', array('chave' => $destino, 'origem' => $de, 'confirmado' => $confirmado), $por);
+exigir(isset($importarOc($destino)['erros']['origem']), 'ela mesma não');
+exigir(str_contains((string) ($importarOc($oc(array('D024_Id' => F2)))['geral'] ?? ''), 'Clientes diferentes'), 'de outro fornecedor não');
+exigir(isset($importarOc($origemOc, '')['confirmar']), 'importar pergunta antes');
+$desfaz('importar da OC', array('UPDATE T225 SET T225_T224_Id' => 1, 'T224_Gravar_Totalizacao_3' => 2), static fn (?Conexao $por = null): array => $importarOc($origemOc, 'S', $por));
+$passa('importar da OC', $importarOc($origemOc));
+$confere($um('SELECT * FROM T225 WHERE T225_T224_Id = ' . $destino), array('T225_Numero_Pedido_Venda' => substr($origemOc, 0, 6), 'T225_Quantidade' => 2), 'o item importado');
+$confere($um('SELECT COUNT(*) AS n FROM T225 WHERE T225_T224_Id = ' . $origemOc), array('n' => 0), 'a origem fica vazia');
+$passa('a parcela da OC', $C029('ordens', 'comando/adicionarParcela', array('chave' => $destino, 'primeiroTipo' => 'Prazo', 'primeiro' => '15')));
+$confere($um('SELECT * FROM T224 WHERE T224_Id = ' . $destino), array('T224_Prazos_Pagamentos' => '15 dias'), 'o texto dos prazos da OC');
+
+// 16. O PIS e a COFINS do conhecimento: sem o ICMS na base do PIS, com a redução na da COFINS.
+$roda("UPDATE D006 SET D006_Flag_Deduz_ICMS_Base_PIS = 'S', D006_Percentual_Reducao_COFINS = 50, D006_Aliquota_COFINS = 3 WHERE D006_Id = " . FRETE);
+$passa('PIS e COFINS do CT-e', $pede('conhecimentos', 'comando/pisCofins', array('chave' => $cte)));
+$confere($um('SELECT * FROM T084 WHERE T084_Id = ' . (int) $cte), array('T084_Valor_Base_PIS' => 88, 'T084_Aliquota_PIS' => 1.65, 'T084_Valor_PIS' => 1.45, 'T084_Valor_Base_COFINS' => 50, 'T084_Aliquota_COFINS' => 3, 'T084_Valor_COFINS' => 1.5), 'o PIS e a COFINS do conhecimento');
 
 echo "ok\n";

@@ -6,6 +6,8 @@ use Fx\Dominio\Estoque\Recalculo;
 use Fx\Framework\Contexto;
 use Fx\Framework\Literal;
 use Fx\Prog\Est\Comprasemergencia\Ordem;
+use Fx\Prog\Est\Emergencia\Escrita;
+use Fx\Prog\Est\Emergencia\Fiscal;
 
 /**
  * Calcular, marcar e gerar a cotação ou a OC (est009/grid_func-ajax.php:267, 469, 876 e 1045, e
@@ -149,6 +151,7 @@ final class Geracao
         $ipi = $contexto->configuracao('comprasCalcularIPI') === 'S' ? 'S' : 'N';
         $icms = $contexto->configuracao('comprasCalcularICMS') === 'S' ? 'S' : 'N';
         $primeira = '';
+        $geradas = array();
         foreach ($grupos as $grupoFornecedor) {
             if (!is_array($grupoFornecedor) || !isset($grupoFornecedor['ids'])) {
                 continue;
@@ -189,61 +192,143 @@ final class Geracao
                 $banco->desfazer();
                 return array('ok' => false, 'geral' => self::NENHUM);
             }
-            $itens = $banco->consultar(
-                "SELECT 'fx_cotar_itens' AS fx_origem, D001_Codigo_Produto, D001_Descricao_Produto, D009_Quantidade_Comprar,"
-                . ' D009_Quantidade_Comprar_Calculada, D009_Id, D041_Valor_Base, D009_C004_Id, D005_Id, D037_Id, D083_Codigo_Produto_Fornecedor'
-                . ' FROM D009 LEFT JOIN D049 ON D049_Id = D009_D049_Id LEFT JOIN D001 ON D001_Id = D049_D001_Id'
-                . ' LEFT JOIN D037 ON D037_Id = D001_D037_Id LEFT JOIN D005 ON D005_Id = D001_D005_Id'
-                . ' LEFT JOIN D041 ON D041_D049_Id = D049_Id LEFT JOIN D083 ON D083_D001_Id = D001_Id AND D083_D024_Id = ' . (int) $grupoFornecedor['id']
-                . ' WHERE D009_Id IN (' . implode(', ', $ids) . ') GROUP BY D009_Id'
-            );
-            // Sem item, a cotação sairia vazia.
-            if ($itens === false || $itens === array()) {
+            $novos = self::itens($contexto, $cotacao, (string) $grupoFornecedor['id'], $ids);
+            if (is_string($novos)) {
                 $banco->desfazer();
-                return array('ok' => false, 'geral' => self::LEITURA);
+                return array('ok' => false, 'geral' => $novos);
             }
-            $item = 1;
-            foreach ($itens as $linha) {
-                $quantidade = (float) ($linha['D009_Quantidade_Comprar'] ?? 0);
-                if ($quantidade <= 0) {
-                    $quantidade = (float) ($linha['D009_Quantidade_Comprar_Calculada'] ?? 0);
-                }
-                if ($quantidade < 0) {
-                    $quantidade = 0;
-                }
-                $gravado = self::inserir($banco, 'T219', array(
-                    'T219_T218_Id' => $cotacao,
-                    'T219_C004_Id' => (string) ($linha['D009_C004_Id'] ?? $contexto->empresa),
-                    'T219_Codigo_Produto' => (string) ($linha['D001_Codigo_Produto'] ?? ''),
-                    // A D083 guarda 30 caracteres e a T219, 25.
-                    'T219_Codigo_Substituto' => mb_substr((string) ($linha['D083_Codigo_Produto_Fornecedor'] ?? ''), 0, 25),
-                    'T219_Descricao_Produto' => (string) ($linha['D001_Descricao_Produto'] ?? ''),
-                    'T219_Quantidade' => (string) $quantidade,
-                    'T219_Valor_Custo_Unitario' => (string) ($linha['D041_Valor_Base'] ?? '0'),
-                    'T219_D009_Id' => (string) ($linha['D009_Id'] ?? ''),
-                    'T219_Item' => (string) $item,
-                    'T219_D037_Id' => (string) ($linha['D037_Id'] ?? '0'),
-                    'T219_D005_Id' => (string) ($linha['D005_Id'] ?? '0'),
-                ));
-                if ($gravado === false) {
-                    $banco->desfazer();
-                    return array('ok' => false, 'geral' => self::NENHUM);
-                }
-                $produto = (string) ($linha['D009_Id'] ?? '');
-                if (ctype_digit($produto) && $banco->executar(
-                    "UPDATE D009 SET D009_Flag_Cotar = 'N', D009_C007_Id_Comprar = '0' WHERE D009_Id = " . $produto
-                ) === false) {
-                    $banco->desfazer();
-                    return array('ok' => false, 'geral' => self::NENHUM);
-                }
-                $item++;
-            }
+            $geradas[$cotacao] = $novos;
         }
         if (!$banco->confirmar()) {
             $banco->desfazer();
             return array('ok' => false, 'geral' => self::NENHUM);
         }
-        return array('ok' => true, 'chave' => $primeira);
+        return Escrita::gerado($primeira, Fiscal::daCotacao($contexto, $geradas));
+    }
+
+    /**
+     * Os marcados numa cotação que já existe, de qualquer fornecedor (adicionarProdutosCotacao, est009/grid_func-ajax.php;
+     * EST015::insereItemEstoque, EST015.php:7972). Diferença: a cotação tem de ser da empresa da sessão.
+     *
+     * @return array<string, mixed>
+     */
+    public static function naCotacao(Contexto $contexto, string $confirmado, string $cotacao): array
+    {
+        $banco = $contexto->banco;
+        $cotacao = trim($cotacao);
+        $dona = $banco === null || !ctype_digit($cotacao) ? array() : $banco->consultar(
+            "SELECT 'fx_cotar_existe' AS fx_origem, T218_D024_Id FROM T218 WHERE T218_Id = ? AND T218_C004_Id = ?",
+            array($cotacao, $contexto->empresa)
+        );
+        if ($banco === null || $dona === array()) {
+            return array('ok' => false, 'erros' => array('cotacao' => Escrita::SEM_COTACAO));
+        }
+        $marcados = self::marcados($contexto);
+        if ($dona === false || $marcados === false) {
+            return array('ok' => false, 'geral' => self::LEITURA);
+        }
+        if ($marcados === array()) {
+            return array('ok' => false, 'geral' => self::NENHUM);
+        }
+        $n = count($marcados);
+        if ($confirmado !== 'S') {
+            return array('ok' => false, 'confirmar' => 'Incluir ' . $n . ($n === 1 ? ' produto' : ' produtos') . ' na cotação ' . $cotacao . '?');
+        }
+        if (!$banco->iniciar()) {
+            return array('ok' => false, 'geral' => self::NENHUM);
+        }
+        $novos = self::itens($contexto, $cotacao, (string) (int) ($dona[0]['T218_D024_Id'] ?? 0), array_map(static fn (array $m): string => (string) $m['D009_Id'], $marcados), true);
+        if (is_string($novos) || !$banco->confirmar()) {
+            $banco->desfazer();
+            return array('ok' => false, 'geral' => is_string($novos) ? $novos : self::NENHUM);
+        }
+        return Escrita::gerado($cotacao, Fiscal::daCotacao($contexto, array($cotacao => $novos)));
+    }
+
+    /**
+     * A OT dos marcados (est009/grid_func-ajax.php:641-665): aqui a sugestão não vale, a Qtde comprar tem de estar preenchida.
+     *
+     * @return array<string, mixed>
+     */
+    public static function transferencia(Contexto $contexto, string $confirmado, string $empresa): array
+    {
+        $marcados = self::marcados($contexto);
+        if ($marcados === false) {
+            return array('ok' => false, 'geral' => self::LEITURA);
+        }
+        if ($marcados === array()) {
+            return array('ok' => false, 'geral' => self::NENHUM);
+        }
+        $sem = count(array_filter($marcados, static fn (array $m): bool => (float) $m['Falta'] <= 0));
+        if ($sem > 0) {
+            return array('ok' => false, 'geral' => $sem === 1 ? "Existe 1 item que não foi preenchido a 'Quantidade Comprar'." : 'Existem ' . $sem . " itens que não foram preenchidos a 'Quantidade Comprar'.");
+        }
+        $n = count($marcados);
+        return $confirmado === 'S' ? Escrita::ordemDeTransferencia($contexto, $marcados, $empresa)
+            : array('ok' => false, 'confirmar' => 'Deseja gerar uma Ordem de Transferência para ' . ($n === 1 ? '1 item selecionado?' : 'os ' . $n . ' itens selecionados?'));
+    }
+
+    /** O que a pessoa marcou para cotar. @return list<array<string, mixed>>|false */
+    private static function marcados(Contexto $contexto): array|false
+    {
+        return $contexto->banco?->consultar(
+            "SELECT 'fx_estoque_marcados' AS fx_origem, D009_Id, D009_D049_Id AS D049_Id, D001_Codigo_Produto, D009_Quantidade_Comprar AS Falta"
+            . ' FROM D009 LEFT JOIN D049 ON D049_Id = D009_D049_Id LEFT JOIN D001 ON D001_Id = D049_D001_Id'
+            . " WHERE D009_Flag_Cotar = 'S' AND D009_C004_Id = ? AND D009_C007_Id_Comprar = ? ORDER BY D009_Id",
+            array($contexto->empresa, $contexto->usuario)
+        ) ?? false;
+    }
+
+    /**
+     * Os produtos do estoque como itens da cotação, dentro da transação de quem chama. Gasta a marca de cotar.
+     *
+     * @param list<string> $ids
+     * @param bool $comOrigem só a manual leva a origem da mercadoria (EST015.php:8039)
+     * @return list<string>|string os itens gravados, ou a falha
+     */
+    private static function itens(Contexto $contexto, string $cotacao, string $fornecedor, array $ids, bool $comOrigem = false): array|string
+    {
+        $banco = $contexto->banco;
+        $itens = $banco->consultar(
+            "SELECT 'fx_cotar_itens' AS fx_origem, D001_Codigo_Produto, D001_Descricao_Produto, D009_Quantidade_Comprar,"
+            . ' D009_Quantidade_Comprar_Calculada, D009_Id, D041_Valor_Base, D009_C004_Id, D005_Id, D037_Id, D083_Codigo_Produto_Fornecedor, D049_Origem_Mercadoria'
+            . ' FROM D009 LEFT JOIN D049 ON D049_Id = D009_D049_Id LEFT JOIN D001 ON D001_Id = D049_D001_Id'
+            . ' LEFT JOIN D037 ON D037_Id = D001_D037_Id LEFT JOIN D005 ON D005_Id = D001_D005_Id'
+            . ' LEFT JOIN D041 ON D041_D049_Id = D049_Id LEFT JOIN D083 ON D083_D001_Id = D001_Id AND D083_D024_Id = ' . (int) $fornecedor
+            . ' WHERE D009_Id IN (' . implode(', ', $ids) . ') GROUP BY D009_Id'
+        );
+        // Sem item, a cotação sairia vazia.
+        if ($itens === false || $itens === array()) {
+            return self::LEITURA;
+        }
+        $novos = array();
+        foreach ($itens as $indice => $linha) {
+            $quantidade = (float) ($linha['D009_Quantidade_Comprar'] ?? 0);
+            if ($quantidade <= 0) {
+                $quantidade = max(0, (float) ($linha['D009_Quantidade_Comprar_Calculada'] ?? 0));
+            }
+            $gravado = self::inserir($banco, 'T219', array(
+                'T219_T218_Id' => $cotacao,
+                'T219_C004_Id' => (string) ($linha['D009_C004_Id'] ?? $contexto->empresa),
+                'T219_Codigo_Produto' => (string) ($linha['D001_Codigo_Produto'] ?? ''),
+                // A D083 guarda 30 caracteres e a T219, 25.
+                'T219_Codigo_Substituto' => mb_substr((string) ($linha['D083_Codigo_Produto_Fornecedor'] ?? ''), 0, 25),
+                'T219_Descricao_Produto' => (string) ($linha['D001_Descricao_Produto'] ?? ''),
+                'T219_Quantidade' => (string) $quantidade,
+                'T219_Valor_Custo_Unitario' => (string) ($linha['D041_Valor_Base'] ?? '0'),
+                'T219_D009_Id' => (string) ($linha['D009_Id'] ?? ''),
+                'T219_Item' => (string) ($indice + 1),
+                'T219_D037_Id' => (string) ($linha['D037_Id'] ?? '0'),
+                'T219_D005_Id' => (string) ($linha['D005_Id'] ?? '0'),
+            ) + ($comOrigem ? array('T219_Flag_Origem_Produto' => (string) ($linha['D049_Origem_Mercadoria'] ?? '')) : array()));
+            if ($gravado === false || $banco->executar(
+                "UPDATE D009 SET D009_Flag_Cotar = 'N', D009_C007_Id_Comprar = '0' WHERE D009_Id = " . (int) ($linha['D009_Id'] ?? 0)
+            ) === false) {
+                return self::NENHUM;
+            }
+            $novos[] = $gravado;
+        }
+        return $novos;
     }
 
     /** @return array{ok: bool, geral?: string, confirmar?: string, chave?: string, abrir?: array{chave: string, titulo: string, rota: string}} */

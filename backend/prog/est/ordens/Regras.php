@@ -20,8 +20,8 @@ final class Regras extends Base
     public const RECUSA = 'Aqui a ordem de compra só se consulta: inclua e edite pela aba Ordem Compra do S.R.M.';
     public const APROVADA = 'Ordem de Compra já está aprovada!';
     public const COM_PEDIDO = 'Já foi gerado um Pedido para esta Ordem de Transferência.';
-    /** As observações se mudam mesmo na OC travada (T224.php:112-114). */
-    private const OBSERVACOES = array('T224_Observacao', 'T224_Observacao_Comercial', 'T224_Observacao_Nota_Fiscal', 'T224_Observacao_1');
+    /** As observações se mudam mesmo na OC travada (T224.php:112-114); a do pagamento tinha botão próprio (EST016::gravarObservacao). */
+    private const OBSERVACOES = array('T224_Observacao', 'T224_Observacao_Comercial', 'T224_Observacao_Nota_Fiscal', 'T224_Observacao_1', 'T224_Observacao_Pagamento');
 
     /** Só a OC da empresa da sessão, como a lista (Grade.php). */
     public function pertence(Contexto $contexto, string $id): bool

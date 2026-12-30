@@ -42,6 +42,7 @@ final class Formulario implements Parte
             ->escolhaDaBase('T218_D036_Id', 'Tipo transporte', 'D036', 'D036_Id', 'D036_Tipo_Transporte', '', true, array('largura' => 3))
             ->data('T218_Data_Finalizado_Fornecedor', 'Fornecedor finalizou', array('largura' => 3))
             ->areaDeTexto('T218_Observacao', 'Observação')
+            ->areaDeTexto('T218_Observacao_Pagamento', 'Observação do pagamento')
             // form.php:247: a hora da inclusão vai para a auxiliar.
             ->campo('T218A_Hora_Emissao', 'hidden', 'Hora emissão', array('value' => date('H:i:s')))
             // est015FormTotalOrcamento (form.php:1651-1760): os totais que a T218_Gravar_Totalizacao_3 grava,
