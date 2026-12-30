@@ -90,6 +90,8 @@ final class Tela extends Base
             array('nome' => 'valorTotal', 'rotulo' => 'Definir valor total', 'campos' => array(array('id' => 'valor', 'rotulo' => 'Valor Total (R$)', 'tipo' => 'texto', 'obrigatorio' => true,
                 'valor' => number_format((float) ($t218['T218_Valor_Total'] ?? 0), 2, ',', '.')))),
             array('nome' => 'parcelas', 'rotulo' => 'Gerar parcelas', 'campos' => $parcelas),
+            // est015FormAdicionarParcela_btn (est015/form.php): os mesmos campos, sem o número de parcelas nem o que vai na primeira.
+            array('nome' => 'adicionarParcela', 'rotulo' => 'Adicionar parcela', 'campos' => array_slice($parcelas, 1, 5)),
             // Gerar O.C. (srm001/grid.php:1128): os itens marcados, ainda sem OC.
             array('nome' => 'gerarOc', 'rotulo' => 'Gerar OC'),
             // Importar Ítens (content.php:198): o campo do legado se chama "Ordem de compra" (form.php:3874), mas é a cotação.
@@ -131,7 +133,7 @@ final class Tela extends Base
             return Chamada::abrir($contexto, 'T218', $id);
         }
         $valor = (string) ($dados['valor'] ?? '');
-        if (!in_array($nome, array('ipv', 'desconto', 'descontoReais', 'valorTotal', 'parcelas', 'gerarOc', 'mudarEmpresa', 'importar', 'analise', 'cancelar', 'imprimir', 'email', 'whatsapp'), true)) {
+        if (!in_array($nome, array('ipv', 'desconto', 'descontoReais', 'valorTotal', 'parcelas', 'adicionarParcela', 'gerarOc', 'mudarEmpresa', 'importar', 'analise', 'cancelar', 'imprimir', 'email', 'whatsapp'), true)) {
             return null;
         }
         if (!$this->regras()->pertence($contexto, $id)) {
@@ -143,6 +145,7 @@ final class Tela extends Base
             'descontoReais' => Precos::emReais($contexto, $id, $valor, false),
             'valorTotal' => Precos::emReais($contexto, $id, $valor, true),
             'parcelas' => Parcelas::gerar($contexto, $id, $dados),
+            'adicionarParcela' => Parcela::adicionar($contexto, 'T220', 'T218', $id, $dados),
             'gerarOc' => Gerar::executar($contexto, $id, $dados),
             'mudarEmpresa' => Empresas::mudar($contexto, $id, (string) ($dados['empresa'] ?? '')),
             'importar' => Importar::itens($contexto, $id, (string) ($dados['origem'] ?? '')),

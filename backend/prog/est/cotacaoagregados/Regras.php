@@ -4,6 +4,7 @@ namespace Fx\Prog\Est\Cotacaoagregados;
 
 use Fx\Framework\Contexto;
 use Fx\Framework\Tela\Regras as Base;
+use Fx\Prog\Est\Cotacaoprodutos\Itens;
 
 /**
  * O agregado é de um item de cotação da empresa. O legado não totaliza ao gravar o agregado, só ao
@@ -43,6 +44,6 @@ final class Regras extends Base
     {
         $linhas = ctype_digit($item) ? $contexto->banco?->consultar('SELECT T219_T218_Id FROM T219 WHERE T219_Id = ' . $item) : null;
         $cotacao = is_array($linhas) ? (string) ($linhas[0]['T219_T218_Id'] ?? '') : '';
-        return ctype_digit($cotacao) ? array("CALL T219_Gravar_Totalizacao('" . $item . "')", "CALL T218_Gravar_Totalizacao_3('" . $cotacao . "')") : array();
+        return ctype_digit($cotacao) ? array(Itens::totalizar((string) $item), "CALL T218_Gravar_Totalizacao_3('" . $cotacao . "')") : array();
     }
 }

@@ -59,8 +59,8 @@ final class Aliquotas
             . ' LEFT JOIN D088 AS Com ON Com.D088_Id = D006_D088_Id LEFT JOIN D088 AS Sem ON Sem.D088_Id = D006_D088_Id_Sem_Aliquota'
             . ' WHERE D006_Id = ' . $d006);
         $q = static fn (string $v): string => Literal::texto($v);
-        $produtos = $banco->consultar('SELECT *, D009_IPI_compra(' . $q($empresa) . ',D009_Id,' . $q($fornecedor) . ',' . $q($d006) . ",'1'," . $q($acp) . ',NULL) AS Aliquota_IPI,'
-            . ' D009_IPI_compra(' . $q($empresa) . ',D009_Id,' . $q($fornecedor) . ',' . $q($d006) . ",'2'," . $q($acp) . ',NULL) AS Percentual_Reducao_IPI,'
+        $produtos = $banco->consultar('SELECT *, D009_IPI_compra(' . $q($empresa) . ',D009_Id,' . $q($fornecedor) . ',' . $q($d006) . ",'1'," . (int) $acp . ',NULL) AS Aliquota_IPI,'
+            . ' D009_IPI_compra(' . $q($empresa) . ',D009_Id,' . $q($fornecedor) . ',' . $q($d006) . ",'2'," . (int) $acp . ',NULL) AS Percentual_Reducao_IPI,'
             . " IFNULL(D009_Origem_Mercadoria, '') AS D009_Origem_Mercadoria FROM D001"
             . ' LEFT JOIN D049 ON D001_Id=D049_D001_Id LEFT JOIN D009 ON D049_Id=D009_D049_Id LEFT JOIN D037 ON D037_Id=D001_D037_Id'
             . ' LEFT JOIN D005 ON D005_Id=D001_D005_Id OR D005_Id = (SELECT T025_D005_Id FROM D001 LEFT JOIN T025 ON T025_D015_Id=D001_D015_Id AND T025_D002_Id=D001_D002_Id WHERE D001_Id=D001_Id LIMIT 1)'

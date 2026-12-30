@@ -7,6 +7,8 @@ namespace Fx\Prog\Est\Ordens;
 use Fx\Framework\Banco\Conexao;
 use Fx\Framework\Contexto;
 use Fx\Framework\Literal;
+use Fx\Prog\Est\Emergencia\Escrita;
+use Fx\Prog\Est\Emergencia\Fiscal;
 
 /** Dividir, mudar a empresa, transferir, coletar e faturar a ordem. A origem é EST016. */
 final class Movimento
@@ -432,7 +434,7 @@ final class Movimento
             $banco->desfazer();
             return self::geral(Precos::FALHA);
         }
-        return array('ok' => true, 'chave' => $nova);
+        return Escrita::gerado($nova, Fiscal::daOrdem($contexto, array($nova => array($item))));
     }
 
     /** As travas de verificaAlcada antes da coleta (form_func-ajax.php:1239-1290). verificaDadosOrdemCompra fica de fora. */

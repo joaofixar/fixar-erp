@@ -37,7 +37,7 @@ final class Precos
                 . ' T219_Percentual_Desconto = IF(T219_Valor_Preco_Original > 0, (1 - (T219_Valor_Preco_Unitario / T219_Valor_Preco_Original)) * 100, 0),'
                 . ' T219_Valor_Desconto_Unitario = IF(T219_Valor_Preco_Original > 0, (T219_Valor_Preco_Original * (T219_Valor_Preco_Unitario / 100)), 0)'
                 . ' WHERE T219_Id = ' . $id;
-            $passos[] = "CALL T219_Gravar_Totalizacao('" . $id . "')";
+            $passos[] = Itens::totalizar((string) $id);
         }
         return self::gravar($contexto, $cotacao, array($passos));
     }
@@ -104,7 +104,7 @@ final class Precos
             if ($sql !== '') {
                 $passos[] = $sql . ' WHERE T219_Id = ' . $id;
             }
-            $passos[] = "CALL T219_Gravar_Totalizacao('" . $id . "')";
+            $passos[] = Itens::totalizar((string) $id);
         }
         return $passos;
     }

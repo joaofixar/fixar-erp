@@ -55,7 +55,7 @@ final class Regras extends Base
                 . ' SET T219_C004_Id = ' . $contexto->empresa . ', T219_Item = 9999, T219_Codigo_Produto = D001_Codigo_Produto, T219_Flag_Pre_Cadastro = D001_Flag_Pre_Cadastro'
                 . ' WHERE T219_Id = ' . $id,
                 Itens::precos($id),
-                "CALL T219_Gravar_Totalizacao('" . $id . "')",
+                Itens::totalizar($id),
                 'UPDATE T218 JOIN T219 ON T219_T218_Id = T218_Id SET T218_D006_Id = T219_D006_Id'
                 . ' WHERE T219_Id = ' . $id . ' AND (T218_D006_Id IS NULL OR T218_D006_Id <= 0)',
             ),
@@ -94,7 +94,7 @@ final class Regras extends Base
     public function depoisDeAlterar(Contexto $contexto, string $id): array
     {
         return array_merge(
-            array(Itens::precos($id), "CALL T219_Gravar_Totalizacao('" . $id . "')"),
+            array(Itens::precos($id), Itens::totalizar($id)),
             Itens::refazerCotacao(Itens::cotacaoDoItem($contexto, $id)),
             Itens::homologar($id),
             Itens::codigoNoFornecedor($id),

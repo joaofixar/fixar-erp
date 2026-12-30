@@ -63,8 +63,8 @@ final class Aliquotas
         $c = is_array($cfops) ? ($cfops[0] ?? array()) : array();
         // 6613-6648: o produto, com o IPI de compra pela função do banco.
         $q = static fn (string $v): string => Literal::texto($v);
-        $produtos = $banco->consultar('SELECT *, D009_IPI_compra(' . $q($empresa) . ',D009_Id,' . $q($fornecedor) . ',' . $q($d006) . ",'1'," . $q($acp) . ',NULL) AS Aliquota_IPI,'
-            . ' D009_IPI_compra(' . $q($empresa) . ',D009_Id,' . $q($fornecedor) . ',' . $q($d006) . ",'2'," . $q($acp) . ',NULL) AS Percentual_Reducao_IPI,'
+        $produtos = $banco->consultar('SELECT *, D009_IPI_compra(' . $q($empresa) . ',D009_Id,' . $q($fornecedor) . ',' . $q($d006) . ",'1'," . (int) $acp . ',NULL) AS Aliquota_IPI,'
+            . ' D009_IPI_compra(' . $q($empresa) . ',D009_Id,' . $q($fornecedor) . ',' . $q($d006) . ",'2'," . (int) $acp . ',NULL) AS Percentual_Reducao_IPI,'
             . " IFNULL(D009_Origem_Mercadoria, '') AS D009_Origem_Mercadoria FROM D001"
             . ' LEFT JOIN D049 ON D001_Id=D049_D001_Id LEFT JOIN D009 ON D049_Id=D009_D049_Id LEFT JOIN D037 ON D037_Id=D001_D037_Id'
             . ' LEFT JOIN D005 ON D005_Id=D001_D005_Id OR D005_Id = (SELECT T025_D005_Id FROM D001 LEFT JOIN T025 ON T025_D015_Id=D001_D015_Id AND T025_D002_Id=D001_D002_Id WHERE D001_Id=D001_Id LIMIT 1)'
@@ -324,7 +324,7 @@ final class Aliquotas
             'INSERT INTO T219A (T219A_T219_Id, ' . implode(', ', array_keys($auxiliar)) . ') VALUES (' . $id . ', ' . implode(', ', $auxiliar) . ')'
             . ' ON DUPLICATE KEY UPDATE ' . implode(', ', array_map(static fn (string $k): string => $k . ' = VALUES(' . $k . ')', array_keys($auxiliar))),
             'INSERT INTO T218A (T218A_T218_Id) SELECT ' . $cab['T218_Id'] . ' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM T218A WHERE T218A_T218_Id = ' . $cab['T218_Id'] . ')',
-            "CALL T219_Gravar_Totalizacao('" . $id . "')",
+            Itens::totalizar($id),
         );
     }
 }

@@ -6,6 +6,7 @@ use Fx\Framework\Contexto;
 use Fx\Framework\Formulario\Validacao;
 use Fx\Framework\Pedido;
 use Fx\Framework\Tela\Regras as Base;
+use Fx\Prog\Est\Cotacaoprodutos\Itens;
 
 /**
  * O cabeçalho da cotação: a gravação do est015FormOrcamento (src/hardness3/prog/est/est015/form.php:290-411)
@@ -91,7 +92,7 @@ final class Regras extends Base
         $sql = array('UPDATE T218 LEFT JOIN D024 ON D024_Id = T218_D024_Id SET T218_Nome_Cliente = D024_Nome_Empresa, T218_D018_Id = D024_D018_Id WHERE T218_Id = ' . $id);
         $itens = $contexto->banco?->consultar('SELECT T219_Id FROM T219 WHERE T219_T218_Id = ' . $id);
         foreach (is_array($itens) ? array_column($itens, 'T219_Id') : array() as $item) {
-            $sql[] = "CALL T219_Gravar_Totalizacao('" . (int) $item . "')";
+            $sql[] = Itens::totalizar((string) $item);
         }
         // T218.php:85-110: fora de N, A e L, sem OC fica P (ou C se perdida); com OC, F (ou C).
         $sql[] = 'UPDATE T218 SET T218_Flag_Status_Orcamento = CASE'

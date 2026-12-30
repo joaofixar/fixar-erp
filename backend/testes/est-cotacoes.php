@@ -114,7 +114,7 @@ $banco = (new BancoFalso())->quando('FROM D013', array(array('D013_Id' => '31', 
 exigir($status === 200 && array_column($ficha['campos'], 'id') === array(
     'T218_Flag_Destino_Produto', 'T218_D024_Id', 'T218_Data_Emissao', 'T218_Flag_Acp', 'T218_D013_Id', 'T218_D006_Id', 'T218_C007_Id_Vendedor_Interno',
     'T218_Prazo_Entrega', 'T218_Forma_Pagamento', 'T218_Flag_Frete', 'T218_D022_Id', 'T218_Valor_Frete', 'T218_D036_Id', 'T218_Data_Finalizado_Fornecedor',
-    'T218_Observacao', 'T218A_Hora_Emissao', 'T218_Valor_Total_Produtos_Sem_Desconto', 'T218_Valor_Desconto', 'T218_Valor_Total_Produtos',
+    'T218_Observacao', 'T218_Observacao_Pagamento', 'T218A_Hora_Emissao', 'T218_Valor_Total_Produtos_Sem_Desconto', 'T218_Valor_Desconto', 'T218_Valor_Total_Produtos',
     'T218_Valor_ST', 'T218_Valor_Total_IPI', 'T218_Valor_Total_ICMS', 'T218_Valor_Total_Servicos', 'T218_Valor_Despesas_Acessorias',
     'T218_Valor_Total_Agregados', 'T218_Valor_Troca', 'T218_Peso_Total', 'T218_Valor_Total',
 ), 'os campos do layout do legado (form.php:111) e os totais (form.php:1651): ' . $status . ' ' . json_encode(array_column($ficha['campos'] ?? array(), 'id')));
@@ -125,7 +125,7 @@ $cabecalho = array(
     'T218_Flag_Destino_Produto' => '2', 'T218_D024_Id' => '55', 'T218_Data_Emissao' => '15/12/2026', 'T218_Flag_Acp' => '6', 'T218_D013_Id' => '31',
     'T218_D006_Id' => '12', 'T218_C007_Id_Vendedor_Interno' => '7', 'T218_Prazo_Entrega' => '10 dias', 'T218_Forma_Pagamento' => '28 ddl',
     'T218_Flag_Frete' => '0', 'T218_D022_Id' => '', 'T218_Valor_Frete' => '0,00', 'T218_D036_Id' => '', 'T218_Data_Finalizado_Fornecedor' => '',
-    'T218_Observacao' => '', 'T218A_Hora_Emissao' => '10:00:00',
+    'T218_Observacao' => '', 'T218_Observacao_Pagamento' => '', 'T218A_Hora_Emissao' => '10:00:00',
 );
 $banco = (new BancoFalso(array(array('existe' => '1'))))
     ->quando('FROM D013', array(array('D013_Id' => '31', 'texto' => 'ANA')))

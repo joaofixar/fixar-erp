@@ -282,7 +282,7 @@ final class Json
                 }
             }
         }
-        if (!isset($proprio['cabecalho']) && ($aba !== '' || $tela->formulario($contexto) === null)) {
+        if (!isset($proprio['cabecalho'])) {
             $daLinha = self::cabecalhoDaLinha($tela, $contexto, $chave, $aba);
             if ($daLinha !== array()) {
                 $proprio['cabecalho'] = $daLinha;
@@ -312,7 +312,7 @@ final class Json
     private const RESUMO_DA_LINHA = 14;
 
     /**
-     * O cabeçalho do inspetor da lista que não tem formulário (as listas do S.R.M., as abas de
+     * O cabeçalho do inspetor da lista que não tem o seu (as listas do S.R.M., as parcelas, as abas de
      * outra lista): o título e as colunas visíveis da própria linha, com o valor como a grade mostra.
      *
      * @return array{titulo?: string, resumo?: list<array{rotulo: string, valor: string}>, selos?: list<string>}

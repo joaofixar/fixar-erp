@@ -175,6 +175,17 @@ final class Itens
     }
 
     /**
+     * A totalização do item. A rotina do Hardness acaba sempre no erro 1054: a parte da Reforma, a última, cita a
+     * coluna do ICMS desonerado, que a T219 não tem. O Hardness ignora o erro e fica com o que a rotina já gravou; aqui, sem o
+     * bloco, nenhum item da cotação grava. Só esse erro passa.
+     * shortcut: o T219A_Valor_IBS e o T219A_Valor_Total_Reforma ficam sem cálculo, como lá, até a coluna existir no banco.
+     */
+    public static function totalizar(string $id): string
+    {
+        return "BEGIN NOT ATOMIC DECLARE CONTINUE HANDLER FOR 1054 BEGIN END; CALL T219_Gravar_Totalizacao('" . (int) $id . "'); END";
+    }
+
+    /**
      * O CFOP pela regra e as alíquotas dos itens marcados: est015atualizarCFOP (EST015.php:7493-7529) e o
      * laço do atualizarAliquota (form_func-ajax.php:366-520), que recusa a cotação com item em OC. Um item
      * com erro desfaz todos (o legado grava os outros); a lista de erros volta inteira.

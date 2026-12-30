@@ -9,8 +9,8 @@ use Fx\Framework\Tela\Parte;
 use Fx\Prog\Est\Cotacoes\Grade as DasCotacoes;
 
 /**
- * est015GridPagamentos (src/hardness3/prog/est/est015/grid.php:1161-1190). Fica de fora a edição de
- * prazo, vencimento, valor e portador na lista (grid_func-ajax atualizarParcelas).
+ * est015GridPagamentos (src/hardness3/prog/est/est015/grid.php:1161-1190). O portador se altera
+ * na janela da parcela; o resto, também na lista (grid_func-ajax atualizarParcelas).
  */
 final class Grade implements Parte
 {
@@ -23,9 +23,9 @@ final class Grade implements Parte
             ->ordenar('T220_Numero_Parcela')
             ->coluna('T220_Id', 'Id', array('chavePrimaria' => true, 'tipo' => 'numero', 'estreita' => true))
             ->coluna('T220_Numero_Parcela', 'Parcela', array('tipo' => 'numero', 'estreita' => true, 'titulo' => true))
-            ->coluna('T220_Prazos_Dias', 'Prazos', array('tipo' => 'numero', 'estreita' => true))
-            ->coluna('T220_Data_Vencimento', 'Vencimento', array('tipo' => 'data'))
-            ->coluna('T220_Valor_Parcela', 'Valor parcela', DasCotacoes::total())
+            ->coluna('T220_Prazos_Dias', 'Prazos', array('colunaEditar' => true, 'tipo' => 'numero', 'estreita' => true))
+            ->coluna('T220_Data_Vencimento', 'Vencimento', array('colunaEditar' => true, 'tipo' => 'data'))
+            ->coluna('T220_Valor_Parcela', 'Valor parcela', array('colunaEditar' => true) + DasCotacoes::total())
             ->coluna('D031_Portador', 'Portador')
             ->definicao();
     }

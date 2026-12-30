@@ -8,7 +8,7 @@ use Fx\Framework\Tela\Base;
 
 /**
  * Compras internacionais, no estoque (est019GridComprasEstoque, est019/grid.php:12-420), com as de emergência ao lado
- * (est019/tab.php:246-268). É aba da Importação. Gerar Montagem não foi portado, como na compra nacional.
+ * (est019/tab.php:246-268). É aba da Importação. Gerar Montagem não foi portado aqui.
  */
 final class Tela extends Base
 {

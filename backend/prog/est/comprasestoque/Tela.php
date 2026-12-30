@@ -5,12 +5,14 @@ namespace Fx\Prog\Est\Comprasestoque;
 use Fx\Framework\Contexto;
 use Fx\Framework\Definicao;
 use Fx\Framework\Tela\Base;
+use Fx\Prog\Est\Cotacoes\Empresas;
 use Fx\Prog\Est\Emergencia\Faltas;
+use Fx\Prog\Est\Emergencia\Montagem;
 
 /**
  * Compras de estoque do S.R.M. (srm001TabComprasEstoqueModelos, src/hardness3/prog/srm/srm001/tab.php:303-311),
- * os modelos M1 a M4 das grades do est009. A ficha não inclui: marcar, calcular e gerar a cotação
- * ou a OC são comandos da lista (est009/grid_func-ajax.php:267, 469, 876 e 1045).
+ * os modelos M1 a M4 das grades do est009. Na lista se altera a quantidade a comprar; marcar, calcular
+ * e gerar a cotação, a OC, a transferência ou a montagem são comandos (est009/grid_func-ajax.php:267, 469, 876 e 1045).
  */
 final class Tela extends Base
 {
@@ -39,6 +41,11 @@ final class Tela extends Base
         return 'Compras de estoque';
     }
 
+    public function inclui(): bool
+    {
+        return false;
+    }
+
     public function abasDaLista(): array
     {
         return self::ABAS;
@@ -56,7 +63,8 @@ final class Tela extends Base
 
     public function comandosDaLista(Contexto $contexto, string $aba): array
     {
-        if ($aba !== '') {
+        // O M2 tem os mesmos botões (est009/grid.php:3402-3410).
+        if ($aba !== '' && $aba !== 'm2') {
             return array();
         }
         return array(
@@ -68,7 +76,14 @@ final class Tela extends Base
                 array('id' => 'valor', 'rotulo' => 'Valor', 'tipo' => 'escolha', 'opcoes' => array('S' => 'Sim', 'N' => 'Não'), 'valor' => 'S'),
             )),
             array('nome' => 'cotacao', 'rotulo' => 'Gerar cotação', 'onde' => 'lista'),
+            array('nome' => 'naCotacao', 'rotulo' => 'Incluir na cotação', 'onde' => 'lista', 'campos' => array(
+                array('id' => 'cotacao', 'rotulo' => 'Número da cotação', 'tipo' => 'texto', 'obrigatorio' => true),
+            )),
             array('nome' => 'ordem', 'rotulo' => 'Gerar ordem de compra', 'onde' => 'lista'),
+            array('nome' => 'transferencia', 'rotulo' => 'Gerar transferência', 'onde' => 'lista', 'campos' => array(
+                array('id' => 'empresa', 'rotulo' => 'Empresa de origem', 'tipo' => 'escolha', 'obrigatorio' => true, 'opcoes' => array_diff_key(Empresas::opcoes($contexto), array($contexto->empresa => ''))),
+            )),
+            array('nome' => 'montagem', 'rotulo' => 'Gerar montagem', 'onde' => 'lista'),
         );
     }
 
@@ -79,6 +94,9 @@ final class Tela extends Base
             'calcular' => Geracao::calcular($contexto, $chaves),
             'marcar' => Geracao::marcar($contexto, (string) ($dados['campo'] ?? ''), (string) ($dados['valor'] ?? ''), $chaves),
             'cotacao' => Geracao::cotacao($contexto, (string) ($dados['confirmado'] ?? '')),
+            'naCotacao' => Geracao::naCotacao($contexto, (string) ($dados['confirmado'] ?? ''), (string) ($dados['cotacao'] ?? '')),
+            'transferencia' => Geracao::transferencia($contexto, (string) ($dados['confirmado'] ?? ''), (string) ($dados['empresa'] ?? '')),
+            'montagem' => Montagem::doEstoque($contexto, (string) ($dados['confirmado'] ?? '')),
             'ordem' => Geracao::ordem($contexto, (string) ($dados['confirmado'] ?? '')),
             default => null,
         };

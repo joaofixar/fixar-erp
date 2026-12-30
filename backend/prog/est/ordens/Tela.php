@@ -5,6 +5,7 @@ namespace Fx\Prog\Est\Ordens;
 use Fx\Framework\Contexto;
 use Fx\Framework\Definicao;
 use Fx\Framework\Tela\Base;
+use Fx\Prog\Est\Cotacoes\Parcela;
 use Fx\Prog\Est\Srm\Chamada;
 
 /**
@@ -90,6 +91,11 @@ final class Tela extends Base
             array('nome' => 'descontoReais', 'rotulo' => 'Desconto R$', 'campos' => array(array('id' => 'valor', 'rotulo' => 'Desconto (R$)', 'tipo' => 'texto', 'obrigatorio' => true))),
             array('nome' => 'valorTotal', 'rotulo' => 'Definir valor total', 'campos' => array(array('id' => 'valor', 'rotulo' => 'Valor Total (R$)', 'tipo' => 'texto', 'obrigatorio' => true, 'valor' => number_format($total, 2, ',', '.')))),
             array('nome' => 'parcelas', 'rotulo' => 'Gerar parcelas', 'campos' => $parcelas),
+            // est016FormAdicionarParcela_btn (est016/form.php): os mesmos campos, sem o número de parcelas nem o que vai na primeira.
+            array('nome' => 'adicionarParcela', 'rotulo' => 'Adicionar parcela', 'campos' => array_slice($parcelas, 1, 5)),
+            array('nome' => 'importar', 'rotulo' => 'Importar itens', 'campos' => array(
+                array('id' => 'origem', 'rotulo' => 'OC de origem', 'tipo' => 'texto', 'obrigatorio' => true),
+            )),
             array('nome' => 'pdf', 'rotulo' => 'PDF', 'arquivo' => true),
             array('nome' => 'email', 'rotulo' => 'E-mail', 'campos' => array(
                 array('id' => 'para', 'rotulo' => 'Para', 'tipo' => 'texto', 'valor' => Envio::destinatario($contexto, $acaoId), 'obrigatorio' => true),
@@ -127,7 +133,7 @@ final class Tela extends Base
             return Chamada::abrir($contexto, 'T224', $id);
         }
         $valor = (string) ($dados['valor'] ?? '');
-        if (!in_array($nome, array('ipv', 'desconto', 'descontoReais', 'valorTotal', 'parcelas', 'cancelar', 'reativar', 'finalizar', 'retornar', 'liberar', 'dividir', 'mudarEmpresa', 'pedidoTransferencia', 'coleta', 'faturarEmergencia', 'pdf', 'email', 'whatsapp'), true)) {
+        if (!in_array($nome, array('ipv', 'desconto', 'descontoReais', 'valorTotal', 'parcelas', 'adicionarParcela', 'importar', 'cancelar', 'reativar', 'finalizar', 'retornar', 'liberar', 'dividir', 'mudarEmpresa', 'pedidoTransferencia', 'coleta', 'faturarEmergencia', 'pdf', 'email', 'whatsapp'), true)) {
             return null;
         }
         if (!$this->regras()->pertence($contexto, $id)) {
@@ -139,6 +145,8 @@ final class Tela extends Base
             'descontoReais' => Precos::emReais($contexto, $id, $valor, false),
             'valorTotal' => Precos::emReais($contexto, $id, $valor, true),
             'parcelas' => Parcelas::gerar($contexto, $id, $dados),
+            'adicionarParcela' => Parcela::adicionar($contexto, 'T226', 'T224', $id, $dados),
+            'importar' => Importar::itens($contexto, $id, (string) ($dados['origem'] ?? ''), (string) ($dados['confirmado'] ?? '')),
             'cancelar' => Status::cancelar($contexto, $id, (string) ($dados['observacao'] ?? ''), (string) ($dados['motivo'] ?? '')),
             'reativar' => Status::reativar($contexto, $id),
             'finalizar' => Status::finalizar($contexto, $id),

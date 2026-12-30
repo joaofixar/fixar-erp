@@ -73,7 +73,7 @@ exigir($status === 200 && ($item['filhas'][0]['rota'] ?? '') === '/fx/est/cotaco
 exigir($status === 200 && str_contains($b->ultima('LIMIT'), 'T202_T219_Id') && str_contains($b->ultima('LIMIT'), "'81'") && str_contains($b->ultima('LIMIT'), 'T218_C004_Id = 3'), 'os agregados do item: ' . $status . ' ' . $b->ultima('LIMIT'));
 [, $resposta, $b] = pedirJson('est', 'cotacoes', 'filha/produtos/700/filha/agregados/81/form', post: array('T202_Descricao' => 'FRETE', 'T202_Valor_Unitario' => '5,00', 'T202_T219_Id' => '99'), envio: true, permissoes: array(170), banco: $banco());
 exigir(($resposta['ok'] ?? false) === true && str_contains($b->passos[0] ?? '', "'81'") && !str_contains($b->passos[0] ?? '', "'99'"), 'o agregado grava no item da rota: ' . json_encode($b->passos));
-exigir(in_array("CALL T219_Gravar_Totalizacao('81')", $b->passos, true) && in_array("CALL T218_Gravar_Totalizacao_3('700')", $b->passos, true), 'agregado totaliza item e cotacao: ' . json_encode($b->passos));
+exigir(in_array(Fx\Prog\Est\Cotacaoprodutos\Itens::totalizar('81'), $b->passos, true) && in_array("CALL T218_Gravar_Totalizacao_3('700')", $b->passos, true), 'agregado totaliza item e cotacao: ' . json_encode($b->passos));
 // O item que não é da empresa (ou da cotação) não abre os agregados.
 [$status] = pedirJson('est', 'cotacoes', 'filha/produtos/700/filha/agregados/82', permissoes: array(170), banco: $banco(array('T219_Id = 82' => array())));
 exigir($status === 404, 'item de fora: ' . $status);

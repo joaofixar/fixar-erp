@@ -7,7 +7,7 @@ use Fx\Framework\Contexto;
 use Fx\Framework\Formulario\Auditoria;
 
 /**
- * Gerar o pagar (EST005.php:96), cancelar (EST005.php:55) e excluir (EST005.php:13).
+ * Gerar o pagar (EST005.php:96), atualizar o PIS e a COFINS (EST005.php:1579), cancelar (EST005.php:55) e excluir (EST005.php:13).
  */
 final class Escrita
 {
@@ -22,6 +22,7 @@ final class Escrita
     public const ABERTO = 'Este conhecimento não foi finalizado ainda, utilize a opção excluir';
     public const COM_BANCO = 'Titulo não pode ser excluido pois possui lançamentos bancários. Favor verificar.';
     public const FALHA_LEITURA = 'Não foi possível ler a base. Nada foi gravado.';
+    public const FALHA_GRAVAR = 'Não foi possível atualizar o PIS e a COFINS.';
     public const NAO_ENCONTRADO = 'Não encontrei o T084_Id';
 
     /** @return array{ok: bool, geral?: string} */
@@ -118,6 +119,35 @@ final class Escrita
             'T015_D073_Id' => (string) ($cte['T084_D073_Id'] ?? '0'),
         ));
         return $gravado === false ? array('ok' => false, 'geral' => self::FALHA_TITULO) : array('ok' => true, 'titulo' => $gravado);
+    }
+
+    /**
+     * EST005::atualizarAliquotasConhecimento (EST005.php:1579-1640): a alíquota da CFOP, ou a da empresa, zerada na CFOP isenta;
+     * a base é o valor do frete, sem o ICMS e com a redução que a CFOP mandar.
+     *
+     * @return array<string, mixed>
+     */
+    public static function pisCofins(Contexto $contexto, string $id): array
+    {
+        $cte = self::cabecalho($contexto, $id);
+        if ($cte === null) {
+            return array('ok' => false, 'geral' => self::NAO_ENCONTRADO);
+        }
+        if (($cte['T084_Flag_Cancelado'] ?? '') === 'S') {
+            return array('ok' => false, 'geral' => self::JA_CANCELADO);
+        }
+        $campos = array();
+        foreach (array('PIS', 'COFINS') as $i) {
+            $base = "(T084_Valor_Conhecimento - IF(D006_Flag_Deduz_ICMS_Base_{$i} = 'S', IFNULL(T084_Valor_ICMS, 0), 0)) * IF(D006_Percentual_Reducao_{$i} > 0, (100 - D006_Percentual_Reducao_{$i}) / 100, 1)";
+            $aliquota = "IF(D006_Flag_Isento_{$i} = 'S', 0, IF(D006_Aliquota_{$i} > 0, D006_Aliquota_{$i}, IFNULL(C004_Percentual_{$i}, 0)))";
+            array_push($campos, "T084_Valor_Base_{$i} = {$base}", "T084_Aliquota_{$i} = {$aliquota}", "T084_Valor_{$i} = {$base} * {$aliquota} / 100");
+        }
+        $sql = 'UPDATE T084 LEFT JOIN D006 ON D006_Id = T084_D006_Id LEFT JOIN C004 ON C004_Id = T084_C004_Id SET ' . implode(', ', $campos) . ' WHERE T084_Id = ' . $id;
+        if ($contexto->banco->executar($sql) === false) {
+            return array('ok' => false, 'geral' => self::FALHA_GRAVAR);
+        }
+        self::auditar($contexto, 'U', 'T084', $id, $sql);
+        return array('ok' => true, 'chave' => $id);
     }
 
     /** @return array{ok: bool, geral?: string} */

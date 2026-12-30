@@ -107,11 +107,17 @@ exigir(in_array('Cotar', array_column($lista['colunas'], 'rotulo'), true) && $li
 [$status] = pedirJson('est', 'emergencia', '', 'pagina=1', permissoes: array(94), banco: new BancoFalso(), hardness: $ambas);
 exigir($status === 403, 'sem a 95: ' . $status);
 
-// Só lista: sem formulário a linha não abre janela ("Não encontrado") e a busca da barra
+// Só a quantidade a comprar se altera, na lista ou na janela da linha. A busca da barra
 // procura no código, na referência e na descrição.
 $banco = new BancoFalso();
 [, $lista] = pedirJson('est', 'comprasestoque', '', 'pagina=1&fx_busca=abroc', permissoes: array(94), banco: $banco);
-exigir(($lista['edicao'] ?? '') === 'nenhuma', 'a tela so de lista nao abre a linha: ' . json_encode($lista['edicao'] ?? null));
+$editaveis = static fn (array $l): array => array_column(array_filter($l['colunas'], static fn (array $c): bool => (bool) ($c['editavel'] ?? false)), 'id');
+exigir($editaveis($lista) === array('D009_Quantidade_Comprar') && $lista['incluir']['permitido'] === false, 'so a quantidade se altera: ' . json_encode($editaveis($lista)));
+$celula = static fn (string $valor, array $achado): array => pedirJson('est', 'comprasestoque', 'celula', post: array('chave' => '9', 'campo' => 'D009_Quantidade_Comprar', 'valor' => $valor), envio: true, permissoes: array(94),
+    banco: $GLOBALS['b'] = (new BancoFalso())->quando('fx_estoque_pertence', $achado));
+exigir(($celula('7,00', array(array('D009_Id' => '9')))[1]['ok'] ?? null) === true && str_contains(implode(' ', $GLOBALS['b']->passos), "D009_Quantidade_Comprar"), 'a quantidade grava: ' . json_encode($GLOBALS['b']->passos));
+exigir(($celula('-1,00', array(array('D009_Id' => '9')))[1]['ok'] ?? null) === false && $GLOBALS['b']->passos === array(), 'negativa nao grava');
+exigir(($celula('7,00', array())[1]['ok'] ?? null) !== true && $GLOBALS['b']->passos === array(), 'de outra empresa nao grava');
 $sql = $banco->ultima('LIMIT');
 exigir(str_contains($sql, "D001_Descricao_Produto LIKE '%abroc%'") && str_contains($sql, "D001_Codigo_Produto LIKE '%abroc%'"), 'a busca procura na descricao e no codigo: ' . $sql);
 
