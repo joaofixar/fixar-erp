@@ -46,9 +46,9 @@ final class Finalizacao
             return FinalizacaoDaNota::FALHA;
         }
         // A empresa põe as finalizações em fila (número e saldo), e a nota não finaliza duas vezes. Antes de qualquer
-        // leitura, que fixaria a fotografia da transação com os valores antigos.
+        // leitura, que fixaria a fotografia da transação com os valores antigos. A D.I. da nota junto: o botão dela também dá entrada.
         $travou = $banco->consultar('SELECT C004_Id FROM C004 WHERE C004_Id = ? FOR UPDATE', array($contexto->empresa)) !== false
-            && $banco->consultar('SELECT T007_Id FROM T007 WHERE T007_Id = ? FOR UPDATE', array($nota)) !== false;
+            && $banco->consultar('SELECT T007_Id FROM T007 LEFT JOIN T075 ON T075_Id = T007_T075_Id WHERE T007_Id = ? FOR UPDATE', array($nota)) !== false;
         $motivo = $travou ? $gravar() : FinalizacaoDaNota::FALHA;
         if ($motivo !== null) {
             if ($banco->erro() !== '') {

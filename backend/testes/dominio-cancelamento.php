@@ -65,6 +65,8 @@ foreach (array("T007_Flag_Cancelada = 'S'", 'T007_Valor_Total_COFINS = 0', "T117
     exigir(str_contains($efeitos, $trecho), 'efeito: ' . $trecho);
 }
 exigir(end($b->passos) === 'COMMIT', 'confirma no fim');
+$limpa = strpos($efeitos, 'SET T075_Data_Estoque = NULL');
+exigir($limpa !== false && $limpa < strpos($efeitos, "T001_Flag_Operacao = 'C' WHERE"), 'a data de estoque da D.I. sai antes do histórico: ' . $efeitos);
 exigir($b->ultima("D009_Id = '77'") !== '', 'reprocessa o estoque do produto');
 exigir(is_file($pasta . '/xml/autorizado/ID142260000000099.xml'), 'o XML do cancelamento onde o legado lê');
 @unlink($pasta . '/xml/autorizado/ID142260000000099.xml');

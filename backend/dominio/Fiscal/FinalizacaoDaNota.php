@@ -2,6 +2,8 @@
 
 namespace Fx\Dominio\Fiscal;
 
+use Fx\Dominio\Comex\EstoqueDaDi;
+use Fx\Dominio\Financeiro\TitulosAPagarDaNota;
 use Fx\Dominio\Financeiro\TitulosDaNota;
 use Fx\Framework\Banco\Conexao;
 use Fx\Framework\Contexto;
@@ -10,20 +12,17 @@ use Fx\Prog\Ven\Crm\Parcelas;
 /**
  * Finaliza a nota aberta: finalizarNf (VEN003.php:6777), validarEstoqueNotaFiscal (7378) e continuarLiberacao
  * (8359) do Hardness. Roda na transação de quem chama, que desfaz tudo se gravar() devolver um motivo.
- *
- * Fica de fora, recusado com aviso: CFOP que gera contas a pagar, ST em contas a pagar e nota de importação.
  */
 final class FinalizacaoDaNota
 {
     public const FALHA = 'Não foi possível gravar. Nada mudou na nota; tente de novo.';
-    private const ANTIGO = ' Finalize a nota pelo sistema antigo.';
 
     /** @return string|null null quando gravou */
     public static function gravar(Contexto $contexto, Conexao $banco, string $nota): ?string
     {
         $n = self::cabecalho($banco, $nota);
         $cfops = $banco->consultar(
-            'SELECT D006_Id, D006_Codigo_CFOP, D006_Flag_Gera_Contas, D006_Flag_MMF, D006_Flag_Inativo, D006_Flag_Estado, D006_D059_Id, D006_D014_Id, D014_D032_Id, MIN(T008_Id) AS PrimeiroItem'
+            'SELECT D006_Id, D006_Codigo_CFOP, D006_Flag_Gera_Contas, D006_Flag_MMF, D006_Flag_Inativo, D006_Flag_Estado, D006_D059_Id, D006_D014_Id, D006_D073_Id, D014_D032_Id, MIN(T008_Id) AS PrimeiroItem'
             . ' FROM T008 LEFT JOIN D006 ON D006_Id = T008_D006_Id LEFT JOIN D014 ON D014_Id = D006_D014_Id WHERE T008_T007_Id = ? GROUP BY T008_D006_Id ORDER BY PrimeiroItem',
             array($nota)
         );
@@ -55,8 +54,10 @@ final class FinalizacaoDaNota
         if ($t === null) {
             return self::FALHA;
         }
-        $recusa = self::recusaDoTotal($contexto, $t, (string) $n['T007_Flag_Finalidade_NFe'] === '1')
-            ?? self::dasParcelas($banco, $nota, (string) $cfop['D006_Flag_Gera_Contas'] === 'R', (string) $n['T007_Flag_Finalidade_NFe'] === '1', (float) $t['TotalComercial'])
+        $contas = (string) $cfop['D006_Flag_Gera_Contas'];
+        $recusa = self::recusaDoTotal($t, (string) $n['T007_Flag_Finalidade_NFe'] === '1')
+            // A nota da D.I. nasce com uma parcela "sem pagamento" de valor zero; o Hardness só confere a soma quando gera contas (VEN003.php:9385).
+            ?? self::dasParcelas($banco, $nota, $contas, (string) $n['T007_Flag_Finalidade_NFe'] === '2', (string) $n['T007_Flag_Finalidade_NFe'] === '1' && (int) $n['T007_T075_Id'] <= 0, (float) $t['TotalComercial'])
             ?? ((int) $n['T007_T005_Id'] > 0 || $contexto->configuracao('permitirFinalizarNotaSemEstoque') === 'S' ? null : self::semEstoque($banco, $nota));
         if ($recusa !== null) {
             return $recusa;
@@ -74,7 +75,7 @@ final class FinalizacaoDaNota
             $erro = self::rodar($banco, array(array('UPDATE C004 SET ' . NumeracaoDaNota::COLUNAS[6] . ' = ? WHERE C004_Id = ?', array($numero, $contexto->empresa))));
         }
         $erro ??= self::estoque($contexto, $banco, $nota, $numero, $n, $itens);
-        if ($erro === null && (string) $cfop['D006_Flag_Gera_Contas'] === 'R') {
+        if ($erro === null && $contas === 'R') {
             $erro = TitulosDaNota::gerar($banco, $nota, array(
                 'T007_Id' => $nota, 'Numero' => $numero, 'C004_Id' => (string) $contexto->empresa, 'D024_Id' => (string) $n['T007_D024_Id'], 'D021_Id' => $n['T007_D021_Id'],
                 'D014_Id' => $cfop['D006_D014_Id'], 'D032_Id' => $cfop['D014_D032_Id'], 'D062_Id' => $n['D024_D062_Id'], 'Nome_Cliente' => (string) $n['D024_Nome_Empresa'],
@@ -83,7 +84,17 @@ final class FinalizacaoDaNota
                 'Comissao_Representante' => (float) $t['T007_Percentual_Comissao_Representante'], 'Comissao_Externo' => (float) $t['T007_Percentual_Comissao_Externo'],
                 'Comissao_Usuario' => (float) $t['T007_Percentual_Comissao_Usuario'],
             ), $contexto->configuracao('gerarVencTituloReceberFinalSemana') === 'N', 'T118');
+        } elseif ($erro === null && $contas === 'P') {
+            $erro = TitulosAPagarDaNota::dasParcelas($banco, array(
+                'T007_Id' => $nota, 'Numero' => $numero, 'C004_Id' => (string) $contexto->empresa, 'D024_Id' => (string) $n['T007_D024_Id'], 'D021_Id' => $n['T007_D021_Id'],
+                'D014_Id' => $cfop['D006_D014_Id'], 'D032_Id' => $cfop['D014_D032_Id'], 'D073_Id' => $cfop['D006_D073_Id'], 'Nome_Cliente' => (string) $n['D024_Nome_Empresa'],
+                'Base_Comissao' => (float) $t['Base'], 'Valor_Total' => (float) $t['T007_Valor_Total'], 'Comissao' => (float) $t['T007_Percentual_Comissao'],
+            ));
         }
+        $erro ??= TitulosAPagarDaNota::doSt($banco, $contexto->configuracoes, array(
+            'T007_Id' => $nota, 'Numero' => $numero, 'C004_Id' => (string) $contexto->empresa, 'D024_Id' => (string) $n['T007_D024_Id'],
+            'Nome_Cliente' => (string) $n['D024_Nome_Empresa'], 'Data_Emissao' => (string) $n['T007_Data_Emissao'], 'ST' => (float) $t['T007_Valor_ICMS_Substituicao_Retencao'],
+        ));
         return $erro ?? self::fechar($contexto, $banco, $nota, $n);
     }
 
@@ -91,7 +102,7 @@ final class FinalizacaoDaNota
     private static function cabecalho(Conexao $banco, string $nota): ?array
     {
         $linhas = $banco->consultar(
-            'SELECT T007_Numero_Nota_Fiscal AS NumeroGravado, T007_C004_Id, T007_D024_Id, T007_T005_Id, T007_T075_Id, T007_Flag_Finalidade_NFe, T007_Flag_Entrada_Saida, T007_Flag_Expedicao,'
+            'SELECT T007_Numero_Nota_Fiscal AS NumeroGravado, T007_C004_Id, T007_D024_Id, T007_T005_Id, T007_T075_Id, T007_Flag_Finalidade_NFe, T007_Flag_Entrada_Saida, T007_Flag_Expedicao, T007_Data_Emissao,'
             . ' T007_Origem_Chave_Acesso, T007_Observacao_Nota_Fiscal_1, T007_Valor_Mao_Obra, T007_D148_Id_Entrega, T007_D021_Id,'
             . ' (SELECT COUNT(*) FROM T132 WHERE T132_T007_Id = T007_Id) AS Referencias,'
             . " (SELECT COUNT(*) FROM T008 JOIN T008A ON T008A_T008_Id = T008_Id WHERE T008_T007_Id = T007_Id AND T008A_Chave_Acesso_DFe_Referenciado <> '') AS ReferenciasDosItens,"
@@ -112,9 +123,6 @@ final class FinalizacaoDaNota
     {
         if ((int) $n['T007_D024_Id'] <= 0 || (string) $n['D024_Nome_Empresa'] === '') {
             return 'O cliente da nota não está cadastrado.';
-        }
-        if ((int) $n['T007_T075_Id'] > 0) {
-            return 'A nota é de importação, o que o sistema novo ainda não faz.' . self::ANTIGO;
         }
         if ((float) $n['T007_Valor_Mao_Obra'] > 0) {
             return 'A nota tem valor de mão de obra, que não sai na NF-e de produto.';
@@ -170,8 +178,8 @@ final class FinalizacaoDaNota
             $distintos('D006_Flag_Estado') > 1 => 'A nota mistura CFOPs de dentro e fora do estado: ' . $codigos . '.',
             !in_array(mb_strtoupper(trim((string) $n['D030_Nome_Pais'])), array('', 'BRASIL'), true) && $estado !== 'I' => 'O cliente é internacional e o CFOP ' . $codigos . ' não é.',
             $estado === 'F' && (string) $n['ufCliente'] === (string) $n['ufEmpresa'] => 'O CFOP ' . $codigos . ' é de fora do estado, e o cliente não é fora do Estado.',
-            $contas === 'P' => 'O CFOP ' . $codigos . ' gera contas a pagar, o que o sistema novo ainda não faz.' . self::ANTIGO,
-            $contas === 'R' && (int) $cfops[0]['D006_D014_Id'] <= 0 => 'O CFOP gera contas a receber e está sem uma conta definida. Verifique o cadastro do CFOP.',
+            $contas !== 'N' && (int) $cfops[0]['D006_D014_Id'] <= 0 => 'O CFOP gera contas a ' . ($contas === 'P' ? 'pagar' : 'receber') . ' e está sem uma conta definida. Verifique o cadastro do CFOP.',
+            $contas === 'P' && (int) $cfops[0]['D006_D073_Id'] <= 0 => 'O CFOP gera contas a pagar e está sem um centro de custo definido. Verifique o cadastro do CFOP.',
             default => null,
         };
     }
@@ -226,13 +234,11 @@ final class FinalizacaoDaNota
         return is_array($linhas) ? ($linhas[0] ?? null) : null;
     }
 
-    private static function recusaDoTotal(Contexto $contexto, array $t, bool $normal): ?string
+    private static function recusaDoTotal(array $t, bool $normal): ?string
     {
         return match (true) {
             (float) $t['T007_Valor_Total'] < 0 => 'O desconto é maior que o valor total da nota.',
             $normal && (float) $t['T007_Valor_Total'] <= 0 => 'O valor total da nota deve ser maior que zero.',
-            $contexto->configuracao('gerarStContasPagar') === 'S' && (float) $t['T007_Valor_ICMS_Substituicao_Retencao'] > 0
-                => 'A configuração gera o ST em contas a pagar, o que o sistema novo ainda não faz.' . self::ANTIGO,
             default => null,
         };
     }
@@ -240,8 +246,9 @@ final class FinalizacaoDaNota
     /**
      * As parcelas (VEN003.php:9330-9500). O Hardness pede uma parcela "sem pagamento" até na nota que não gera
      * contas; aqui não, porque o XML já sai com "sem pagamento" quando não há parcela (Nfe\XmlDaNota).
+     * No a pagar ele deixa passar a soma diferente do total; aqui ela é recusada, senão o título sai com outro valor.
      */
-    private static function dasParcelas(Conexao $banco, string $nota, bool $receber, bool $normal, float $total): ?string
+    private static function dasParcelas(Conexao $banco, string $nota, string $contas, bool $complementar, bool $normal, float $total): ?string
     {
         $parcelas = $banco->consultar(
             'SELECT T118_Id AS ParcelaDaNota, T118_Valor_Parcela, D027_Portador, D027_Tipo_Forma_Pagamento_NFCE, D027_D007_Id, D007_Flag_Ativo'
@@ -252,7 +259,9 @@ final class FinalizacaoDaNota
             return self::FALHA;
         }
         if ($parcelas === array()) {
-            return $receber && $total > 0 ? 'A nota gera contas a receber e está sem parcela. Use Gerar parcelas.' : null;
+            // A complementar a pagar sai sem parcela, e sem título (VEN003.php:9976).
+            return $total > 0 && ($contas === 'R' || ($contas === 'P' && !$complementar))
+                ? 'A nota gera contas a ' . ($contas === 'P' ? 'pagar' : 'receber') . ' e está sem parcela. Use Gerar parcelas.' : null;
         }
         foreach ($parcelas as $p) {
             $portador = trim((string) $p['D027_Portador']);
@@ -267,7 +276,7 @@ final class FinalizacaoDaNota
             }
         }
         $soma = array_sum(array_map('floatval', array_column($parcelas, 'T118_Valor_Parcela')));
-        return ($receber || $normal) && round($soma, 2) !== round($total, 2)
+        return ($contas !== 'N' || $normal) && round($soma, 2) !== round($total, 2)
             ? 'O valor total das parcelas, ' . self::numero($soma) . ', difere do total da nota, ' . self::numero($total) . '. Gere novamente as parcelas.'
             : null;
     }
@@ -317,8 +326,8 @@ final class FinalizacaoDaNota
             . ' T001_Valor_Desconto_Unitario, T001_Valor_ICMS_Diferenca_Aliquotas, T001_Numero_Controle)'
             . ' SELECT T007_D024_Id, IFNULL(D049_D024_Id, 0), T008_Id, T007_Id, T008_D009_Id, T008_C004_Id, T008_D006_Id, IFNULL(T066_Id, 0), IFNULL(T008_T055_Id, 0), IFNULL(T066_D004_Id, 0),'
             . " T008_Codigo_Produto, CURDATE(), ?, IF(T008_T006_Id > 0, IFNULL(Separado, 0), T008_Quantidade), CASE WHEN ? = 'S' THEN 'N' WHEN D006_Flag_Estoque = 'D' THEN 'S'"
-            . " WHEN D006_Flag_Estoque = 'C' THEN 'E' ELSE 'N' END, T008_Valor_Preco_Sem_Desconto_Unitario, '',"
-            . " IFNULL(IF(D006_Flag_Entrada_Saida = 'E', T008_Valor_Custo_Unitario, D009_Custo_Unitario(D009_Id)), 0), 0, D006_Flag_MMF, D006_Flag_Atualiza_Custo, " . $st . ', '
+            . ' WHEN ' . EstoqueDaDi::JA_ENTROU . " THEN 'N' WHEN D006_Flag_Estoque = 'C' THEN 'E' ELSE 'N' END, T008_Valor_Preco_Sem_Desconto_Unitario, '',"
+            . " IFNULL(IF(D006_Flag_Entrada_Saida = 'E', T008_Valor_Custo_Unitario, D009_Custo_Unitario(D009_Id)), 0), 0, D006_Flag_MMF, IF(" . EstoqueDaDi::JA_TEM_CUSTO . ", 'N', D006_Flag_Atualiza_Custo), " . $st . ', '
             . $unitario('T008_Valor_ICMS') . ', T008_Aliquota_ICMS, ' . $unitario('T008_Valor_IPI') . ', T008_Aliquota_IPI, ' . $st . ', IFNULL(' . $st . ' / NULLIF(T008_Valor_Preco_Unitario, 0) * 100, 0),'
             . ' T008_Aliquota_PIS, ' . $unitario('T008_Valor_PIS') . ', T008_Aliquota_COFINS, ' . $unitario('T008_Valor_COFINS') . ', T008_Valor_Frete_Unitario, 0,'
             . " T008_Valor_Despesas_Acessorias_Unitario, T008_Valor_Desconto_Unitario, 0, ''"
@@ -329,7 +338,7 @@ final class FinalizacaoDaNota
             . ' LEFT JOIN T066 ON T066_Id = IF(T008_T006_Id > 0, T238_T066_Id, T008_T066_Id)'
             . " WHERE T008_T007_Id = ? AND T008_Quantidade > 0 AND NOT (IFNULL(T007_Flag_Expedicao, '') = '2' AND IFNULL(T008_T006_Id, 0) > 0) ORDER BY T008_Id",
             array('NF-' . $numero, $complementar ? 'S' : 'N', $nota, $nota)
-        )));
+        ), EstoqueDaDi::marcar($nota)));
         if ($erro !== null) {
             return $erro;
         }

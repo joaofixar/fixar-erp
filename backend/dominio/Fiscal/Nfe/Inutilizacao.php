@@ -2,6 +2,7 @@
 
 namespace Fx\Dominio\Fiscal\Nfe;
 
+use Fx\Dominio\Comex\EstoqueDaDi;
 use Fx\Dominio\Estoque\Historico;
 use Fx\Framework\Banco\Conexao;
 
@@ -178,6 +179,7 @@ final class Inutilizacao
                     . ' T002_Valor_Duplicata = 0, T002_Valor_Total = 0 WHERE T002_T007_Id = ?', array($nota)),
                 array("UPDATE T015 SET T015_Flag_Cancelada = 'S', T015_Data_Pagamento = CURRENT_DATE(), T015_Observacao_2 = '*** NF INUTILIZADA ***',"
                     . ' T015_Valor_Duplicata = 0, T015_Valor_Total = 0 WHERE T015_T007_Id = ?', array($nota)),
+                EstoqueDaDi::limpar($nota),
                 array("UPDATE T001 SET T001_Flag_Operacao = 'C' WHERE T001_T007_Id = ?", array($nota)),
             );
             if ((int) $n['T007_T005_Id'] > 0) {

@@ -2,6 +2,7 @@
 
 namespace Fx\Dominio\Fiscal\Nfe;
 
+use Fx\Dominio\Comex\EstoqueDaDi;
 use Fx\Dominio\Estoque\Historico;
 use Fx\Framework\Banco\Conexao;
 use NFePHP\NFe\Complements;
@@ -102,7 +103,7 @@ final class Cancelamento
             'Existem títulos a receber baixados.' => "SELECT T002_Id FROM T002 WHERE T002_T007_Id = ? AND T002_Data_Recebimento != '0000-00-00'"
                 . ' AND (T002_Valor_Duplicata > 0 OR T002_Valor_Total > 0) LIMIT 1',
             'Existem títulos que já foram enviados para o banco.' => 'SELECT T002_Id FROM T002 WHERE T002_T007_Id = ? AND T002_T035_Id > 0 LIMIT 1',
-            'Existem títulos a pagar baixados.' => "SELECT T015_Id FROM T015 WHERE T015_T007_Id = ? AND T015_Data_Pagamento != '0000-00-00' LIMIT 1",
+            'Existem títulos a pagar baixados.' => "SELECT T015_Id FROM T015 WHERE T015_T007_Id = ? AND (T015_Data_Pagamento != '0000-00-00' OR T015_Valor_Pago > 0) LIMIT 1",
             'Existem pedidos relacionados a esta nota.' => 'SELECT T006_Id FROM T006 JOIN T008 ON T008_Id = T006_T008_Id LEFT JOIN T005 ON T005_Id = T006_T005_Id'
                 . " WHERE T008_T007_Id = ? AND T005_Flag_Status NOT IN ('8', '5', '4') LIMIT 1",
         );
@@ -200,7 +201,7 @@ final class Cancelamento
             'T007_Valor_Total_Base_IPI', 'T007_Aliquota_IPI', 'T007_Valor_Total_IPI', 'T007_Valor_Total_PIS', 'T007_Valor_Total_COFINS',
         );
         $comandos = array(
-            array("UPDATE T007 SET T007_T005_Id = '', T007_Flag_Cancelada = 'S', T007_Flag_Classificacao = 0, T007_Observacao_Cancelamento = ?, "
+            array("UPDATE T007 SET T007_T005_Id = 0, T007_Flag_Cancelada = 'S', T007_Flag_Classificacao = 0, T007_Observacao_Cancelamento = ?, "
                 . implode(' = 0, ', $zerar) . ' = 0 WHERE T007_Id = ?', array($motivo, $nota)),
             array('UPDATE T008 SET T008_Flag_Classificacao = 0 WHERE T008_T007_Id = ?', array($nota)),
             array("UPDATE T117 JOIN T002 ON T002_T117_Id = T117_Id SET T117_Flag_Cancelado = 'S' WHERE T002_T007_Id = ?", array($nota)),
@@ -211,6 +212,7 @@ final class Cancelamento
                 . ' WHERE T002_T007_Id = ?', array($nota)),
             array("UPDATE T015 SET T015_Flag_Cancelada = 'S', T015_Data_Pagamento = CURRENT_DATE(), T015_Observacao_2 = '*** NF CANCELADA ***',"
                 . ' T015_Valor_Duplicata = 0, T015_Valor_Total = 0 WHERE T015_T007_Id = ?', array($nota)),
+            EstoqueDaDi::limpar($nota),
             array("UPDATE T001 SET T001_Flag_Operacao = 'C' WHERE T001_T007_Id = ?", array($nota)),
             array("UPDATE T072 SET T072_Flag_Atualizado = 'S' WHERE T072_T007_Id = ?", array($nota)),
         );

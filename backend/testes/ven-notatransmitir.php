@@ -118,6 +118,8 @@ foreach (array("DELETE FROM T001 WHERE T001_T007_Id = '900'", "DELETE FROM T002 
     exigir(str_contains($sql, $trecho), 'habilitar sem ' . $trecho . ': ' . $sql);
 }
 exigir(!str_contains($sql, 'T007_Numero_Nota_Fiscal'), 'a nota aberta guarda o número: ' . $sql);
+$limpa = strpos($sql, 'SET T075_Data_Estoque = NULL');
+exigir($limpa !== false && $limpa < strpos($sql, 'DELETE FROM T001'), 'a data de estoque da D.I. sai antes do histórico: ' . $sql);
 [, $r, $falso] = $comando('habilitar', $banco($rejeitada));
 exigir(str_contains($gravado('habilitar a rejeitada', $r, $falso), "T007_Chave_Acesso_Nfe = ''"), 'a rejeitada perde a chave');
 $chaveSem = static fn (string $codigo, string $extra): array => array('T007_TX_Resposta_Codigo' => $codigo, 'T007_TX_Resposta_Extra' => $extra) + $rejeitada;
@@ -138,6 +140,7 @@ foreach (array(
 [, $r, $falso] = $comando('habilitar', $banco(array('T007_TX_Timestamp_Envio_Sefaz' => '2026-01-01 08:00:00') + $agora));
 exigir(str_contains($gravado('habilitar a parada na fila', $r, $falso), 'DELETE FROM `global`.`Q001`'), 'a nota reaberta sai da fila');
 $recusa('habilitar', 'titulo recebido', $banco(antes: array('AS Recebido' => array(array('Recebido' => '1')))), 'recebido');
+$recusa('habilitar', 'titulo a pagar pago', $banco(antes: array('T015_Valor_Pago > 0' => array(array('T015_Id' => '1')))), 'já pago');
 $recusa('habilitar', 'com devolucao', $banco(antes: array('AS Ligada' => array(array('T007_Numero_Nota_Fiscal' => '43')))), '43');
 
 // O ST da devolução volta ao que era quando foi esta nota que o moveu; senão, recusa.
