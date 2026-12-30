@@ -7,18 +7,7 @@ ini_set('display_errors', '0');
 // aqui, e não em cada porta, porque a próxima publicação do fornecedor desfaria a correção. A porta
 // nova recebe o login em JSON e tem a recusa dela.
 (static function (): void {
-    // Cada porta tem o seu nome de campo, e os diálogos do Hardness mandam form[campo]. O cookie
-    // entra porque o $_REQUEST, de onde o Hardness lê, também o recebe.
-    $campos = array('login', 'Login', 'l', 'C035_Login', 'balanco_qr_login', 'tablet_separacao_qr_login');
-    $pedido = array($_GET, $_POST, $_COOKIE);
-    array_walk_recursive($pedido, static function ($valor, $campo) use ($campos): void {
-        if (!in_array($campo, $campos, true)) {
-            return;
-        }
-        $login = strtolower(trim((string) $valor));
-        if ($login !== 'root' && strncmp($login, 'hard_', 5) !== 0) {
-            return;
-        }
+    $recusar = static function (string $login): never {
         $ip = (string) ($_SERVER['HTTP_X_FORWARDED_FOR'] ?? $_SERVER['REMOTE_ADDR'] ?? '');
         // Em JSON a quebra de linha sai escapada: o pedido não forja outra linha do log.
         error_log('fx acesso: conta do fornecedor recusada ' . json_encode(
@@ -29,7 +18,37 @@ ini_set('display_errors', '0');
         header('Content-Type: text/plain; charset=utf-8');
         echo 'Acesso negado.';
         exit;
+    };
+
+    // Cada porta tem o seu nome de campo, e os diálogos do Hardness mandam form[campo]. O cookie
+    // entra porque o $_REQUEST, de onde o Hardness lê, também o recebe.
+    $campos = array('login', 'Login', 'l', 'C035_Login', 'balanco_qr_login', 'tablet_separacao_qr_login');
+    $pedido = array($_GET, $_POST, $_COOKIE);
+    array_walk_recursive($pedido, static function ($valor, $campo) use ($campos, $recusar): void {
+        if (!in_array($campo, $campos, true)) {
+            return;
+        }
+        $login = strtolower(trim((string) $valor));
+        if ($login === 'root' || strncmp($login, 'hard_', 5) === 0) {
+            $recusar($login);
+        }
     });
+
+    // Esta porta não tem a trava da conta 63 que as outras têm, e só depois de ela rodar se sabe de quem é
+    // o login: a página fica retida, e a sessão da 63 é desfeita antes de o PHP gravá-la.
+    if (isset($_REQUEST['login']) && str_ends_with($_SERVER['SCRIPT_FILENAME'] ?? '', '/mobile/tablet_nao_usar/login.php')) {
+        ob_start();
+        register_shutdown_function(static function () use ($recusar): void {
+            if ((int) ($_SESSION['Usuario_Atual'] ?? 0) !== 63) {
+                return;
+            }
+            $_SESSION = array();
+            while (ob_get_level() > 0) {
+                ob_end_clean();
+            }
+            $recusar(is_string($_REQUEST['login']) ? $_REQUEST['login'] : '');
+        });
+    }
 })();
 
 // No PHP 8.1 o mysqli passou a lançar exceção. O legado trata o false da consulta.

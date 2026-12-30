@@ -5,8 +5,9 @@
 # Pela base no ar, sem sessão e sem escrever nada:
 #   BASE_URL=http://127.0.0.1:8080 testes/contas-do-fornecedor-nao-entram.sh
 # Com WEB=<contêiner web>, confere também o log.
-# Com CONTA63=1 (e WEB), cria uma conta 63 fictícia, entra com ela pela porta nova e apaga. Só numa
-# base descartável, sem a conta 63; nunca na compartilhada nem na produção.
+# Com CONTA63=1 (e WEB), cria uma conta 63 fictícia, de login comum, e uma pessoa comum; entra com a 63
+# pela porta nova, tenta a 63 com senha errada em cada porta e apaga as duas. Só numa base descartável,
+# sem a conta 63; nunca na compartilhada nem na produção.
 set -euo pipefail
 
 base="${BASE_URL:-http://127.0.0.1:8080}"
@@ -45,44 +46,47 @@ passa() {
 
 antiga="$base/hardness3/outros/login/index.php"
 
+# Endereço, campo do login e campo da senha.
+portas="$(cat <<'PORTAS'
+/hardness3/outros/login/index.php login senha
+/hardness3/outros/login/index_api.php login senha
+/hardness3/outros/loginPdv/index.php login senha
+/hardness3/outros/loginb2b/index.php login senha
+/hardness3/outros/b2b/index.php login senha
+/hardness3/old/login.php l s
+/hardness3/old/lib/login.php l s
+/hardness3/mobile/coletor/validarLoginPorUser.php login senha
+/hardness3/mobile/honeywell/validaSessao.php login senha
+/hardness3/mobile/tablet_nao_usar/login.php login senha
+/hardness3/mobile/tablet_separacao/login.php login password
+/hardness3/mobile/tablet_separacao/qr-login.php tablet_separacao_qr_login tablet_separacao_qr_password
+/hardness3/inecel/apontamento/index.php login senha
+/hardness3/inecel/coletor/index.php login senha
+/hardness3/inecel/coletor/index_api.php login senha
+/hardness3/inecel/rh/index.php login senha
+/hardness3/observability/public/index.php login senha
+/balanco/login.php login password
+/balanco/qr-login.php balanco_qr_login balanco_qr_password
+/apontamento/login.php login password
+/sistema/funcoes/login/login/ telaLoginForm[Login] telaLoginForm[Senha]
+/sistema/funcoes/autoriza/form/ form-autorizaForm[C035_Login] form-autorizaForm[C035_Senha]
+/sistema/funcoes/autoriza/formAbrirGaveta/ form-autorizaForm[login] form-autorizaForm[senha]
+/ven/ven003/form_func-ajax/verificarAutorizacaoCupom/ login pass
+/fx/entrar.php login senha
+PORTAS
+)"
+
 echo "Cada porta, com o nome do campo dela"
-while read -r caminho campo; do
+while read -r caminho campo _; do
   recusado "$caminho ($campo)" --data-urlencode "$campo=hard_teste" -d senha=x "$base$caminho"
   passa "$caminho ($campo) com login comum" --data-urlencode "$campo=ninguem-com-este-login" -d senha=x "$base$caminho"
-done <<'PORTAS'
-/hardness3/outros/login/index.php login
-/hardness3/outros/login/index_api.php login
-/hardness3/outros/loginPdv/index.php login
-/hardness3/outros/loginb2b/index.php login
-/hardness3/outros/b2b/index.php login
-/hardness3/old/login.php l
-/hardness3/old/lib/login.php l
-/hardness3/mobile/phone/login.php login
-/hardness3/mobile/coletor/validarLoginPorUser.php login
-/hardness3/mobile/honeywell/validaSessao.php login
-/hardness3/mobile/tablet_nao_usar/login.php login
-/hardness3/mobile/tablet_separacao/login.php login
-/hardness3/mobile/tablet_separacao/qr-login.php tablet_separacao_qr_login
-/hardness3/inecel/apontamento/index.php login
-/hardness3/inecel/coletor/index.php login
-/hardness3/inecel/coletor/index_api.php login
-/hardness3/inecel/rh/index.php login
-/hardness3/observability/public/index.php login
-/balanco/login.php login
-/balanco/qr-login.php balanco_qr_login
-/apontamento/login.php login
-/sistema/funcoes/login/login/ telaLoginForm[Login]
-/sistema/funcoes/autoriza/form/ form-autorizaForm[C035_Login]
-/sistema/funcoes/autoriza/formAbrirGaveta/ form-autorizaForm[login]
-/ven/ven003/form_func-ajax/verificarAutorizacaoCupom/ login
-/fx/entrar.php login
-PORTAS
+done <<<"$portas"
 
 echo "Maiúsculas, espaços em volta e a forma do pedido não contornam a regra"
 for conta in root ROOT ' root ' hard_ 'HARD_X' '  Hard_Suporte ' $'\thard_x\n'; do
   recusado "login '$conta'" --data-urlencode "login=$conta" -d senha=x "$antiga"
 done
-recusado 'login no endereço' "$base/hardness3/mobile/phone/login.php?login=hard_teste&senha=x"
+recusado 'login no endereço' "$base/hardness3/mobile/tablet_nao_usar/login.php?login=hard_teste&senha=x"
 recusado 'login no endereço, com outro no corpo' -d login=comum -d senha=x "$antiga?login=hard_teste"
 recusado 'login no cookie' -b 'login=hard_teste' -d senha=x "$antiga"
 recusado 'login em multipart' -F login=hard_teste -F senha=x "$antiga"
@@ -118,28 +122,79 @@ if [ "${CONTA63:-}" = 1 ]; then
 require '/backend/autoload.php';
 $banco = Fx\Framework\Banco\Configuracao::doAmbiente(getenv())->conectar();
 if (getenv('ACAO') === 'apagar') {
-    $banco->executar("DELETE FROM C019 WHERE C019_C007_Id = 63");
-    $banco->executar("DELETE FROM C007 WHERE C007_Id = 63 AND C007_Login = 'teste_conta_63'");
+    $banco->executar("DELETE C019 FROM C019 JOIN C007 ON C007_Id = C019_C007_Id WHERE C007_Login IN ('teste_conta_63', 'teste_conta_comum')");
+    $banco->executar("DELETE FROM C007 WHERE C007_Login IN ('teste_conta_63', 'teste_conta_comum')");
     exit;
 }
-if ($banco->consultar('SELECT C007_Id FROM C007 WHERE C007_Id = 63') !== array()) {
-    fwrite(STDERR, "A base já tem a conta 63: não é descartável.\n");
+if ($banco->consultar('SELECT C007_Id FROM C007 WHERE C007_Id IN (63, 64)') !== array()) {
+    fwrite(STDERR, "A base já tem a conta 63 ou a 64: não é descartável.\n");
     exit(1);
 }
-$banco->executar(
-    "INSERT INTO C007 (C007_Id, C007_Login, C007_Senha, C007_Nome, C007_Ativo, C007_Flag_Ausente, C007_Dispositivo_Acesso)"
-    . " VALUES (63, 'teste_conta_63', ?, 'Teste', 'S', 'N', 0)",
-    array(password_hash((string) getenv('SENHA'), PASSWORD_BCRYPT))
-);
-$banco->executar("INSERT INTO C019 (C019_C021_Id, C019_C004_Id, C019_C007_Id) SELECT MIN(C021_Id), (SELECT MIN(C004_Id) FROM C004 WHERE C004_Flag_Ativo = 'S'), 63 FROM C021");
+// A comum tem a senha no formato antigo, o único que o tablet marcado para não usar aceita.
+foreach (array('63' => 'teste_conta_63', '64' => 'teste_conta_comum') as $id => $login) {
+    $senha = (string) getenv('SENHA');
+    $banco->executar(
+        "INSERT INTO C007 (C007_Id, C007_Login, C007_Senha, C007_Nome, C007_Ativo, C007_Flag_Ausente, C007_Dispositivo_Acesso)"
+        . " VALUES (?, ?, ?, 'Teste', 'S', 'N', 0)",
+        array($id, $login, $id === 63 ? password_hash($senha, PASSWORD_BCRYPT) : base64_encode($senha))
+    );
+    $banco->executar("INSERT INTO C019 (C019_C021_Id, C019_C004_Id, C019_C007_Id) SELECT MIN(C021_Id), (SELECT MIN(C004_Id) FROM C004 WHERE C004_Flag_Ativo = 'S'), ? FROM C021", array($id));
+}
 P
   }
+  # Quantas sessões no servidor são da conta $1. Apaga as que acha, para a porta seguinte começar do zero.
+  sessoes_da() {
+    docker exec -i -e CONTA="$1" "$web" php <<'P'
+<?php
+$achadas = 0;
+foreach (glob((ini_get('session.save_path') ?: sys_get_temp_dir()) . '/sess_*') as $arquivo) {
+    if (preg_match('/(?:i:|s:2:")' . getenv('CONTA') . '"?;/', (string) file_get_contents($arquivo)) === 1) {
+        $achadas++;
+        unlink($arquivo);
+    }
+}
+echo $achadas;
+P
+  }
+  # O formulário com token pede a página antes; quem não tem token ignora o campo a mais.
+  tentar() {
+    local caminho="$1" campo="$2" login="$3" campo_da_senha="$4" senha_tentada="$5" jarro token
+    jarro="$(mktemp)"
+    pedir -b "$jarro" -c "$jarro" "$base$caminho" >/dev/null
+    token="$(sed -n 's/.*name="csrf" value="\([^"]*\)".*/\1/p' "$corpo" | head -1)"
+    pedir -b "$jarro" -c "$jarro" --data-urlencode "$campo=$login" --data-urlencode "$campo_da_senha=$senha_tentada" --data-urlencode "csrf=$token" "$base$caminho" >"$corpo.status"
+    [ "$(cat "$corpo.status")" != 429 ] || reclamar "$caminho: o limite de tentativas respondeu no lugar da porta"
+    rm -f "$jarro" "$corpo.status"
+  }
   banco criar
+  sessoes_da 63 >/dev/null
   trap 'rm -f "$corpo"; banco apagar' EXIT
   pedir -H 'Content-Type: application/json' -d "{\"login\":\"teste_conta_63\",\"senha\":\"$senha\"}" "$base/fx/entrar.php" >/dev/null
   grep -q '"destino"' "$corpo" || reclamar "a conta 63 não entrou: $(cat "$corpo")"
+  [ "$(sessoes_da 63)" = 1 ] || reclamar 'a sessão da conta 63 não foi achada: a conferência das portas não valeria'
   pedir -H 'Content-Type: application/json' -d '{"login":"teste_conta_63","senha":"outra"}' "$base/fx/entrar.php" >/dev/null
   grep -q '"recusa"' "$corpo" || reclamar "a conta 63 entrou com outra senha: $(cat "$corpo")"
+
+  echo "A conta 63, de login comum, não abre sessão em porta nenhuma com senha errada nem com as fixas do fornecedor"
+  # As fixas saem do código do fornecedor na hora, para não ficarem escritas aqui.
+  mapfile -t fixas < <(docker exec "$web" sh -c "cd /var/www/html/hardness3 && grep -hoE \"base64_encode\('[^']+'\)\" mobile/tablet_nao_usar/login.php outros/loginPdv/index.php prog/sistema/funcoes/login.php" | sed "s/^[^']*'//; s/'.*//" | sort -u)
+  [ "${#fixas[@]}" -gt 0 ] || reclamar 'não achou as senhas fixas do fornecedor: reveja a busca'
+  while read -r caminho campo campo_da_senha; do
+    login=teste_conta_63
+    # Estas recebem o código do usuário no campo do login.
+    case "$caminho" in */honeywell/* | */validaLoginPorId.php) login=63 ;; esac
+    for tentada in errada "${fixas[@]}"; do
+      tentar "$caminho" "$campo" "$login" "$campo_da_senha" "$tentada" </dev/null
+      [ "$(sessoes_da 63)" = 0 ] || reclamar "$caminho abriu sessão da conta 63 sem a senha dela"
+    done
+  done <<<"$portas
+/hardness3/mobile/phone/login.php login senha
+/hardness3/mobile/honeywell/verificaLogin.php scan senha
+/hardness3/mobile/coletor/validaLoginPorId.php idUsuario senha"
+
+  echo "No tablet marcado para não usar, só a conta 63 é recusada"
+  tentar /hardness3/mobile/tablet_nao_usar/login.php login teste_conta_comum senha "$senha"
+  [ "$(sessoes_da 64)" = 1 ] || reclamar 'a conta comum não entrou no tablet marcado para não usar'
 fi
 
 [ "$falhou" -eq 0 ] || exit 1

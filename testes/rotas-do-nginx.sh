@@ -103,6 +103,26 @@ conferir GET  /hardness3/painel-personalizado/x.php 403
 conferir GET  /hardness3/dados_usuarios/x.php 403
 conferir GET  /hardness3/importadores/importador_orcamento_pdf/storage/ 403
 
+# --- telas do Hardness fechadas por não conferir a senha ou não ter a trava da conta 63 (docs/adr/0075) ---
+for tela in phone/login honeywell/verificaLogin coletor/validaLoginPorId; do
+  for caminho in "/hardness3/mobile/$tela.php" "/hardness/mobile/$tela.php" "/mobile/$tela.php" "/hardness3//mobile//$tela.php" \
+    "/hardness3/mobile/x/%2e%2e/$tela.php" "/hardness3/%6dobile/$tela%2ephp" "/hardness3/MOBILE/$tela.PHP" "/hardness3/mobile/$tela.php?a=1"; do
+    conferir GET  "$caminho" 403
+    conferir POST "$caminho" 403
+  done
+  conferir GET "/fixar/mobile/$tela.php" 302 "/hardness3/mobile/$tela.php"
+  # Com algo depois do .php, ou pedido pelo roteador, o endereço cai na página do roteador, e não na tela.
+  for caminho in "/hardness3/mobile/$tela.php/x" "/hardness3/index.php?r=mobile/$tela" "/hardness3/index.php?r=../mobile/$tela.php"; do
+    if curl -sS --max-time 30 -L -d 'scan=1&idUsuario=1&login=x&senha=x' "$base$caminho" | grep -qE 'name="scan"|name="idUsuario"|id="pageLogin"|Login ou senha inválidos'; then
+      echo "FALHOU: $caminho chegou à tela fechada" >&2
+      falhou=1
+    fi
+  done
+done
+# O resto das duas pastas do coletor segue aberto.
+conferir GET  /hardness3/mobile/honeywell/validaSessao.php !403
+conferir GET  /hardness3/mobile/coletor/loginPorUser.php !403
+
 # --- a pasta da empresa: o que só o PHP lê não sai; o que a tela abre pelo endereço continua ---
 fechados=(
   nfe/cert/1.pfx nfe/cert/1_key.pem nfe/cert/1.pem nfe/cert/1_cert.pem nfe/certs/1.pem
