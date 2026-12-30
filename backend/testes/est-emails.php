@@ -89,12 +89,12 @@ $banco->recusar = array('UPDATE T139');
 [, $aberto] = $abrir($banco, '900');
 exigir(($aberto['ok'] ?? true) === false && ($aberto['geral'] ?? '') !== '', 'a falha ao marcar aparece: ' . json_encode($aberto));
 
-// O envio do framework: o texto gravado é simples e sai como HTML escapado; não há o que marcar.
+// O envio do framework: o texto gravado é simples e sai como HTML escapado; abrir marca como lido.
 $envio = array('assunto' => 'Orçamento 174688', 'remetente' => 'eu@fixar.com', 'para' => 'ana@acme.test', 'cc' => 'x@acme.test', 'cco' => '', 'criado_em' => '2026-12-20 09:00:00', 'texto' => "Olá <Ana>\nSegue.", 'anexos' => 'Orcamento.pdf, Ficha.pdf', 'documento' => 'VEN 174688');
 $banco = (new BancoFalso())->quando('FROM fx_email_envio', array($envio));
 [, $aberto] = $abrir($banco, '-12');
 exigir(($aberto['email']['corpo'] ?? '') === "Olá &lt;Ana&gt;<br>\nSegue." && $aberto['email']['documento'] === 'VEN 174688' && array_column($aberto['email']['anexos'], 'nome') === array('Orcamento.pdf', 'Ficha.pdf'), 'o envio do framework: ' . json_encode($aberto));
-exigir($banco->passos === array(), 'o envio do framework nao tem lido: ' . json_encode($banco->passos));
+exigir($banco->passos === array("UPDATE fx_email_envio SET lido = 1 WHERE id = '12' AND usuario = '7'"), 'o envio do framework fica lido: ' . json_encode($banco->passos));
 $sql = $banco->ultima('FROM fx_email_envio');
 exigir(str_contains($sql, "id = '12'") && str_contains($sql, "usuario = '7'") && str_contains($sql, 'enviado = 1'), 'so o envio aceito do usuario: ' . $sql);
 
@@ -125,6 +125,99 @@ exigir($status === 200 && array_column($inspetor['secoes'], 'titulo') === array(
 exigir(array_column($inspetor['secoes'][0]['linhas'], 'valor', 'rotulo')['Data'] === '03/11/2026 10:00', 'a data como na lista');
 exigir($inspetor['tabelas'][0]['linhas'] === array(array('Segue & anexo'), array('Obrigado')), 'o conteudo em texto: ' . json_encode($inspetor['tabelas']));
 exigir($banco->passos === array(), 'andar na lista nao marca como lido');
+
+// A lixeira junta os dois históricos do usuário, como os enviados; a lista confere antes as colunas da nossa tabela.
+$banco = new BancoFalso();
+[, $lixeira] = pedirJson('est', 'emails', 'lista/lixeira', 'pagina=1', permissoes: array(13), banco: $banco);
+$sql = $banco->ultima('LIMIT');
+exigir(str_contains($sql, 'UNION ALL') && str_contains($sql, 'e.usuario = 7') && str_contains($sql, 'e.lixeira = 1'), 'a lixeira tem os envios do framework que a pessoa excluiu: ' . $sql);
+exigir(array_column($lixeira['comandos'] ?? array(), 'nome') === array('lidas', 'naolidas'), 'os comandos da lixeira: ' . json_encode($lixeira['comandos'] ?? null));
+$banco = new BancoFalso();
+[, $lista] = pedirJson('est', 'emails', '', 'pagina=1', permissoes: array(13), banco: $banco);
+exigir(str_contains($banco->ultima('LIMIT'), 'e.lixeira = 0'), 'o excluido sai dos enviados: ' . $banco->ultima('LIMIT'));
+exigir(array_column($lista['comandos'] ?? array(), 'nome') === array('lidas', 'naolidas', 'lixeira'), 'os comandos dos enviados: ' . json_encode($lista['comandos'] ?? null));
+// O deploy que troca só o web acha a tabela antiga: a lista completa as colunas antes de ler.
+Fx\Dominio\Email\Estrutura::esquecer();
+$banco = (new BancoFalso())->quando('SELECT lido, lixeira FROM fx_email_envio', static fn (string $sql): array|false => false);
+[$status] = pedirJson('est', 'emails', '', 'pagina=1', permissoes: array(13), banco: $banco);
+exigir($status === 200 && str_contains(implode("\n", $banco->passos), 'ADD COLUMN IF NOT EXISTS lixeira'), 'a tabela antiga ganha as colunas: ' . json_encode($banco->passos));
+
+// Marcar e mandar para a lixeira: nas selecionadas, dos dois históricos, só do usuário.
+$comando = static fn (BancoFalso $banco, string $nome, array $post, array $permissoes = array(13)): array => pedirJson('est', 'emails', 'comando/' . $nome, post: $post, envio: true, permissoes: $permissoes, banco: $banco);
+$donas = static fn (): BancoFalso => (new BancoFalso())
+    ->quando('SELECT T139_Id FROM T139', array(array('T139_Id' => '900'), array('T139_Id' => '901')))
+    ->quando('SELECT id, lixeira FROM fx_email_envio', array(array('id' => '12', 'lixeira' => '0')));
+$marcadas = array('chaves' => array('900', '901', '-12'));
+foreach (array('lidas' => '1', 'naolidas' => '0') as $nome => $valor) {
+    $banco = $donas();
+    [$status, $feito] = $comando($banco, $nome, $marcadas);
+    exigir($status === 200 && $feito['ok'] === true, $nome . ': ' . json_encode($feito));
+    exigir($banco->passos === array(
+        "UPDATE T139 SET T139_Flag_Lido = {$valor} WHERE T139_C007_Id = '7' AND T139_Id IN ('900', '901')",
+        "UPDATE fx_email_envio SET lido = {$valor} WHERE usuario = '7' AND id IN ('12')",
+        'COMMIT',
+    ), $nome . ' grava: ' . json_encode($banco->passos));
+}
+$banco = $donas();
+[, $feito] = $comando($banco, 'lixeira', $marcadas);
+$passos = implode("\n", $banco->passos);
+exigir($feito['ok'] === true && str_contains($passos, "UPDATE T139 SET T139_Flag_Excluir = 1 WHERE T139_C007_Id = '7' AND T139_Id IN ('900', '901')")
+    && str_contains($passos, "UPDATE fx_email_envio SET lixeira = 1 WHERE usuario = '7' AND id IN ('12')") && end($banco->passos) === 'COMMIT', 'a lixeira grava: ' . $passos);
+// A cotação, a ordem e a D.I. têm a mesma mensagem nos dois: quando o Hardness apaga a da T139
+// (scripts/crontab/scripts-emails.php), a nossa não pode voltar aos enviados.
+exigir(str_contains($passos, 'UPDATE fx_email_envio e JOIN T139 g ON') && str_contains($passos, "g.T139_Id IN ('900', '901')"), 'o par da T139 vai junto: ' . $passos);
+
+// Recusas: mensagem de outro usuário no meio (com ou sem a aba no envio), chave torta, nada marcado e sem a 13.
+foreach (array(array('900', '901', '902'), array('-12', '-13'), array('900 OR 1=1'), array('')) as $chaves) {
+    foreach (array('', 'inexistente') as $aba) {
+        $banco = $donas();
+        [, $feito] = $comando($banco, 'lixeira', array('chaves' => $chaves, 'aba' => $aba));
+        exigir(($feito['ok'] ?? true) === false && $banco->passos === array(), 'recusa ' . json_encode($chaves) . ': ' . json_encode($feito));
+    }
+}
+[, $feito] = $comando($donas(), 'lidas', array('aba' => 'inexistente'));
+exigir(($feito['ok'] ?? true) === false, 'nada marcado: ' . json_encode($feito));
+$banco = $donas();
+[$status] = $comando($banco, 'lixeira', $marcadas, array());
+exigir($status === 403 && $banco->passos === array(), 'sem a 13 nao exclui: ' . $status);
+$banco = $donas();
+$banco->recusar = array('UPDATE fx_email_envio SET');
+[, $feito] = $comando($banco, 'lidas', $marcadas);
+exigir($feito['ok'] === false && end($banco->passos) === 'ROLLBACK', 'a falha desfaz tudo: ' . json_encode($banco->passos));
+
+// Baixar o anexo: {dados}/anexosEmail/{T139_Id}-{número} (etc006/form.php:1110-1115 e form_func-ajax.php:25).
+$pasta = sys_get_temp_dir() . '/fx-emails-' . bin2hex(random_bytes(6));
+mkdir($pasta . '/dados/anexosEmail', 0770, true);
+file_put_contents($pasta . '/dados/anexosEmail/900-0', '%PDF gravado');
+file_put_contents($pasta . '/dados/anexosEmail/900-7', 'fora da estrutura');
+file_put_contents($pasta . '/dados/segredo', 'x');
+$anexo = static fn (BancoFalso $banco, string $chave, string $numero, array $permissoes = array(13)): array => pedirJson('est', 'emails', 'comando/anexo', post: array('chave' => $chave, 'anexo' => $numero), envio: true, permissoes: $permissoes, banco: $banco, entregas: $pasta . '/entregas', dados: $pasta . '/dados');
+$comEmail = static fn (array $campos = array()): BancoFalso => (new BancoFalso())->quando('T139_Mensagem_Corpo', array($campos + $email));
+$banco = $comEmail();
+[, $baixado] = $anexo($banco, '900', '0');
+exigir(($baixado['ok'] ?? false) === true && $baixado['arquivo']['nome'] === 'Cotacao 12.pdf', 'o anexo: ' . json_encode($baixado));
+$entregue = Fx\Framework\Servico\Entrega::tirar($pasta . '/entregas', basename($baixado['arquivo']['rota']));
+exigir(($entregue['conteudo'] ?? '') === '%PDF gravado', 'o arquivo gravado sai inteiro');
+exigir(str_contains($banco->ultima('T139_Mensagem_Corpo'), "T139_C007_Id = '7'") && $banco->passos === array(), 'so do dono, sem gravar');
+foreach (array('7', '1', '', 'x', '../segredo', '0/../../segredo') as $numero) {
+    [, $recusado] = $anexo($comEmail(), '900', $numero);
+    exigir(($recusado['ok'] ?? true) === false && ($recusado['geral'] ?? '') !== '' && !isset($recusado['arquivo']), 'anexo ' . $numero . ' recusado: ' . json_encode($recusado));
+}
+foreach (array('../900', '900-0', '', '900/../900') as $chave) {
+    [, $recusado] = $anexo($comEmail(), $chave, '0');
+    exigir(($recusado['ok'] ?? true) === false && !isset($recusado['arquivo']), 'chave ' . $chave . ' recusada: ' . json_encode($recusado));
+}
+[, $recusado] = $anexo(new BancoFalso(), '900', '0');
+exigir(($recusado['ok'] ?? true) === false && !isset($recusado['arquivo']), 'o anexo de outro usuario: ' . json_encode($recusado));
+[$status] = $anexo($comEmail(), '900', '0', array());
+exigir($status === 403, 'sem a 13 nao baixa: ' . $status);
+// Só o nome, sem arquivo: o envio do framework, e o da T139 que perdeu o arquivo ou nunca o teve em disco.
+[, $recusado] = $anexo((new BancoFalso())->quando('FROM fx_email_envio', array($envio)), '-12', '0');
+exigir($recusado === array('ok' => false, 'geral' => Fx\Prog\Est\Emails\Leitura::SEM_ARQUIVO), 'o envio do framework so tem o nome: ' . json_encode($recusado));
+[, $recusado] = $anexo($comEmail(array('T139_Estrutura' => serialize($mime))), '900', '2');
+exigir($recusado === array('ok' => false, 'geral' => Fx\Prog\Est\Emails\Leitura::SEM_ARQUIVO), 'o anexo sem arquivo: ' . json_encode($recusado));
+array_map('unlink', array_filter(glob($pasta . '/{dados,entregas,dados/anexosEmail}/*', GLOB_BRACE) ?: array(), 'is_file'));
+array_map('rmdir', array($pasta . '/dados/anexosEmail', $pasta . '/dados', $pasta . '/entregas', $pasta));
 
 // O menu Emails continua no Hardness até a troca.
 $menu = array_values(array_filter(require dirname(__DIR__) . '/menu/entradas.php', static fn (array $entrada): bool => ($entrada['codigo'] ?? '') === 'EML'));

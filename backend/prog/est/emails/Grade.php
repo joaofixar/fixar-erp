@@ -2,6 +2,7 @@
 
 namespace Fx\Prog\Est\Emails;
 
+use Fx\Dominio\Email\Estrutura;
 use Fx\Framework\Construtor\Grade as Construtor;
 use Fx\Framework\Contexto;
 use Fx\Framework\Definicao;
@@ -9,8 +10,8 @@ use Fx\Framework\Tela\Parte;
 
 /**
  * Os e-mails da T139 nas grades do etc006 (src/hardness3/prog/etc/etc006/grid.php:34-55 e 106-206).
- * Ficam de fora: marcar, o ícone de anexo, a linha em negrito do não lido e os botões de enviar,
- * associar, excluir e marcar como lido. Os enviados juntam os envios do framework (fx_email_envio, docs/adr/0062).
+ * Ficam de fora: o ícone de anexo, a linha em negrito do não lido e os botões de enviar e associar.
+ * Os enviados e a lixeira juntam os envios do framework (fx_email_envio, docs/adr/0062).
  */
 final class Grade implements Parte
 {
@@ -22,10 +23,14 @@ final class Grade implements Parte
         . " WHEN T007_Numero_Nota_Fiscal > 0 THEN CONCAT('NFE ', T007_Numero_Nota_Fiscal) WHEN T139_T218_Id > 0 THEN CONCAT('COT ', T139_T218_Id)"
         . " WHEN T139_T224_Id > 0 THEN CONCAT('OC ', T139_T224_Id) WHEN T139_T075_Id > 0 THEN CONCAT('DI ', T139_T075_Id) ELSE '' END AS Documento";
 
+    /** A cotação, a ordem e a D.I. gravam o mesmo envio (e) também na T139 (g), na mesma hora. */
+    public const PAR_NA_T139 = "e.modelo IN ('cotacao', 'ordem', 'di') AND g.T139_C007_Id = e.usuario AND g.T139_Data_Hora BETWEEN e.criado_em AND e.criado_em + INTERVAL 10 SECOND"
+        . " AND e.documento_id = CASE e.modelo WHEN 'cotacao' THEN g.T139_T218_Id WHEN 'ordem' THEN g.T139_T224_Id ELSE g.T139_T075_Id END";
+
     /** Os enviados do usuário (etc006GridSent, grid.php:123-136) e os envios dele pelo framework. */
     public function definicao(Contexto $contexto): Definicao
     {
-        $grade = Construtor::de('(' . self::enviados((int) $contexto->usuario) . ') T139')
+        $grade = Construtor::de('(' . self::mensagens($contexto, "T139_Pasta = 'S' AND T139_Flag_Excluir = 0", 'e.lixeira = 0') . ') T139')
             ->coluna('Documento', 'Documento', array('estreita' => true));
         return self::colunas($grade, self::TAREFA_DO_EMAIL, comDe: false)
             ->ordenar('T139_Data_Hora DESC, T139_Id DESC')
@@ -34,17 +39,20 @@ final class Grade implements Parte
 
     /**
      * Os dois históricos com os nomes da T139. O id do envio do framework vai negativo, para não se
-     * confundir com o da T139. A cotação, a ordem e a D.I. gravam também na T139 na mesma hora: vale essa linha,
-     * que vai para a lixeira.
-     * shortcut: a fx_email_envio não tem índice por usuário; criar quando a leitura inteira pesar.
+     * confundir com o da T139. O envio com par na T139 (PAR_NA_T139) aparece uma vez, pela linha dela.
      */
-    private static function enviados(int $usuario): string
+    private static function mensagens(Contexto $contexto, string $daT139, string $doFramework): string
     {
-        return 'SELECT T139_Id, T139_Flag_Lido, T139_D024_Id, T139_Para, T139_Titulo, T139_Data_Hora, T139_C007_Id, T139_T003_Id, T139_T005_Id, ' . self::DOCUMENTO
+        $usuario = (int) $contexto->usuario;
+        if ($contexto->banco !== null) {
+            // A grade lê sem passar pela Estrutura: no deploy que troca só o web, isto completa a tabela antiga.
+            Estrutura::consultar($contexto->banco, 'SELECT lido, lixeira FROM fx_email_envio LIMIT 0');
+        }
+        return 'SELECT T139_Id, T139_Flag_Lido, T139_D024_Id, T139_De, T139_Para, T139_Titulo, T139_Data_Hora, T139_C007_Id, T139_T003_Id, T139_T005_Id, ' . self::DOCUMENTO
             . ' FROM T139 LEFT JOIN T007 ON T007_Id = T139_T007_Id'
-            . " WHERE T139_Pasta = 'S' AND T139_Flag_Excluir = 0 AND T139_C007_Id = " . $usuario
-            . ' UNION ALL SELECT -CAST(e.id AS SIGNED), 1, COALESCE(T003_D024_Id, T005_D024_Id, T007_D024_Id, T218_D024_Id, T224_D024_Id, T075_D024_Id),'
-            . " e.para, e.assunto, e.criado_em, e.usuario, IF(e.modelo = 'orcamento', e.documento_id, NULL), IF(e.modelo = 'pedido', e.documento_id, NULL), e.documento"
+            . ' WHERE ' . $daT139 . ' AND T139_C007_Id = ' . $usuario
+            . ' UNION ALL SELECT -CAST(e.id AS SIGNED), e.lido, COALESCE(T003_D024_Id, T005_D024_Id, T007_D024_Id, T218_D024_Id, T224_D024_Id, T075_D024_Id),'
+            . " e.remetente, e.para, e.assunto, e.criado_em, e.usuario, IF(e.modelo = 'orcamento', e.documento_id, NULL), IF(e.modelo = 'pedido', e.documento_id, NULL), e.documento"
             . ' FROM fx_email_envio e'
             . " LEFT JOIN T003 ON e.modelo = 'orcamento' AND T003_Id = e.documento_id"
             . " LEFT JOIN T005 ON e.modelo = 'pedido' AND T005_Id = e.documento_id"
@@ -52,18 +60,15 @@ final class Grade implements Parte
             . " LEFT JOIN T218 ON e.modelo = 'cotacao' AND T218_Id = e.documento_id"
             . " LEFT JOIN T224 ON e.modelo = 'ordem' AND T224_Id = e.documento_id"
             . " LEFT JOIN T075 ON e.modelo = 'di' AND T075_Id = e.documento_id"
-            . ' WHERE e.enviado = 1 AND e.usuario = ' . $usuario
-            . " AND (e.modelo NOT IN ('cotacao', 'ordem', 'di') OR NOT EXISTS (SELECT 1 FROM T139 g WHERE g.T139_C007_Id = e.usuario"
-            . ' AND g.T139_Data_Hora BETWEEN e.criado_em AND e.criado_em + INTERVAL 10 SECOND'
-            . " AND e.documento_id = CASE e.modelo WHEN 'cotacao' THEN g.T139_T218_Id WHEN 'ordem' THEN g.T139_T224_Id ELSE g.T139_T075_Id END))";
+            . ' WHERE e.enviado = 1 AND ' . $doFramework . ' AND e.usuario = ' . $usuario
+            . ' AND NOT EXISTS (SELECT 1 FROM T139 g WHERE ' . self::PAR_NA_T139 . ')';
     }
 
-    /** A lixeira do usuário (etc006GridDump, grid.php:138-153). */
+    /** A lixeira do usuário (etc006GridDump, grid.php:138-153) e os envios do framework que ele excluiu. */
     public static function lixeira(Contexto $contexto): Definicao
     {
-        return self::colunas(Construtor::de('T139'), self::TAREFA_DO_EMAIL, comDe: true)
-            ->onde('T139_Flag_Excluir = 1')
-            ->onde('T139_C007_Id = ' . (int) $contexto->usuario)
+        return self::colunas(Construtor::de('(' . self::mensagens($contexto, 'T139_Flag_Excluir = 1', 'e.lixeira = 1') . ') T139'), self::TAREFA_DO_EMAIL, comDe: true)
+            ->ordenar('T139_Data_Hora DESC, T139_Id DESC')
             ->definicao();
     }
 

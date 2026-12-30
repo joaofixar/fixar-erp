@@ -13,7 +13,9 @@ use Fx\Framework\Tela\Base;
  * que ainda abre no Hardness.
  *
  *  GET  consulta/leitura/?id=   cabeçalho, corpo, aviso de corpo indisponível e anexos, sem marcar;
- *  POST comando/abrir/          chave: a mesma leitura, e a mensagem fica lida.
+ *  POST comando/abrir/          chave: a mesma leitura, e a mensagem fica lida;
+ *  POST comando/anexo/          chave e anexo (o id em anexos): o arquivo gravado;
+ *  POST comando/lidas/, naolidas/ e lixeira/   chaves: as mensagens marcadas na lista.
  */
 final class Tela extends Base
 {
@@ -50,9 +52,26 @@ final class Tela extends Base
         return $nome === 'leitura' ? Leitura::doUsuario($contexto, $dados) : null;
     }
 
+    public function comandosDaLista(Contexto $contexto, string $aba): array
+    {
+        $comandos = array(
+            array('nome' => 'lidas', 'rotulo' => 'Marcar como lidas', 'onde' => 'selecao'),
+            array('nome' => 'naolidas', 'rotulo' => 'Marcar como não lidas', 'onde' => 'selecao'),
+        );
+        if ($aba === '') {
+            $comandos[] = array('nome' => 'lixeira', 'rotulo' => 'Mandar para a lixeira', 'onde' => 'selecao', 'perigo' => true);
+        }
+        return $comandos;
+    }
+
     public function comando(string $nome, Contexto $contexto, array $dados): ?array
     {
-        return $nome === 'abrir' ? Leitura::abrir($contexto, (string) ($dados['chave'] ?? '')) : null;
+        $chave = is_string($dados['chave'] ?? null) ? $dados['chave'] : '';
+        return match ($nome) {
+            'abrir' => Leitura::abrir($contexto, $chave),
+            'anexo' => Leitura::anexo($contexto, $chave, is_string($dados['anexo'] ?? null) ? $dados['anexo'] : ''),
+            default => Marcacao::aplicar($contexto, $nome, $dados['chaves'] ?? null),
+        };
     }
 
     /** A mensagem em texto. Não marca como lido: andar na lista não é abrir. */

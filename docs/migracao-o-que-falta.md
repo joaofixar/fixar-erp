@@ -92,7 +92,7 @@ As escritas já têm comando no código: gerar e editar cotação e OC, PDF, e-m
 
 O que as telas ainda mandam fazer no Hardness:
 
-- Enviar, excluir e marcar e-mail pela aba Email (`est/emails/Regras.php`).
+- Enviar e-mail pela aba Email (`est/emails/Regras.php`).
 - Lançar e baixar título pela aba Pagar da faixa (`est/pagar/Regras.php`). O Contas a Pagar novo já existe; a mensagem é que ainda aponta para o antigo.
 - Alterar o preço negociado de item de cotação ligado a orçamento ou pedido de venda (`est/cotacaoprodutos/Regras.php`).
 - Alterar o frete de cotação com esses itens (`est/cotacoes/Regras.php`).

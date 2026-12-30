@@ -2,6 +2,7 @@
 
 namespace Fx\Prog\Est\Emails;
 
+use Fx\Dominio\Email\Estrutura;
 use Fx\Framework\Contexto;
 
 /**
@@ -13,6 +14,8 @@ use Fx\Framework\Contexto;
 final class Leitura
 {
     public const SEM_CORPO = 'O conteúdo desta mensagem não está disponível.';
+    public const SEM_ARQUIVO = 'O arquivo deste anexo não está gravado no sistema.';
+    private const NAO_ACHADO = 'E-mail não encontrado.';
     private const FALHA = 'Não foi possível ler o e-mail.';
 
     /** O e-mail do usuário da sessão. */
@@ -32,20 +35,39 @@ final class Leitura
         return ctype_digit($fornecedor) ? self::ler($contexto, $dados, 'T139_D024_Id', $fornecedor) : null;
     }
 
-    /** Abrir: a leitura, e a mensagem fica lida (etc006/form.php:25). O envio do framework não tem o que marcar. */
+    /** Abrir: a leitura, e a mensagem fica lida (etc006/form.php:25). */
     public static function abrir(Contexto $contexto, string $id): array
     {
         $lida = self::doUsuario($contexto, array('id' => $id));
         if (!isset($lida['email'])) {
-            return array('ok' => false, 'geral' => $lida['erro'] ?? 'E-mail não encontrado.');
+            return array('ok' => false, 'geral' => $lida['erro'] ?? self::NAO_ACHADO);
         }
-        if (ctype_digit($id) && $contexto->banco?->executar(
-            'UPDATE T139 SET T139_Flag_Lido = 1 WHERE T139_Id = ? AND T139_C007_Id = ?',
-            array($id, $contexto->usuario)
-        ) === false) {
+        $marcou = ctype_digit($id)
+            ? $contexto->banco->executar('UPDATE T139 SET T139_Flag_Lido = 1 WHERE T139_Id = ? AND T139_C007_Id = ?', array($id, $contexto->usuario))
+            : Estrutura::executar($contexto->banco, 'UPDATE fx_email_envio SET lido = 1 WHERE id = ? AND usuario = ?', array(substr($id, 1), $contexto->usuario));
+        if ($marcou === false) {
             return array('ok' => false, 'geral' => 'Não foi possível marcar o e-mail como lido.');
         }
         return array('ok' => true, 'chave' => $id, 'email' => $lida['email']);
+    }
+
+    /**
+     * O anexo gravado em {dados}/anexosEmail/{T139_Id}-{número} (etc006/form.php:1110-1115 e form_func-ajax.php:25).
+     * O número tem de estar nos anexos da mensagem do usuário. O recebido e o envio do framework só têm o nome.
+     */
+    public static function anexo(Contexto $contexto, string $id, string $numero): array
+    {
+        $lida = self::doUsuario($contexto, array('id' => $id));
+        if (!isset($lida['email'])) {
+            return array('ok' => false, 'geral' => $lida['erro'] ?? self::NAO_ACHADO);
+        }
+        $nome = array_column($lida['email']['anexos'], 'nome', 'id')[$numero] ?? null;
+        $caminho = $contexto->dados . '/anexosEmail/' . $id . '-' . $numero;
+        $conteudo = $nome !== null && ctype_digit($id) && ctype_digit($numero) && $contexto->dados !== '' && is_file($caminho) ? file_get_contents($caminho) : false;
+        if ($conteudo === false) {
+            return array('ok' => false, 'geral' => self::SEM_ARQUIVO);
+        }
+        return array('ok' => true, 'chave' => $id, 'arquivo' => array('nome' => $nome, 'tipo' => 'application/octet-stream', 'conteudo' => $conteudo));
     }
 
     /**
